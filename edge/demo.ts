@@ -19,7 +19,7 @@ const TOOLS = ["background", "background_photo", "shadow", "outline", "adjust", 
 const FORMATS = ["png", "webp", "jpg"];
 const TIMES = ["lt1s", "1-2s", "2-5s", "5-10s", "gt10s"];
 
-const empty = { page: "", lang: "", engine: "", model: "", tool: "", format: "", time_bucket: "", size_bucket: "" };
+const empty = { page: "", lang: "", source: "direct", engine: "", model: "", tool: "", format: "", time_bucket: "", size_bucket: "" };
 
 export function generateDemoRows(days = 120, now = Date.now(), seed = 42): Row[] {
   const random = rng(seed);

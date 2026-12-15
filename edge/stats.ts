@@ -14,6 +14,7 @@ export interface Row {
   day: string;
   type: string;
   page: string;
+  source: string;
   lang: string;
   engine: string;
   model: string;
@@ -110,15 +111,16 @@ export function aggregate(rows: Row[], period: Period, now: number) {
     formats: top(cur, "download", "format"),
     langs: top(cur, "page_view", "lang"),
     landingPages: top(cur, "page_view", "page"),
+    sources: top(cur, "page_view", "source"),
     timeByEngine,
   };
 }
 
 export type StatsPayload = ReturnType<typeof aggregate>;
 
-export const SELECT_SQL = `SELECT day, type, page, lang, engine, model, tool, format, time_bucket, size_bucket, SUM(count) AS count
+export const SELECT_SQL = `SELECT day, type, page, lang, source, engine, model, tool, format, time_bucket, size_bucket, SUM(count) AS count
 FROM daily_events WHERE day BETWEEN ? AND ?
-GROUP BY day, type, page, lang, engine, model, tool, format, time_bucket, size_bucket`;
+GROUP BY day, type, page, lang, source, engine, model, tool, format, time_bucket, size_bucket`;
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });

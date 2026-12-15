@@ -19,6 +19,34 @@ export function privacyOptOut(nav: PrivacySignals | undefined = typeof navigator
   return nav.globalPrivacyControl === true || nav.doNotTrack === "1" || nav.doNotTrack === "yes" || win?.doNotTrack === "1";
 }
 
+const SOURCE_ALIASES: Record<string, string> = {
+  google: "google", bing: "bing", duckduckgo: "duckduckgo", ddg: "duckduckgo",
+  x: "x", twitter: "x", tiktok: "tiktok", instagram: "instagram", youtube: "youtube",
+  reddit: "reddit", producthunt: "producthunt", "product-hunt": "producthunt", github: "github",
+};
+
+/** Catégorie de provenance fermée, calculée localement : jamais l'URL ni le domaine brut. */
+export function sourceOf(search = location.search, referrer = document.referrer, host = location.hostname): string {
+  const utm = new URLSearchParams(search).get("utm_source")?.trim().toLowerCase();
+  if (utm) return SOURCE_ALIASES[utm] ?? "other";
+  if (!referrer) return "direct";
+  try {
+    const refHost = new URL(referrer).hostname.toLowerCase().replace(/^www\./, "");
+    if (refHost === host.toLowerCase().replace(/^www\./, "")) return "internal";
+    if (/(^|\.)google\./.test(refHost)) return "google";
+    if (refHost.endsWith("bing.com")) return "bing";
+    if (refHost.endsWith("duckduckgo.com")) return "duckduckgo";
+    if (refHost === "x.com" || refHost.endsWith("twitter.com") || refHost === "t.co") return "x";
+    if (refHost.endsWith("tiktok.com")) return "tiktok";
+    if (refHost.endsWith("instagram.com")) return "instagram";
+    if (refHost.endsWith("youtube.com") || refHost === "youtu.be") return "youtube";
+    if (refHost.endsWith("reddit.com")) return "reddit";
+    if (refHost.endsWith("producthunt.com")) return "producthunt";
+    if (refHost.endsWith("github.com")) return "github";
+    return "other";
+  } catch { return "other"; }
+}
+
 /** Langue de la page publiée (`<html data-locale>` ou `lang`). */
 export function currentLang(): string {
   if (typeof document === "undefined") return "en";
@@ -34,7 +62,7 @@ export function track(event: AnalyticsEvent): boolean {
     if (privacyOptOut()) return false;
     if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") return false;
     const complete: AnalyticsEvent = { ...event, lang: event.lang ?? currentLang() };
-    if (event.type === "page_view") complete.page = event.page ?? pageOf(location.pathname);
+    if (event.type === "page_view") { complete.page = event.page ?? pageOf(location.pathname); complete.source = event.source ?? sourceOf(); }
     const valid = validateEvent(complete);
     if (!valid) return false;
     return navigator.sendBeacon(EVENT_ENDPOINT, new Blob([JSON.stringify(valid)], { type: "application/json" }));

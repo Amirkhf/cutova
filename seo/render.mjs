@@ -78,6 +78,7 @@ export function webSiteLd({ name, url, inLanguage }) {
  * Twitter, JSON-LD. `alternates` = [{ hreflang, href }] incluant la page elle-même.
  */
 export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [] }) {
+  const ogImage = new URL("/showcase/people-original.webp", canonical).href;
   return [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
@@ -90,7 +91,14 @@ export function headTags({ title, description, canonical, alternates, xDefault, 
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${esc(canonical)}" />`,
     `<meta property="og:locale" content="${esc(ogLocale)}" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${esc(ogImage)}" />`,
+    `<meta property="og:image:width" content="640" />`,
+    `<meta property="og:image:height" content="430" />`,
+    `<meta property="og:image:alt" content="${esc(siteName)} — free AI background remover, no upload" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${esc(title)}" />`,
+    `<meta name="twitter:description" content="${esc(description)}" />`,
+    `<meta name="twitter:image" content="${esc(ogImage)}" />`,
     `<meta name="robots" content="index, follow, max-image-preview:large" />`,
     ...jsonLd.map(jsonLdScript),
   ].join("\n    ");

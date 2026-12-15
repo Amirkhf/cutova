@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pageOf, sizeBucket, timeBucket, validateEvent, FIELDS_BY_TYPE, EVENT_TYPES } from "../../src/core/analytics/schema.ts";
-import { privacyOptOut } from "../../src/core/analytics/analytics.ts";
+import { privacyOptOut, sourceOf } from "../../src/core/analytics/analytics.ts";
 import { dayOf, handleEvent, UPSERT_SQL } from "../../edge/event.ts";
 import { RateLimiter } from "../../edge/ratelimit.ts";
 import type { D1Database } from "../../edge/types.ts";
@@ -66,6 +66,14 @@ describe("schéma (liste blanche)", () => {
     expect(pageOf("/x/../../etc/passwd")).toBe("/");
   });
 
+  it("source fermée depuis UTM/référent, sans URL brute", () => {
+    expect(sourceOf("?utm_source=Twitter", "", "cutova.app")).toBe("x");
+    expect(sourceOf("", "https://www.google.fr/search?q=cutova", "cutova.app")).toBe("google");
+    expect(sourceOf("", "https://cutova.app/fr/", "cutova.app")).toBe("internal");
+    expect(sourceOf("", "", "cutova.app")).toBe("direct");
+    expect(validateEvent({ type: "page_view", page: "/", lang: "en", source: "https://evil.example" })).toBeNull();
+  });
+
   it("Do Not Track et Global Privacy Control désactivent l'envoi", () => {
     expect(privacyOptOut({ doNotTrack: "1" })).toBe(true);
     expect(privacyOptOut({ globalPrivacyControl: true })).toBe(true);
@@ -82,7 +90,7 @@ describe("POST /api/event", () => {
     for (let i = 0; i < 3; i++) expect((await handleEvent(post({ type: "download", format: "png", lang: "en", size: "1-4mp" }), { DB: db }, now, new RateLimiter())).status).toBe(204);
     expect(rows.size).toBe(1);
     expect([...rows.values()]).toEqual([3]);
-    expect(JSON.parse([...rows.keys()][0]!)).toEqual([dayOf(now), "download", "", "en", "", "", "", "png", "", "1-4mp"]);
+    expect(JSON.parse([...rows.keys()][0]!)).toEqual([dayOf(now), "download", "", "en", "", "", "", "", "png", "", "1-4mp"]);
   });
 
   it("rejette champs inconnus, JSON invalide, corps trop gros, mauvaise méthode", async () => {

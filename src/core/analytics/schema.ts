@@ -13,15 +13,16 @@ export const LANGS = ["en", "fr", "pt-br", "es", "id"] as const;
 export const ENGINES = ["webgpu", "wasm"] as const;
 export const MODELS = ["birefnet-lite", "ormbg", "isnet"] as const;
 export const TOOLS = ["erase", "restore", "reset_mask", "background", "background_photo", "background_blur", "shadow", "outline", "adjust", "crop", "format_preset", "undo", "redo"] as const;
+export const SOURCES = ["direct", "internal", "google", "bing", "duckduckgo", "x", "tiktok", "instagram", "youtube", "reddit", "producthunt", "github", "other"] as const;
 export const FORMATS = ["png", "webp", "jpg"] as const;
 export const TIME_BUCKETS = ["lt1s", "1-2s", "2-5s", "5-10s", "gt10s"] as const;
 export const SIZE_BUCKETS = ["lt1mp", "1-4mp", "4-12mp", "12-24mp", "gt24mp"] as const;
 
-export type Field = "type" | "page" | "lang" | "engine" | "model" | "tool" | "format" | "time" | "size";
+export type Field = "type" | "page" | "lang" | "source" | "engine" | "model" | "tool" | "format" | "time" | "size";
 
 /** Champs autorisés par type (en plus de `type`). */
 export const FIELDS_BY_TYPE: Record<EventType, readonly Field[]> = {
-  page_view: ["page", "lang"],
+  page_view: ["page", "lang", "source"],
   cutout_done: ["lang", "engine", "model", "time", "size"],
   cutout_failed: ["lang", "engine", "model", "size"],
   engine_fallback: ["lang", "engine", "model"],
@@ -32,6 +33,7 @@ export const FIELDS_BY_TYPE: Record<EventType, readonly Field[]> = {
 
 const VALUES: Partial<Record<Field, readonly string[]>> = {
   lang: LANGS,
+  source: SOURCES,
   engine: ENGINES,
   model: MODELS,
   tool: TOOLS,

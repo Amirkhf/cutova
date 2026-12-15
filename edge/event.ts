@@ -20,14 +20,14 @@ export function dayOf(now: number): string {
   return new Date(now).toISOString().slice(0, 10);
 }
 
-export const UPSERT_SQL = `INSERT INTO daily_events (day, type, page, lang, engine, model, tool, format, time_bucket, size_bucket, count)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-ON CONFLICT (day, type, page, lang, engine, model, tool, format, time_bucket, size_bucket) DO UPDATE SET count = count + 1`;
+export const UPSERT_SQL = `INSERT INTO daily_events (day, type, page, lang, source, engine, model, tool, format, time_bucket, size_bucket, count)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+ON CONFLICT (day, type, page, lang, source, engine, model, tool, format, time_bucket, size_bucket) DO UPDATE SET count = count + 1`;
 
 export async function recordEvent(db: D1Database, event: AnalyticsEvent, now: number): Promise<void> {
   await db
     .prepare(UPSERT_SQL)
-    .bind(dayOf(now), event.type, event.page ?? "", event.lang ?? "", event.engine ?? "", event.model ?? "", event.tool ?? "", event.format ?? "", event.time ?? "", event.size ?? "")
+    .bind(dayOf(now), event.type, event.page ?? "", event.lang ?? "", event.source ?? "", event.engine ?? "", event.model ?? "", event.tool ?? "", event.format ?? "", event.time ?? "", event.size ?? "")
     .run();
 }
 
