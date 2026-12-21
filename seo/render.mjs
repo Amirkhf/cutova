@@ -371,7 +371,6 @@ export function robotsTxt(siteUrl) {
   return `# Cutova — tout est public, sauf le tableau de bord privé et l'API. Les poids des modèles ne sont pas des pages.
 User-agent: *
 Allow: /
-Disallow: /models/
 ${PRIVATE}
 ${ai}
 Sitemap: ${absoluteUrl(siteUrl, "/sitemap.xml")}

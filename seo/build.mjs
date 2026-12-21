@@ -178,7 +178,7 @@ async function main() {
         assets,
       });
       await writePage(page.path, html);
-      sitemap.push({ locale, loc: canonical, alternates: alternatesOf(doc), xDefault: url(doc.locales[DEFAULT_LOCALE].path) });
+      sitemap.push({ locale, loc: canonical, alternates: alternatesOf(doc), xDefault: url(doc.locales[DEFAULT_LOCALE]?.path ?? page.path) });
     }
   }
 
