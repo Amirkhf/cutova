@@ -951,7 +951,8 @@ export function renderEditor({ dict, onNewImage }: EditorOptions): EditorHandle 
     const ready = docs.filter((d) => d.status === "done").length;
     zipButton.hidden = docs.length < 2;
     zipButton.textContent = r.downloadAll(ready);
-    zipButton.disabled = ready === 0;
+    // ZIP seulement quand tout le lot est prêt : sinon le fichier serait incomplet sans le dire.
+    zipButton.disabled = ready === 0 || ready < docs.length;
   }
 
   function show(doc: EditorDoc): void {
