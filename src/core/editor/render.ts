@@ -8,6 +8,7 @@ import { composeCutout } from "../postprocess/cutout.ts";
 import { applyAdjustments } from "./adjust.ts";
 import type { OutputGeometry } from "./geometry.ts";
 import { isNeutralAdjust, safeColor, type EditSettings } from "./settings.ts";
+import { sharpen } from "../tools/pixels.ts";
 
 export interface RenderInputs {
   image: ImageBitmap;
@@ -100,6 +101,7 @@ export function renderComposite({ image, mask, settings, backgroundPhoto }: Rend
     const sctx = ctx2d(subject);
     const data = sctx.getImageData(0, 0, dw, dh);
     applyAdjustments(data.data, settings.adjust);
+    if ((settings.adjust.sharpness ?? 0) > 0) sharpen(data.data, dw, dh, settings.adjust.sharpness);
     sctx.putImageData(data, 0, 0);
   }
 

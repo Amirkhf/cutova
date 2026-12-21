@@ -47,6 +47,7 @@ export interface Dictionary {
     running: string;
     processingTime: (ms: number) => string;
     error: string;
+    errorNetwork: string;
     compareLabel: string;
     beforeLabel: string;
     afterLabel: string;
@@ -106,6 +107,8 @@ export interface Dictionary {
     contrast: string;
     saturation: string;
     temperature: string;
+    sharpness: string;
+    autoEnhance: string;
     resetAdjust: string;
     framingPreset: string;
     presetChoice: string;

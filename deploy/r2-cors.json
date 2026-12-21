@@ -3,7 +3,7 @@
     {
       "allowed": {
         "methods": ["GET", "HEAD"],
-        "origins": ["https://cutova.app", "https://cutova.pages.dev"],
+        "origins": ["https://cutova.app", "https://cutova.pages.dev", "https://*.cutova.pages.dev"],
         "headers": ["*"]
       },
       "exposeHeaders": ["Content-Length", "Content-Type", "ETag"],
