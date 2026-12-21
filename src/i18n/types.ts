@@ -47,6 +47,7 @@ export interface Dictionary {
     running: string;
     processingTime: (ms: number) => string;
     error: string;
+    errorNetwork: string;
     compareLabel: string;
     beforeLabel: string;
     afterLabel: string;

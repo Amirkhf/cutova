@@ -52,6 +52,7 @@ export const id: Dictionary = {
     running: "Menghapus background…",
     processingTime: (ms) => `Diproses dalam ${(ms / 1000).toFixed(1).replace(".", ",")} dtk`,
     error: "Gagal menghapus background. Coba gambar lain.",
+    errorNetwork: "Model AI tidak dapat diunduh. Periksa koneksi Anda, lalu coba lagi.",
     compareLabel: "Bandingkan gambar asli dan hasil",
     beforeLabel: "Sebelum",
     afterLabel: "Sesudah",

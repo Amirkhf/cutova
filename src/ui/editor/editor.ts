@@ -1098,7 +1098,10 @@ export function renderEditor({ dict, onNewImage }: EditorOptions): EditorHandle 
       image?.close();
       doc.status = "error";
       doc.stage = null;
-      doc.errorMessage = r.error;
+      // Échec réseau (modèle IA injoignable : hors ligne, CORS, CDN) ≠ image illisible :
+      // message actionnable plutôt que « essayez une autre image ».
+      const errText = err instanceof Error ? err.message : String(err);
+      doc.errorMessage = /failed to fetch|networkerror|load failed/i.test(errText) ? r.errorNetwork : r.error;
       console.warn("[cutova] Détourage échoué", err);
       if (doc === current) show(doc);
       else renderStrip();

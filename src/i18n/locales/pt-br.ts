@@ -52,6 +52,7 @@ export const ptBr: Dictionary = {
     running: "Removendo o fundo…",
     processingTime: (ms) => `Processada em ${(ms / 1000).toFixed(1).replace(".", ",")} s`,
     error: "Não foi possível remover o fundo. Tente outra imagem.",
+    errorNetwork: "Não foi possível baixar o modelo de IA. Verifique sua conexão e tente novamente.",
     compareLabel: "Comparar original e resultado",
     beforeLabel: "Antes",
     afterLabel: "Depois",

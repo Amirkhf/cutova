@@ -52,6 +52,7 @@ export const en: Dictionary = {
     running: "Removing the background…",
     processingTime: (ms) => `Processed in ${(ms / 1000).toFixed(1)}s`,
     error: "Background removal failed. Please try another image.",
+    errorNetwork: "The AI model could not be downloaded. Check your connection, then try again.",
     compareLabel: "Compare original and result",
     beforeLabel: "Before",
     afterLabel: "After",
