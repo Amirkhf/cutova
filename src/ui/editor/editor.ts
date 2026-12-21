@@ -29,6 +29,7 @@ import { track } from "../../core/analytics/analytics.ts";
 import { sizeBucket, timeBucket, type TOOLS } from "../../core/analytics/schema.ts";
 import { getModelForEngine } from "../../core/model/model-source.ts";
 import { button, checkboxField, colorField, fieldset, radioGroup, rangeField, setRange } from "./controls.ts";
+import { autoEnhance } from "../../core/tools/pixels.ts";
 
 /** Plus grand côté de l'aperçu à l'écran (l'export reste en pleine résolution). */
 const PREVIEW_MAX_SIDE = 1600;
@@ -452,9 +453,29 @@ export function renderEditor({ dict, onNewImage }: EditorOptions): EditorHandle 
     adjustInputs.set(key, f.input);
     adjustSet.append(f.root);
   }
+  const sharpness = rangeField(r.sharpness, 0, 100, 0, {
+    onStart: edit.start,
+    onInput: (v) => live((d) => (d.settings.adjust.sharpness = v)),
+    onCommit: () => { updateHistoryButtons(); useTool("adjust"); },
+  });
+  const autoButton = button(r.autoEnhance, "btn btn-primary");
+  autoButton.addEventListener("click", () => {
+    const doc = current;
+    if (!doc?.image || doc.status !== "done") return;
+    const scale = Math.min(1, 400 / Math.max(doc.image.width, doc.image.height));
+    const w = Math.max(1, Math.round(doc.image.width * scale));
+    const h = Math.max(1, Math.round(doc.image.height * scale));
+    const probe = new OffscreenCanvas(w, h);
+    const pctx = probe.getContext("2d", { willReadFrequently: true });
+    if (!pctx) return;
+    pctx.drawImage(doc.image, 0, 0, w, h);
+    const suggestion = autoEnhance(pctx.getImageData(0, 0, w, h).data);
+    change((d) => (d.settings.adjust = { ...d.settings.adjust, ...suggestion }));
+    useTool("adjust");
+  });
   const resetAdjust = button(r.resetAdjust);
-  resetAdjust.addEventListener("click", () => change((d) => (d.settings.adjust = { brightness: 0, contrast: 0, saturation: 0, temperature: 0 })));
-  adjustSet.append(resetAdjust);
+  resetAdjust.addEventListener("click", () => change((d) => (d.settings.adjust = { brightness: 0, contrast: 0, saturation: 0, temperature: 0, sharpness: 0 })));
+  adjustSet.append(sharpness.root, autoButton, resetAdjust);
   adjustPanel.append(adjustSet);
 
   // --- Formats ---
@@ -749,6 +770,7 @@ export function renderEditor({ dict, onNewImage }: EditorOptions): EditorHandle 
     setRange(outlineWidth.input, s.effects.outline.width);
     outlineColor.input.value = s.effects.outline.color;
     for (const key of adjustKeys) setRange(adjustInputs.get(key)!, s.adjust[key]);
+    setRange(sharpness.input, s.adjust.sharpness ?? 0);
     framingGroup.set(s.framing.kind);
     margin.input.disabled = s.framing.kind !== "subject";
     // Le choix de format reste actif : choisir un format bascule le cadrage en "prêt à l'emploi".

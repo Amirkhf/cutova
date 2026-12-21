@@ -110,6 +110,8 @@ export const es: Dictionary = {
     contrast: "Contraste",
     saturation: "Saturación",
     temperature: "Temperatura",
+    sharpness: "Nitidez",
+    autoEnhance: "Mejora automática",
     resetAdjust: "Restablecer ajustes",
     framingPreset: "Formato predefinido",
     presetChoice: "Elige un formato",

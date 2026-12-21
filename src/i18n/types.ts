@@ -106,6 +106,8 @@ export interface Dictionary {
     contrast: string;
     saturation: string;
     temperature: string;
+    sharpness: string;
+    autoEnhance: string;
     resetAdjust: string;
     framingPreset: string;
     presetChoice: string;

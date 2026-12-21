@@ -20,6 +20,8 @@ export interface AdjustSetting {
   contrast: number;
   saturation: number;
   temperature: number;
+  /** Netteté 0..100 (masque flou). */
+  sharpness: number;
 }
 
 export type FramingSetting =
@@ -41,7 +43,7 @@ export function defaultSettings(): EditSettings {
       shadow: { enabled: false, blur: 30, offset: 20, opacity: 45 },
       outline: { enabled: false, width: 12, color: "#ffffff" },
     },
-    adjust: { brightness: 0, contrast: 0, saturation: 0, temperature: 0 },
+    adjust: { brightness: 0, contrast: 0, saturation: 0, temperature: 0, sharpness: 0 },
     framing: { kind: "original" },
   };
 }
@@ -55,7 +57,7 @@ export function sameSettings(a: EditSettings, b: EditSettings): boolean {
 }
 
 export function isNeutralAdjust(a: AdjustSetting): boolean {
-  return a.brightness === 0 && a.contrast === 0 && a.saturation === 0 && a.temperature === 0;
+  return a.brightness === 0 && a.contrast === 0 && a.saturation === 0 && a.temperature === 0 && (a.sharpness ?? 0) === 0;
 }
 
 /** Couleur CSS sûre (#rrggbb), sinon la valeur de repli. */

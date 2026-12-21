@@ -4,6 +4,7 @@ import { renderHero } from "./hero.ts";
 import { renderBeforeAfterDemo } from "./before-after-demo.ts";
 import { renderUploadCard, type UploadCardHandle } from "./upload-card.ts";
 import { renderEditor, type EditorHandle } from "../editor/editor.ts";
+import { renderTools } from "../tools/tools.ts";
 
 /** Pages d'accueil publiées par langue (seo/build.mjs, content/site.json). */
 const LOCALE_HOME_PATHS: Record<Locale, string> = { en: "/", fr: "/fr/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
@@ -70,7 +71,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     });
 
     main.append(uploadCard.element, resultPanel.element, copy);
-    root.append(skipLink, header, main);
+    root.append(skipLink, header, main, renderTools(locale));
   }
 
   build();

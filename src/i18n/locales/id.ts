@@ -110,6 +110,8 @@ export const id: Dictionary = {
     contrast: "Kontras",
     saturation: "Saturasi",
     temperature: "Suhu warna",
+    sharpness: "Ketajaman",
+    autoEnhance: "Tingkatkan otomatis",
     resetAdjust: "Atur ulang penyesuaian",
     framingPreset: "Format siap pakai",
     presetChoice: "Pilih format",

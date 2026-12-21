@@ -110,6 +110,8 @@ export const ptBr: Dictionary = {
     contrast: "Contraste",
     saturation: "Saturação",
     temperature: "Temperatura",
+    sharpness: "Nitidez",
+    autoEnhance: "Melhorar automaticamente",
     resetAdjust: "Redefinir ajustes",
     framingPreset: "Formato pronto",
     presetChoice: "Escolha um formato",
