@@ -11,6 +11,7 @@ import { createOpfsCache } from "../model/opfs-cache.ts";
 import { createMaxDevice, formatGpuLimits, getWebGpuSupport, type WebGpuSupport } from "./webgpu-support.ts";
 import { getEngineLoadPlan, loadWithFallback, type EngineAttempt } from "./engine-selection.ts";
 import type { EngineKind, MainToWorkerMessage, WorkerToMainMessage } from "./protocol.ts";
+import { wasmThreadCount } from "./inference-utils.ts";
 
 type LoadedModel = Awaited<ReturnType<typeof AutoModel.from_pretrained>>;
 type LoadedProcessor = Awaited<ReturnType<typeof AutoProcessor.from_pretrained>>;
@@ -48,7 +49,7 @@ const wasmEnv = env.backends.onnx.wasm;
 if (!wasmEnv) {
   throw new Error("onnxruntime-web wasm backend introuvable dans env.backends.onnx");
 }
-wasmEnv.numThreads = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 4, 4) : 1;
+wasmEnv.numThreads = wasmThreadCount(navigator.hardwareConcurrency, self.crossOriginIsolated);
 if (!self.crossOriginIsolated) {
   console.warn("[cutova] crossOriginIsolated=false : repli sur le WASM mono-thread (plus lent).");
 }
@@ -158,6 +159,7 @@ interface InferenceOutcome {
   mask: Uint8Array;
   width: number;
   height: number;
+  preprocessMs: number;
 }
 
 /**
@@ -182,6 +184,7 @@ function toMask(values: Float32Array): Uint8Array {
 }
 
 async function runInference(engine: LoadedEngine, bitmap: ImageBitmap, onAnalyze: () => void = () => {}): Promise<InferenceOutcome> {
+  const preprocessStart = performance.now();
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Contexte OffscreenCanvas 2D indisponible");
@@ -189,6 +192,7 @@ async function runInference(engine: LoadedEngine, bitmap: ImageBitmap, onAnalyze
   const image = RawImage.fromCanvas(canvas);
 
   const { pixel_values } = await engine.processor(image);
+  const preprocessMs = Math.round(performance.now() - preprocessStart);
   onAnalyze();
   // Nom d'entrée/sortie propre à chaque modèle : on prend la première entrée de la session, et la
   // sortie `output_image` si elle existe (BiRefNet, IS-Net composite), sinon la première.
@@ -196,20 +200,16 @@ async function runInference(engine: LoadedEngine, bitmap: ImageBitmap, onAnalyze
   const outputs = (await engine.model({ [session.inputNames[0]!]: pixel_values })) as Record<string, { dims: number[]; data: Float32Array }>;
   const output = outputs.output_image ?? outputs[session.outputNames[0]!]!;
   const dims = output.dims;
-  return { mask: toMask(output.data), width: dims[dims.length - 1]!, height: dims[dims.length - 2]! };
+  return { mask: toMask(output.data), width: dims[dims.length - 1]!, height: dims[dims.length - 2]!, preprocessMs };
 }
 
 // File d'attente : une seule inférence à la fois, les suivantes patientent.
-const queue: RunRequestQueued[] = [];
+type QueuedJob = { kind: "run"; requestId: number; bitmap: ImageBitmap } | { kind: "warmup" };
+const queue: QueuedJob[] = [];
 let processing = false;
 
-interface RunRequestQueued {
-  requestId: number;
-  bitmap: ImageBitmap;
-}
-
 function enqueueRun(requestId: number, bitmap: ImageBitmap): void {
-  queue.push({ requestId, bitmap });
+  queue.push({ kind: "run", requestId, bitmap });
   void drainQueue();
 }
 
@@ -217,7 +217,7 @@ async function drainQueue(): Promise<void> {
   if (processing) return;
   processing = true;
   try {
-    let job: RunRequestQueued | undefined;
+    let job: QueuedJob | undefined;
     while ((job = queue.shift())) {
       await processJob(job);
     }
@@ -226,7 +226,31 @@ async function drainQueue(): Promise<void> {
   }
 }
 
-async function processJob(job: RunRequestQueued): Promise<void> {
+/** Inférence fictive sur une image 1×1 : compile les shaders WebGPU et initialise le thread-pool. */
+async function processWarmupJob(): Promise<void> {
+  try {
+    const engine = await ensureEngine();
+    const start = performance.now();
+    const canvas = new OffscreenCanvas(1, 1);
+    const bitmap = await createImageBitmap(canvas);
+    try {
+      await runInference(engine, bitmap);
+    } finally {
+      bitmap.close();
+    }
+    const elapsedMs = Math.round(performance.now() - start);
+    console.info(`[cutova] Warm-up : ${elapsedMs} ms`);
+    post({ type: "warmed", elapsedMs });
+  } catch {
+    post({ type: "warmed", elapsedMs: -1 });
+  }
+}
+
+async function processJob(job: QueuedJob): Promise<void> {
+  if (job.kind === "warmup") {
+    await processWarmupJob();
+    return;
+  }
   let keepBitmap = false;
   try {
     post({ type: "stage", requestId: job.requestId, stage: "prepare" });
@@ -246,7 +270,7 @@ async function processJob(job: RunRequestQueued): Promise<void> {
       post({ type: "fallback", requestId: job.requestId, bitmap: job.bitmap, reason }, [job.bitmap]);
       return;
     }
-    const elapsedMs = performance.now() - started;
+    const elapsedMs = Math.round(performance.now() - started);
     post(
       {
         type: "result",
@@ -256,6 +280,7 @@ async function processJob(job: RunRequestQueued): Promise<void> {
         height: outcome.height,
         engine: engine.kind,
         elapsedMs,
+        preprocessMs: outcome.preprocessMs,
       },
       [outcome.mask.buffer],
     );
@@ -273,6 +298,11 @@ self.addEventListener("message", (event: MessageEvent<MainToWorkerMessage>) => {
     ensureEngine()
       .then((engine) => post({ type: "ready", engine: engine.kind }))
       .catch((err) => post({ type: "error", requestId: null, message: err instanceof Error ? err.message : String(err) }));
+    return;
+  }
+  if (message.type === "warmup") {
+    queue.push({ kind: "warmup" });
+    void drainQueue();
     return;
   }
   if (message.type === "run") {

@@ -16,7 +16,17 @@ export interface RunRequest {
   bitmap: ImageBitmap;
 }
 
-export type MainToWorkerMessage = LoadRequest | RunRequest;
+/**
+ * Déclenche une inférence fictive (image 1×1) pour compiler les shaders WebGPU et
+ * initialiser le thread-pool ONNX avant la première vraie requête.
+ * Envoyé automatiquement par le thread principal après `ready`, si aucune requête n'est
+ * déjà en attente et que le moteur est GPU.
+ */
+export interface WarmupRequest {
+  type: "warmup";
+}
+
+export type MainToWorkerMessage = LoadRequest | RunRequest | WarmupRequest;
 
 export interface ProgressResponse {
   type: "progress";
@@ -48,6 +58,8 @@ export interface ResultResponse {
   height: number;
   engine: EngineKind;
   elapsedMs: number;
+  /** Temps de pré-traitement (canvas → tensor) séparé du forward pass. */
+  preprocessMs: number;
 }
 
 export interface ErrorResponse {
@@ -69,4 +81,10 @@ export interface FallbackResponse {
   reason: string;
 }
 
-export type WorkerToMainMessage = ProgressResponse | StageResponse | ReadyResponse | ResultResponse | ErrorResponse | FallbackResponse;
+/** Le worker a terminé le warm-up. `elapsedMs === -1` signale un échec non-fatal. */
+export interface WarmedResponse {
+  type: "warmed";
+  elapsedMs: number;
+}
+
+export type WorkerToMainMessage = ProgressResponse | StageResponse | ReadyResponse | ResultResponse | ErrorResponse | FallbackResponse | WarmedResponse;

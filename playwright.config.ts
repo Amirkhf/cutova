@@ -13,6 +13,13 @@ const qa = (name: string, use: Record<string, unknown>) => ({
   use: { ...use, launchOptions: { executablePath: chromiumExecutablePath } },
 });
 
+/** Profils pour les tests de performance/timing (preload-timing.spec.ts). */
+const perf = (name: string, use: Record<string, unknown>) => ({
+  name: `perf-${name}`,
+  testMatch: /preload-timing\.spec\.ts/,
+  use: { ...use, launchOptions: { executablePath: chromiumExecutablePath } },
+});
+
 /**
  * Projets de recette. Firefox et WebKit s'ajoutent avec `QA_ALL_BROWSERS=1` (navigateurs installés
  * par `npx playwright install firefox webkit` ; impossible dans le bac à sable de développement, où
@@ -57,9 +64,21 @@ export default defineConfig({
     // Tests fonctionnels (Chromium ordinateur).
     {
       name: "chromium",
-      testIgnore: /qa\.spec\.ts/,
+      testIgnore: /qa\.spec\.ts|preload-timing\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], launchOptions: { executablePath: chromiumExecutablePath } },
     },
     // Recette (tests/e2e/qa.spec.ts) : ordinateur clair/sombre, iPhone et Android 360 px émulés.
     ...QA_PROJECTS,
+    // Performance (tests/e2e/preload-timing.spec.ts) : desktop + mobile émulés.
+    // Lancer : npx playwright test --project="perf-*"
+    perf("desktop", { ...devices["Desktop Chrome"] }),
+    // iPhone émulé en Chromium (WebKit headless crashe sur macOS 14 avec cette version Playwright).
+    perf("mobile-iphone", { ...devices["iPhone 13"], browserName: "chromium", defaultBrowserType: "chromium" }),
+    perf("mobile-android", { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: devices["Pixel 5"].userAgent }),
+    ...(process.env.QA_ALL_BROWSERS
+      ? [
+          perf("firefox", { ...devices["Desktop Firefox"] }),
+          perf("webkit", { ...devices["Desktop Safari"] }),
+        ]
+      : []),
   ],});

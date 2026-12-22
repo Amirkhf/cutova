@@ -11,6 +11,7 @@
 import type { EngineKind, MainToWorkerMessage, PipelineStage, WorkerToMainMessage } from "./protocol.ts";
 import { track } from "../analytics/analytics.ts";
 import { getModelForEngine } from "../model/model-source.ts";
+import { shouldAutoWarmup } from "./inference-utils.ts";
 
 export interface InferenceResult {
   mask: Uint8Array;
@@ -18,6 +19,7 @@ export interface InferenceResult {
   height: number;
   engine: EngineKind;
   elapsedMs: number;
+  preprocessMs: number;
 }
 
 export interface ProgressEvent {
@@ -57,6 +59,8 @@ class InferenceEngine {
   /** Devient vrai après un échec WebGPU : tous les workers suivants sont en WASM seul. */
   private forceWasm = forceWasmFromUrl();
   private readonly forceWebGpu = forceWebGpuFromUrl();
+  /** Vrai une fois que le warm-up s'est terminé (ou si aucun warm-up n'a été déclenché). */
+  isWarmed = false;
 
   private ensureWorker(): Worker {
     if (this.worker) return this.worker;
@@ -81,6 +85,7 @@ class InferenceEngine {
     this.readyPromise = null;
     this.resolveReady = null;
     this.rejectReady = null;
+    this.isWarmed = false;
   }
 
   private send(message: MainToWorkerMessage, transfer?: Transferable[]): void {
@@ -100,6 +105,19 @@ class InferenceEngine {
         break;
       case "ready":
         this.resolveReady?.(message.engine);
+        // Warm-up automatique : compile les shaders / initialise le thread-pool pendant que
+        // l'utilisateur n'a pas encore sélectionné d'image. GPU seulement (WASM ~20-30 s).
+        if (shouldAutoWarmup(message.engine, this.pending.size)) {
+          this.send({ type: "warmup" });
+        } else {
+          this.isWarmed = true;
+        }
+        break;
+      case "warmed":
+        this.isWarmed = true;
+        if (message.elapsedMs >= 0) {
+          console.info(`[cutova] Warm-up terminé : ${message.elapsedMs} ms`);
+        }
         break;
       case "result": {
         const job = this.pending.get(message.requestId);
@@ -110,6 +128,7 @@ class InferenceEngine {
           height: message.height,
           engine: message.engine,
           elapsedMs: message.elapsedMs,
+          preprocessMs: message.preprocessMs,
         });
         break;
       }
@@ -118,6 +137,7 @@ class InferenceEngine {
         // WebGPU a échoué : worker neuf en WASM forcé, même requête, même image.
         console.warn(`[cutova] WebGPU a échoué (${message.reason}) : nouveau worker en WASM.`);
         this.forceWasm = true;
+        this.isWarmed = false;
         this.discardWorker();
         void this.preload();
         this.send({ type: "run", requestId: message.requestId, bitmap: message.bitmap }, [message.bitmap]);
