@@ -2,7 +2,8 @@
   "$comment": "SOURCE UNIQUE des modèles (lue par le navigateur via src/core/model/model-source.ts et par Node via scripts/model-manifest.mjs). Pour changer le modèle d'un moteur : modifier `engines` uniquement. Licences : voir LICENSES.md.",
   "engines": {
     "webgpu": "birefnet-lite",
-    "wasm": "ormbg"
+    "wasm": "ormbg",
+    "upscale": "realesr-x4v3"
   },
   "models": {
     "birefnet-lite": {
@@ -47,6 +48,20 @@
         "config.json",
         "preprocessor_config.json"
       ]
+    },
+    "realesr-x4v3": {
+      "repoId": "skillsafe-ai/realesr-general-x4v3",
+      "revision": "042a40bc4c918349ad3e2e607a68ae509a4c27b5",
+      "license": "Apache-2.0",
+      "inputSize": 0,
+      "weights": {
+        "fp32": {
+          "path": "model.onnx",
+          "sha256": "a946f7a9397021b9b6b7e71df3d2821b04cc09ff244423b7ca79cb191ce4a00e",
+          "size": 4866428
+        }
+      },
+      "aux": []
     },
     "isnet": {
       "repoId": "BritishWerewolf/IS-Net",

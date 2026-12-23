@@ -7,6 +7,9 @@
 /** iOS/iPadOS Safari : limite de taille de canvas documentée (4096×4096). */
 export const IOS_SAFARI_MAX_CANVAS_PIXELS = 16_777_216;
 
+/** Limite de pixels d'entrée pour l'upscaling IA (sortie 4× = 4MP max → 64 Mo RGBA). */
+export const MAX_UPSCALE_INPUT_PIXELS = 1_000_000;
+
 /** Desktop/Android : valeur prudente, grande marge sous le GB de RAM moyen (RGBA 32bpp). */
 export const DEFAULT_MAX_DECODED_PIXELS = 50_000_000;
 

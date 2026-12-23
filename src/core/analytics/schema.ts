@@ -11,8 +11,8 @@ export type EventType = (typeof EVENT_TYPES)[number];
 
 export const LANGS = ["en", "fr", "pt-br", "es", "id"] as const;
 export const ENGINES = ["webgpu", "wasm"] as const;
-export const MODELS = ["birefnet-lite", "ormbg", "isnet"] as const;
-export const TOOLS = ["erase", "restore", "reset_mask", "background", "background_photo", "background_blur", "shadow", "outline", "adjust", "crop", "format_preset", "undo", "redo"] as const;
+export const MODELS = ["birefnet-lite", "ormbg", "isnet", "realesr-x4v3"] as const;
+export const TOOLS = ["erase", "restore", "reset_mask", "background", "background_photo", "background_blur", "shadow", "outline", "adjust", "crop", "format_preset", "undo", "redo", "upscale"] as const;
 export const SOURCES = ["direct", "internal", "google", "bing", "duckduckgo", "x", "tiktok", "instagram", "youtube", "reddit", "producthunt", "github", "other"] as const;
 export const FORMATS = ["png", "webp", "jpg"] as const;
 export const TIME_BUCKETS = ["lt1s", "1-2s", "2-5s", "5-10s", "gt10s"] as const;

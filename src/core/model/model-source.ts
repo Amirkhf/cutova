@@ -31,3 +31,20 @@ export function getModelForEngine(engine: EngineFamily): ModelInfo {
 
 /** Taille de l'aperçu provisoire (tous les modèles retenus travaillent en 1024×1024). */
 export const MODEL_INPUT_SIZE = 1024;
+
+export interface UpscaleModelInfo {
+  id: string;
+  repoId: string;
+  revision: string;
+  weightsPath: string;
+}
+
+export function getUpscaleModelInfo(): UpscaleModelInfo {
+  const engines = catalog.engines as Record<string, string>;
+  const id = engines.upscale;
+  if (!id) throw new Error('models.json : pas de moteur "upscale"');
+  const models = catalog.models as Record<string, { repoId: string; revision: string; weights: { fp32: { path: string } } }>;
+  const model = models[id];
+  if (!model) throw new Error(`models.json : modèle "${id}" introuvable`);
+  return { id, repoId: model.repoId, revision: model.revision, weightsPath: model.weights.fp32.path };
+}

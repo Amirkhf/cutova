@@ -116,3 +116,14 @@
 .tools-actions .btn {
   min-height: var(--tap-target-min);
 }
+.tools-compare-wrap {
+  width: 100%;
+}
+.tools-compare-wrap .compare-frame {
+  max-height: 70vh;
+}
+.tools-compare-wrap canvas {
+  max-width: 100%;
+  max-height: 70vh;
+  display: block;
+}

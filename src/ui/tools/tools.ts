@@ -1,7 +1,7 @@
 /**
  * Outils image « vague 2 » sur la page d'accueil : logo/signature transparents, photo CV/identité,
- * compresser/convertir, flouter des zones, texte + badge prix, améliorer.
- * Tout est local (canvas), gratuit, sans compte ni envoi. Le détourage reste l'outil principal.
+ * compresser/convertir, flouter des zones, texte + badge prix, améliorer, upscaling IA 4×.
+ * Tout est local (canvas / worker), gratuit, sans compte ni envoi. Le détourage reste l'outil principal.
  */
 import { applyAdjustments } from "../../core/editor/adjust.ts";
 import { exportFileName, mimeFor, type ExportFormat } from "../../core/export/export.ts";
@@ -18,8 +18,11 @@ import {
   signatureToTransparent,
 } from "../../core/tools/pixels.ts";
 import { button, checkboxField, colorField, fieldset, rangeField } from "../editor/controls.ts";
+import { createCompareSlider } from "../result/compare-slider.ts";
+import { upscaleClient } from "../../core/upscale/upscale-client.ts";
+import type { UpscaleTileEvent } from "../../core/upscale/upscale-client.ts";
 
-type ToolId = "logo" | "signature" | "id" | "compress" | "blur" | "text" | "enhance";
+type ToolId = "logo" | "signature" | "id" | "compress" | "blur" | "text" | "enhance" | "upscale";
 
 const STR = {
   fr: {
@@ -65,6 +68,15 @@ const STR = {
     sharpness: "Netteté",
     auto: "Améliorer automatiquement",
     decodeError: "Impossible de lire cette image dans ce navigateur. Pour une photo HEIC, essayez Safari (iPhone/Mac) ou convertissez-la d'abord en JPG.",
+    upscaleStart: "Lancer l'upscaling 4×",
+    upscaleHint: "L'IA agrandit votre image par 4 (ex. 500×500 → 2000×2000) sans perte de netteté. Traitement 100 % local.",
+    upscaleLoading: (loaded: number, total: number) =>
+      total > 0 ? `Chargement du modèle… ${Math.round((loaded / total) * 100)} %` : "Chargement du modèle…",
+    upscaleTiles: (done: number, total: number) => `Upscaling… tuile ${done}/${total}`,
+    upscaleDone: (w: number, h: number, ms: number) => `Résultat : ${w} × ${h} px — ${ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`}`,
+    upscaleError: "L'upscaling a échoué. Essayez avec une image plus petite.",
+    beforeLabel: "Original",
+    afterLabel: "Upscalé 4×",
     tools: {
       logo: ["Logo transparent", "Rendre le fond d'un logo transparent (PNG)."],
       signature: ["Signature transparente", "Extraire une signature sur fond transparent."],
@@ -73,6 +85,7 @@ const STR = {
       blur: ["Flouter des zones", "Cacher visages, plaques et infos sensibles."],
       text: ["Texte + badge prix", "Ajouter un prix ou -20 % sur une photo produit."],
       enhance: ["Améliorer une photo", "Lumière, contraste, couleurs et netteté."],
+      upscale: ["Upscaling IA 4×", "Agrandissez vos photos par 4 avec l'IA, dans votre navigateur."],
     } as Record<ToolId, [string, string]>,
     idNames: { "id-35x45": "Identité 35×45 mm", "cv-600": "CV carré", "linkedin-800": "LinkedIn carré" } as Record<string, string>,
   },
@@ -119,6 +132,15 @@ const STR = {
     sharpness: "Sharpness",
     auto: "Auto enhance",
     decodeError: "This browser could not read that image. For HEIC photos, try Safari (iPhone/Mac) or convert to JPG first.",
+    upscaleStart: "Start AI upscaling 4×",
+    upscaleHint: "AI upscales your image 4× (e.g. 500×500 → 2000×2000) with enhanced sharpness. 100% local processing.",
+    upscaleLoading: (loaded: number, total: number) =>
+      total > 0 ? `Loading model… ${Math.round((loaded / total) * 100)}%` : "Loading model…",
+    upscaleTiles: (done: number, total: number) => `Upscaling… tile ${done}/${total}`,
+    upscaleDone: (w: number, h: number, ms: number) => `Result: ${w} × ${h} px — ${ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`}`,
+    upscaleError: "Upscaling failed. Try with a smaller image.",
+    beforeLabel: "Original",
+    afterLabel: "Upscaled 4×",
     tools: {
       logo: ["Transparent logo", "Make a logo background transparent (PNG)."],
       signature: ["Transparent signature", "Extract a signature on transparency."],
@@ -127,12 +149,13 @@ const STR = {
       blur: ["Blur areas", "Hide faces, plates and sensitive details."],
       text: ["Text + price badge", "Add a price or -20% to a product photo."],
       enhance: ["Enhance a photo", "Light, contrast, color and sharpness."],
+      upscale: ["AI Upscale 4×", "Upscale photos 4× with AI, entirely in your browser."],
     } as Record<ToolId, [string, string]>,
     idNames: { "id-35x45": "ID 35×45 mm", "cv-600": "CV square", "linkedin-800": "LinkedIn square" } as Record<string, string>,
   },
 };
 
-const TOOL_IDS: ToolId[] = ["logo", "signature", "id", "compress", "blur", "text", "enhance"];
+const TOOL_IDS: ToolId[] = ["logo", "signature", "id", "compress", "blur", "text", "enhance", "upscale"];
 const PREVIEW_MAX = 1200;
 
 interface Zone {
@@ -195,6 +218,11 @@ export function renderTools(locale: string): HTMLElement {
     sharpness: 0,
   };
 
+  // Upscale state
+  let upscaledData: { data: Uint8ClampedArray; width: number; height: number } | null = null;
+  let isUpscaling = false;
+  let upscaleAbort = false;
+
   const cardButtons = new Map<ToolId, HTMLButtonElement>();
   for (const id of TOOL_IDS) {
     const b = document.createElement("button");
@@ -240,7 +268,13 @@ export function renderTools(locale: string): HTMLElement {
   const zoneOverlay = document.createElement("div");
   zoneOverlay.className = "tools-zone-overlay";
   zoneOverlay.hidden = true;
-  stage.append(canvas, zoneOverlay);
+
+  // Compare container for upscale
+  const compareContainer = document.createElement("div");
+  compareContainer.className = "tools-compare-wrap";
+  compareContainer.hidden = true;
+
+  stage.append(canvas, zoneOverlay, compareContainer);
 
   const controls = document.createElement("div");
   controls.className = "tools-controls";
@@ -248,15 +282,25 @@ export function renderTools(locale: string): HTMLElement {
   info.className = "tools-info";
   const downloadButton = button(t.download, "btn btn-primary tools-download");
   downloadButton.disabled = true;
+
+  // Upscale action button
+  const upscaleButton = button(t.upscaleStart, "btn btn-primary");
+  upscaleButton.hidden = true;
+  upscaleButton.dataset.testid = "tools-upscale-btn";
+
   const sheetButton = button(t.sheet, "btn btn-secondary tools-sheet");
   sheetButton.hidden = true;
   const actions = document.createElement("div");
   actions.className = "tools-actions";
-  actions.append(chooseButton, downloadButton, sheetButton);
+  actions.append(chooseButton, upscaleButton, downloadButton, sheetButton);
   panel.append(panelTitle, status, stage, controls, info, actions, fileInput);
 
   async function loadFile(file: File): Promise<void> {
     status.textContent = "";
+    // Reset upscale state when a new file is loaded
+    upscaledData = null;
+    upscaleAbort = true;
+    isUpscaling = false;
     try {
       const next = await createImageBitmap(file);
       bitmap?.close();
@@ -264,8 +308,9 @@ export function renderTools(locale: string): HTMLElement {
       fileName = file.name || "image";
       fileSize = file.size;
       zones.length = 0;
-      downloadButton.disabled = false;
+      downloadButton.disabled = tool !== "upscale";
       if (tool === "logo") detectKeyColor();
+      refreshUpscaleUI();
       refresh();
     } catch {
       status.textContent = t.decodeError;
@@ -330,7 +375,7 @@ export function renderTools(locale: string): HTMLElement {
       drawTextBadge(ctx, W, H);
       return c;
     }
-    return c; // compress : image telle quelle, l'encodage fait le travail
+    return c; // compress / upscale : image telle quelle
   }
 
   function renderId(scale: number): OffscreenCanvas {
@@ -407,6 +452,10 @@ export function renderTools(locale: string): HTMLElement {
   }
 
   function refresh(): void {
+    if (tool === "upscale") {
+      refreshUpscaleStage();
+      return;
+    }
     if (!bitmap) {
       canvas.width = 0;
       canvas.height = 0;
@@ -424,6 +473,122 @@ export function renderTools(locale: string): HTMLElement {
     section.dataset.outWidth = String(tool === "id" ? (ID_FORMATS.find((f) => f.id === s.idFormat)?.width ?? 0) : bitmap.width);
     info.textContent = t.original(Math.max(1, Math.round(fileSize / 1024)), bitmap.width, bitmap.height);
   }
+
+  // --- Upscale UI ---
+  function refreshUpscaleUI(): void {
+    if (tool !== "upscale") return;
+    upscaleButton.hidden = !bitmap || isUpscaling || upscaledData !== null;
+    upscaleButton.disabled = !bitmap || isUpscaling;
+    downloadButton.disabled = !upscaledData;
+    downloadButton.hidden = !upscaledData;
+  }
+
+  function refreshUpscaleStage(): void {
+    stage.classList.remove("checkerboard");
+    section.dataset.tool = "upscale";
+
+    if (upscaledData) {
+      // Show compare slider
+      canvas.hidden = true;
+      zoneOverlay.hidden = true;
+      compareContainer.hidden = false;
+      if (!compareContainer.firstElementChild) {
+        // Build compare slider
+        const scale = Math.min(1, PREVIEW_MAX / Math.max(upscaledData.width, upscaledData.height));
+        const dispW = Math.round(upscaledData.width * scale);
+        const dispH = Math.round(upscaledData.height * scale);
+
+        const beforeCanvas = document.createElement("canvas");
+        beforeCanvas.className = "tools-canvas";
+        const afterCanvas = document.createElement("canvas");
+        afterCanvas.className = "tools-canvas";
+
+        // Draw original (scaled to match upscaled display dimensions)
+        beforeCanvas.width = dispW;
+        beforeCanvas.height = dispH;
+        if (bitmap) {
+          const bCtx = beforeCanvas.getContext("2d")!;
+          bCtx.imageSmoothingQuality = "high";
+          bCtx.drawImage(bitmap, 0, 0, dispW, dispH);
+        }
+
+        // Draw upscaled result
+        afterCanvas.width = dispW;
+        afterCanvas.height = dispH;
+        const aCtx = afterCanvas.getContext("2d")!;
+        const imgData = new ImageData(new Uint8ClampedArray(upscaledData.data.buffer as ArrayBuffer), upscaledData.width, upscaledData.height);
+        // Scale down from full upscaled to display size using an intermediate canvas
+        const fullCanvas = new OffscreenCanvas(upscaledData.width, upscaledData.height);
+        fullCanvas.getContext("2d")!.putImageData(imgData, 0, 0);
+        aCtx.imageSmoothingQuality = "high";
+        aCtx.drawImage(fullCanvas, 0, 0, dispW, dispH);
+
+        const slider = createCompareSlider({
+          id: "tools-upscale-compare",
+          label: `${t.beforeLabel} / ${t.afterLabel}`,
+          beforeLabel: t.beforeLabel,
+          afterLabel: t.afterLabel,
+          before: beforeCanvas,
+          after: afterCanvas,
+        });
+        compareContainer.append(slider.element);
+      }
+    } else {
+      // Show original preview
+      compareContainer.hidden = true;
+      compareContainer.replaceChildren(); // clear previous slider
+      canvas.hidden = false;
+      if (!bitmap) {
+        canvas.width = 0;
+        canvas.height = 0;
+        info.textContent = "";
+        return;
+      }
+      const scale = Math.min(1, PREVIEW_MAX / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      info.textContent = t.original(Math.max(1, Math.round(fileSize / 1024)), bitmap.width, bitmap.height);
+    }
+  }
+
+  upscaleButton.addEventListener("click", () => {
+    if (!bitmap || isUpscaling) return;
+    isUpscaling = true;
+    upscaleAbort = false;
+    refreshUpscaleUI();
+    status.textContent = t.upscaleLoading(0, 0);
+
+    const removeProgress = upscaleClient.onProgress(({ loaded, total }) => {
+      if (upscaleAbort) return;
+      status.textContent = t.upscaleLoading(loaded, total);
+    });
+
+    upscaleClient
+      .run(bitmap, (tileEvent: UpscaleTileEvent) => {
+        if (upscaleAbort) return;
+        status.textContent = t.upscaleTiles(tileEvent.tilesDone, tileEvent.tilesTotal);
+      })
+      .then((result) => {
+        if (upscaleAbort) return;
+        upscaledData = { data: result.data, width: result.width, height: result.height };
+        status.textContent = t.upscaleDone(result.width, result.height, result.elapsedMs);
+        section.dataset.upscaleEngine = result.engine;
+        downloadButton.disabled = false;
+        downloadButton.hidden = false;
+        refresh();
+      })
+      .catch((err: Error) => {
+        if (upscaleAbort) return;
+        status.textContent = t.upscaleError;
+        console.error("[cutova-upscale] Échec :", err.message);
+      })
+      .finally(() => {
+        removeProgress();
+        isUpscaling = false;
+        refreshUpscaleUI();
+      });
+  });
 
   // --- Contrôles par outil ---
   function textField(label: string, value: string, onInput: (v: string) => void): HTMLElement {
@@ -486,6 +651,16 @@ export function renderTools(locale: string): HTMLElement {
   function buildControls(): void {
     controls.replaceChildren();
     sheetButton.hidden = tool !== "id";
+    upscaleButton.hidden = tool !== "upscale" || !bitmap || isUpscaling || upscaledData !== null;
+
+    if (tool === "upscale") {
+      const hint = document.createElement("p");
+      hint.className = "editor-note";
+      hint.textContent = t.upscaleHint;
+      controls.append(hint);
+      return;
+    }
+
     const fs = fieldset(t.tools[tool][0]);
     if (tool === "logo") {
       const color = colorField(t.keyColor, s.keyColor, { onInput: (v) => { s.keyColor = v; refresh(); } });
@@ -576,12 +751,25 @@ export function renderTools(locale: string): HTMLElement {
   }
 
   function selectTool(id: ToolId, scroll: boolean): void {
+    // Clean up compare slider when leaving upscale
+    if (tool === "upscale" && id !== "upscale") {
+      upscaleAbort = true;
+      isUpscaling = false;
+      compareContainer.hidden = true;
+      compareContainer.replaceChildren();
+      canvas.hidden = false;
+    }
     tool = id;
     for (const [tid, b] of cardButtons) b.setAttribute("aria-pressed", String(tid === id));
     panel.hidden = false;
     panelTitle.textContent = t.tools[id][0];
     if (id === "logo" || id === "signature") s.format = "png";
     if (id === "id" || id === "blur" || id === "text" || id === "enhance") s.format = "jpg";
+    if (id === "upscale") {
+      s.format = "png";
+      status.textContent = "";
+      refreshUpscaleUI();
+    }
     buildControls();
     refresh();
     if (scroll) panel.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -651,6 +839,15 @@ export function renderTools(locale: string): HTMLElement {
   }
 
   async function exportBlob(): Promise<{ blob: Blob; width: number; height: number } | null> {
+    // Upscale : exporter depuis les données upscalées
+    if (tool === "upscale" && upscaledData) {
+      const { data, width, height } = upscaledData;
+      const c = new OffscreenCanvas(width, height);
+      c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(data.buffer as ArrayBuffer), width, height), 0, 0);
+      const blob = await encode(c, s.format, s.quality);
+      return { blob, width, height };
+    }
+
     if (!bitmap) return null;
     let scale = 1;
     if (tool === "compress" && s.maxWidth > 0 && bitmap.width > s.maxWidth) scale = s.maxWidth / bitmap.width;
@@ -690,7 +887,9 @@ export function renderTools(locale: string): HTMLElement {
     const out = await exportBlob();
     if (!out) return;
     save(out.blob, exportFileName(fileName, s.format));
-    info.textContent = t.result(Math.max(1, Math.round(out.blob.size / 1024)), out.width, out.height);
+    if (tool !== "upscale") {
+      info.textContent = t.result(Math.max(1, Math.round(out.blob.size / 1024)), out.width, out.height);
+    }
     section.dataset.lastExportKb = String(Math.round(out.blob.size / 1024));
   });
 
