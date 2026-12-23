@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_DECODED_PIXELS,
   IOS_SAFARI_MAX_CANVAS_PIXELS,
+  MAX_UPSCALE_INPUT_PIXELS,
   fitWithinPixelBudget,
   getMaxDecodedPixels,
 } from "../../src/core/limits/device-limits.ts";
@@ -67,5 +68,30 @@ describe("fitWithinPixelBudget", () => {
     expect(result.height % 2).toBe(0);
     expect(result.width).toBeGreaterThan(0);
     expect(result.height).toBeGreaterThan(0);
+  });
+});
+
+describe("MAX_UPSCALE_INPUT_PIXELS", () => {
+  it("vaut exactement 1 000 000 pixels (1 MP → sortie 4× = 4 MP = 64 Mo RGBA)", () => {
+    expect(MAX_UPSCALE_INPUT_PIXELS).toBe(1_000_000);
+  });
+
+  it("une image 1000×1000 (exactement 1 MP) n'est pas réduite par fitWithinPixelBudget", () => {
+    expect(fitWithinPixelBudget({ width: 1000, height: 1000 }, MAX_UPSCALE_INPUT_PIXELS)).toEqual({ width: 1000, height: 1000 });
+  });
+
+  it("une image 2000×1000 (2 MP) est réduite sous MAX_UPSCALE_INPUT_PIXELS", () => {
+    const result = fitWithinPixelBudget({ width: 2000, height: 1000 }, MAX_UPSCALE_INPUT_PIXELS);
+    expect(result.width * result.height).toBeLessThanOrEqual(MAX_UPSCALE_INPUT_PIXELS);
+    // Le ratio 2:1 doit être conservé
+    expect(result.width / result.height).toBeCloseTo(2000 / 1000, 1);
+    // Dimensions paires
+    expect(result.width % 2).toBe(0);
+    expect(result.height % 2).toBe(0);
+  });
+
+  it("est strictement inférieur à DEFAULT_MAX_DECODED_PIXELS (ne dépasse pas la limite canvas)", () => {
+    expect(MAX_UPSCALE_INPUT_PIXELS).toBeLessThan(DEFAULT_MAX_DECODED_PIXELS);
+    expect(MAX_UPSCALE_INPUT_PIXELS).toBeLessThan(IOS_SAFARI_MAX_CANVAS_PIXELS);
   });
 });

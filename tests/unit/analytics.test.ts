@@ -53,6 +53,11 @@ describe("schéma (liste blanche)", () => {
     expect(validateEvent(input)).toBeNull();
   });
 
+  it("accepte tool_used avec l'outil upscale", () => {
+    expect(validateEvent({ type: "tool_used", tool: "upscale" })).toEqual({ type: "tool_used", tool: "upscale" });
+    expect(validateEvent({ type: "tool_used", tool: "upscale", lang: "fr" })).toEqual({ type: "tool_used", tool: "upscale", lang: "fr" });
+  });
+
   it("aucun type n'autorise de champ d'identification", () => {
     const forbidden = ["ip", "userAgent", "referrer", "id", "fileName", "image", "cookie", "url"];
     for (const type of EVENT_TYPES) for (const f of forbidden) expect(FIELDS_BY_TYPE[type]).not.toContain(f);
