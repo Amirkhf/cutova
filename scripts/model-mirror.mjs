@@ -23,7 +23,8 @@ import { MODEL_CACHE_CONTROL, MODEL_CDN_CACHE_CONTROL } from "../security-header
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** Seuls les `.wasm` vont sur le stockage externe (les `.mjs` restent sur le site : CSP). */
-const ORT_FILES = ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.asyncify.wasm"];
+/** Inclut `.jsep.wasm` (upscaling WebGPU) et `.asyncify.wasm` (détourage WebGPU). */
+const ORT_FILES = ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.asyncify.wasm", "ort-wasm-simd-threaded.jsep.wasm"];
 
 function contentType(file) {
   if (file.endsWith(".json")) return "application/json";

@@ -3,6 +3,12 @@
  * Worker d'upscaling IA : charge Real-ESRGAN via onnxruntime-web (WebGPU si dispo, sinon
  * WASM), traite l'image en tuiles 512×512 avec marges de contexte pour limiter les artefacts
  * de bord, renvoie les pixels RGBA 4× en Transferable. Indépendant du worker de détourage.
+ *
+ * Notes ORT 1.31.0-dev :
+ * - L'EP WebGPU nécessite le variant `.jsep.wasm` (JSEP-based), pas `.asyncify.wasm`.
+ * - Le `.jsep.wasm` supporte aussi l'EP WASM : on le charge dès que le GPU est présent,
+ *   et on peut créer une session WASM dans la même instance si WebGPU échoue.
+ * - En l'absence de GPU, on charge le `.wasm` léger (sans JSEP) pour économiser la mémoire.
  */
 import * as ort from "onnxruntime-web";
 import { MODEL_BASE_URL, remoteOrtDir } from "../model/remote.ts";
@@ -21,13 +27,16 @@ function post(msg: UpscaleWorkerToMain, transfer?: Transferable[]): void {
 
 ort.env.wasm.numThreads = wasmThreadCount(navigator.hardwareConcurrency, self.crossOriginIsolated);
 
-async function configureWasmPaths(useWebGpu: boolean): Promise<void> {
+type WasmVariant = "jsep" | "plain";
+
+/** Configure les chemins des binaires WASM. `jsep` supporte WebGPU + WASM, `plain` WASM seul. */
+async function configureWasmPaths(variant: WasmVariant): Promise<void> {
   const remoteDir = remoteOrtDir();
-  if (useWebGpu) {
-    const mjs = (await import("onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url")).default;
+  if (variant === "jsep") {
+    const mjs = (await import("onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs?url")).default;
     const wasm = remoteDir
-      ? `${remoteDir}ort-wasm-simd-threaded.asyncify.wasm`
-      : (await import("onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url")).default;
+      ? `${remoteDir}ort-wasm-simd-threaded.jsep.wasm`
+      : (await import("onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url")).default;
     ort.env.wasm.wasmPaths = { mjs, wasm };
   } else {
     const mjs = (await import("onnxruntime-web/ort-wasm-simd-threaded.mjs?url")).default;
@@ -43,24 +52,55 @@ function buildModelUrl(repoId: string, revision: string, path: string): string {
   return `/models/${repoId}/${path}`;
 }
 
+/** Taille minimale d'un fichier ONNX valide (le modèle fait ~4,9 Mo). */
+const MIN_MODEL_BYTES = 500_000;
+
 async function fetchModel(url: string): Promise<ArrayBuffer> {
   const opfsCache = await createOpfsCache();
 
   if (opfsCache) {
     const cached = await opfsCache.match(url);
-    if (cached) return cached.arrayBuffer();
+    if (cached) {
+      // Valider la taille : une entrée corrompue (ex. page HTML Vite) est trop petite.
+      const size = Number(cached.headers.get("Content-Length") ?? 0);
+      if (size >= MIN_MODEL_BYTES) {
+        return cached.arrayBuffer();
+      }
+      // Entrée invalide → supprimer et re-télécharger.
+      await opfsCache.delete(url);
+    }
 
     const fetchResp = await fetch(url);
-    if (!fetchResp.ok) throw new Error(`HTTP ${fetchResp.status} ${url}`);
+    if (!fetchResp.ok) throw new Error(`HTTP ${fetchResp.status} — modèle introuvable : ${url}`);
+    // Détecter le fallback SPA (Vite renvoie index.html à la place des assets manquants).
+    const ct = fetchResp.headers.get("Content-Type") ?? "";
+    if (ct.startsWith("text/html")) {
+      throw new Error(
+        "Modèle IA non disponible en développement local. " +
+          "Téléchargez-le avec : node scripts/fetch-model.mjs",
+      );
+    }
+
     await opfsCache.put(url, fetchResp, ({ loaded, total }) => {
       post({ type: "progress", file: url, loaded, total });
     });
     const fromCache = await opfsCache.match(url);
-    if (fromCache) return fromCache.arrayBuffer();
+    if (fromCache) {
+      const size = Number(fromCache.headers.get("Content-Length") ?? 0);
+      if (size >= MIN_MODEL_BYTES) return fromCache.arrayBuffer();
+    }
   }
 
+  // Sans OPFS : téléchargement direct avec progression.
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status} ${url}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status} — modèle introuvable : ${url}`);
+  const ct = response.headers.get("Content-Type") ?? "";
+  if (ct.startsWith("text/html")) {
+    throw new Error(
+      "Modèle IA non disponible en développement local. " +
+        "Téléchargez-le avec : node scripts/fetch-model.mjs",
+    );
+  }
   const total = Number(response.headers.get("Content-Length") ?? 0);
   const chunks: Uint8Array[] = [];
   let loaded = 0;
@@ -71,6 +111,9 @@ async function fetchModel(url: string): Promise<ArrayBuffer> {
     chunks.push(value);
     loaded += value.byteLength;
     post({ type: "progress", file: url, loaded, total });
+  }
+  if (loaded < MIN_MODEL_BYTES) {
+    throw new Error(`Modèle IA tronqué (${loaded} octets). Vérifiez votre connexion.`);
   }
   const buffer = new Uint8Array(loaded);
   let offset = 0;
@@ -98,23 +141,35 @@ async function ensureSession(): Promise<LoadedSession> {
     const modelBuffer = await fetchModel(modelUrl);
 
     const gpuSupport = await getWebGpuSupport();
+
     if (gpuSupport.available) {
+      // Charger JSEP WASM : supporte WebGPU ET WASM dans la même instance.
+      await configureWasmPaths("jsep");
+
       try {
-        await configureWasmPaths(true);
         const device = await createMaxDevice(gpuSupport);
-        // Set device before first session creation.
         (ort.env.webgpu as unknown as { device: GPUDevice }).device = device;
         const session = await ort.InferenceSession.create(modelBuffer, {
           executionProviders: ["webgpu"],
         });
-        console.info("[cutova-upscale] Session WebGPU créée.");
+        console.info("[cutova-upscale] Session WebGPU (JSEP) créée.");
         return { session, engine: "webgpu", inputName: session.inputNames[0]!, outputName: session.outputNames[0]! };
       } catch (err) {
-        console.warn("[cutova-upscale] WebGPU échoué, repli WASM.", err);
+        console.warn("[cutova-upscale] WebGPU échoué, repli WASM (même binaire JSEP).", err);
       }
+
+      // WASM avec le même binaire JSEP déjà chargé.
+      const session = await ort.InferenceSession.create(modelBuffer, {
+        executionProviders: ["wasm"],
+        enableCpuMemArena: false,
+        enableMemPattern: false,
+      });
+      console.info("[cutova-upscale] Session WASM (via JSEP) créée.");
+      return { session, engine: "wasm", inputName: session.inputNames[0]!, outputName: session.outputNames[0]! };
     }
 
-    await configureWasmPaths(false);
+    // Pas de GPU : binaire WASM léger (sans JSEP).
+    await configureWasmPaths("plain");
     const session = await ort.InferenceSession.create(modelBuffer, {
       executionProviders: ["wasm"],
       enableCpuMemArena: false,
@@ -144,8 +199,8 @@ function tileCuts(length: number, tileSize: number): [number, number][] {
 }
 
 /**
- * Extrait une tuile (avec marges de contexte miroir aux bords) et la convertit en
- * float32 NCHW [0,1]. Renvoie également les offsets pour retrouver la zone réelle.
+ * Extrait une tuile (avec marges de contexte) et la convertit en float32 NCHW [0,1].
+ * Renvoie les offsets pour retrouver la zone réelle dans la sortie du modèle.
  */
 function extractTile(
   pixels: Uint8ClampedArray,
@@ -162,7 +217,6 @@ function extractTile(
   const y1 = Math.min(imgH, ty + th + TILE_MARGIN);
   const readW = x1 - x0;
   const readH = y1 - y0;
-  // offset du coin de la tuile réelle à l'intérieur du buffer élargi
   const offX = tx - x0;
   const offY = ty - y0;
 
@@ -209,10 +263,8 @@ function writeTileToOutput(
 
 async function runUpscale(requestId: number, bitmap: ImageBitmap): Promise<void> {
   try {
-    const { session, engine, inputName, outputName } = await ensureSession();
-    void engine; // used by client, not needed here
+    const { session, inputName, outputName } = await ensureSession();
 
-    // Réduire si nécessaire
     const { width: inW, height: inH } = fitWithinPixelBudget(
       { width: bitmap.width, height: bitmap.height },
       MAX_UPSCALE_INPUT_PIXELS,
@@ -264,7 +316,6 @@ async function runUpscale(requestId: number, bitmap: ImageBitmap): Promise<void>
   }
 }
 
-// --- File d'attente ---
 let processing = false;
 const queue: { requestId: number; bitmap: ImageBitmap }[] = [];
 
