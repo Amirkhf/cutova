@@ -4,16 +4,44 @@ import { renderHero } from "./hero.ts";
 import { renderBeforeAfterDemo } from "./before-after-demo.ts";
 import { renderUploadCard, type UploadCardHandle } from "./upload-card.ts";
 import { renderEditor, type EditorHandle } from "../editor/editor.ts";
-import { renderTools } from "../tools/tools.ts";
+import { renderTools, type ToolsHandle } from "../tools/tools.ts";
+import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/app-sidebar.ts";
 
 /** Pages d'accueil publiées par langue (seo/build.mjs, content/site.json). */
 const LOCALE_HOME_PATHS: Record<Locale, string> = { en: "/", fr: "/fr/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
+
+/** Outils gérés par le panneau tools.ts (tous sauf détourage qui a sa propre logique). */
+const TOOLS_PANEL_IDS = new Set(["upscale", "logo", "signature", "id", "compress", "blur", "text", "enhance"]);
 
 export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   let locale = initialLocale;
   let selectedFile: File | null = null;
   let uploadCard: UploadCardHandle | null = null;
   let resultPanel: EditorHandle | null = null;
+  let toolsHandle: ToolsHandle | null = null;
+  let sidebarHandle: SidebarHandle | null = null;
+
+  // Outil actif à conserver lors d'un re-rendu (changement de locale).
+  let activeToolId: SidebarToolId = "remove-bg";
+
+  // Lire ?tool= depuis l'URL pour l'outil initial.
+  const urlTool = new URLSearchParams(window.location.search).get("tool");
+  if (urlTool && TOOLS_PANEL_IDS.has(urlTool)) {
+    activeToolId = urlTool as SidebarToolId;
+  }
+
+  function switchTool(id: SidebarToolId, detourageSection: HTMLElement, toolsSection: HTMLElement): void {
+    activeToolId = id;
+    sidebarHandle?.setActive(id);
+    if (id === "remove-bg") {
+      detourageSection.hidden = false;
+      toolsSection.hidden = true;
+    } else {
+      detourageSection.hidden = true;
+      toolsSection.hidden = false;
+      toolsHandle?.selectTool(id);
+    }
+  }
 
   function build(): void {
     uploadCard?.destroy();
@@ -27,12 +55,11 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     skipLink.href = "#home-main";
     skipLink.textContent = dict.common.skipToContent;
 
+    // Header (devient sticky via app-sidebar.css)
     const header = renderHeader({
       dict,
       locale,
       onLocaleChange: (next) => {
-        // Sur une page publiée (`/`, `/fr/`), changer de langue = aller sur la page de cette langue
-        // (URL indexable, hreflang). Sinon (dev, langue sans page), simple re-rendu sur place.
         const path = LOCALE_HOME_PATHS[next];
         if (document.documentElement.dataset.locale && path && path !== window.location.pathname) {
           window.location.assign(path);
@@ -43,10 +70,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       },
     });
 
-    const main = document.createElement("main");
-    main.id = "home-main";
-    main.className = "home-main";
-
+    // ── Section détourage (outil principal) ───────────────────────────────
     uploadCard = renderUploadCard({
       dict,
       initialFile: selectedFile,
@@ -62,7 +86,6 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     resultPanel = renderEditor({
       dict,
       onNewImage: () => {
-        // Retour à l'accueil : carte d'envoi vide, focus sur le bouton principal.
         selectedFile = null;
         build();
         root.querySelector<HTMLElement>(".upload-card button")?.focus();
@@ -70,9 +93,50 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       },
     });
 
+    const main = document.createElement("main");
+    main.id = "home-main";
+    main.className = "home-main";
     main.append(uploadCard.element, resultPanel.element, copy);
-    const urlTool = new URLSearchParams(window.location.search).get("tool") ?? undefined;
-    root.append(skipLink, header, main, renderTools(locale, urlTool));
+
+    const detourageSection = document.createElement("div");
+    detourageSection.className = "app-detourage";
+    detourageSection.append(main);
+
+    // ── Section outils (tools.ts en mode sidebar) ─────────────────────────
+    const toolsInitial = activeToolId !== "remove-bg" ? activeToolId : undefined;
+    toolsHandle = renderTools(locale, { sidebarMode: true, initialTool: toolsInitial });
+
+    const toolsSection = document.createElement("div");
+    toolsSection.className = "app-tools";
+    toolsSection.append(toolsHandle.element);
+
+    // Visibilité initiale selon l'outil actif
+    detourageSection.hidden = activeToolId !== "remove-bg";
+    toolsSection.hidden = activeToolId === "remove-bg";
+
+    // ── Sidebar ───────────────────────────────────────────────────────────
+    sidebarHandle = renderSidebar({
+      locale,
+      activeToolId,
+      onSelect: (id) => switchTool(id, detourageSection, toolsSection),
+    });
+
+    // ── App shell ─────────────────────────────────────────────────────────
+    const appContent = document.createElement("div");
+    appContent.className = "app-content";
+    appContent.append(detourageSection, toolsSection);
+
+    const appLayout = document.createElement("div");
+    appLayout.className = "app-layout";
+    appLayout.append(sidebarHandle.element, appContent);
+
+    root.append(skipLink, header, appLayout);
+
+    // Mesure la hauteur du header pour ancrer la sidebar exactement dessous.
+    requestAnimationFrame(() => {
+      const h = header.getBoundingClientRect().height;
+      if (h > 0) document.documentElement.style.setProperty("--header-h", `${h}px`);
+    });
   }
 
   build();

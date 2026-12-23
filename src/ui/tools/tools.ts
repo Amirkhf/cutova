@@ -166,7 +166,13 @@ interface Zone {
   h: number;
 }
 
-export function renderTools(locale: string, initialTool?: string): HTMLElement {
+export interface ToolsHandle {
+  element: HTMLElement;
+  /** Sélectionne un outil par programmation (depuis la sidebar). */
+  selectTool: (id: string) => void;
+}
+
+export function renderTools(locale: string, options?: { sidebarMode?: boolean; initialTool?: string }): ToolsHandle {
   const t = locale === "fr" ? STR.fr : STR.en;
   const section = document.createElement("section");
   section.className = "tools-section";
@@ -940,10 +946,26 @@ export function renderTools(locale: string, initialTool?: string): HTMLElement {
     info.textContent = t.result(Math.max(1, Math.round(blob.size / 1024)), sheet.width, sheet.height);
   });
 
-  // Auto-select tool depuis ?tool= URL param ou paramètre explicite.
-  if (initialTool && TOOL_IDS.includes(initialTool as ToolId)) {
+  const sidebarMode = options?.sidebarMode ?? false;
+  const initialTool = options?.initialTool;
+
+  if (sidebarMode) {
+    // En mode sidebar : cacher la grille + titres (la sidebar fait la navigation).
+    section.className = "tools-section tools-section--sidebar";
+    title.hidden = true;
+    subtitle.hidden = true;
+    grid.hidden = true;
+    if (initialTool && TOOL_IDS.includes(initialTool as ToolId)) {
+      selectTool(initialTool as ToolId, false);
+    }
+  } else if (initialTool && TOOL_IDS.includes(initialTool as ToolId)) {
     requestAnimationFrame(() => selectTool(initialTool as ToolId, true));
   }
 
-  return section;
+  return {
+    element: section,
+    selectTool: (id: string) => {
+      if (TOOL_IDS.includes(id as ToolId)) selectTool(id as ToolId, false);
+    },
+  };
 }
