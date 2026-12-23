@@ -297,8 +297,8 @@ async function runUpscale(requestId: number, bitmap: ImageBitmap): Promise<void>
         const outputs = await session.run(feeds);
         const outTensor = (outputs[outputName] ?? Object.values(outputs)[0])!;
         const outData = outTensor.data as Float32Array;
-        const outTileW = readW * SCALE;
-        const outTileH = readH * SCALE;
+        // Use actual tensor dims instead of assuming readW/H * SCALE (guards against model shape drift).
+        const [, , outTileH, outTileW] = outTensor.dims as [number, number, number, number];
 
         writeTileToOutput(result, outW, outData, outTileW, outTileH, offX * SCALE, offY * SCALE, tx * SCALE, ty * SCALE, tw * SCALE, th * SCALE);
 

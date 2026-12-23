@@ -71,7 +71,8 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     });
 
     main.append(uploadCard.element, resultPanel.element, copy);
-    root.append(skipLink, header, main, renderTools(locale));
+    const urlTool = new URLSearchParams(window.location.search).get("tool") ?? undefined;
+    root.append(skipLink, header, main, renderTools(locale, urlTool));
   }
 
   build();

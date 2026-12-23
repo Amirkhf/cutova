@@ -155,7 +155,8 @@ const STR = {
   },
 };
 
-const TOOL_IDS: ToolId[] = ["logo", "signature", "id", "compress", "blur", "text", "enhance", "upscale"];
+// Upscale en premier pour la découvrabilité (fonctionnalité IA mise en avant).
+const TOOL_IDS: ToolId[] = ["upscale", "logo", "signature", "id", "compress", "blur", "text", "enhance"];
 const PREVIEW_MAX = 1200;
 
 interface Zone {
@@ -165,7 +166,7 @@ interface Zone {
   h: number;
 }
 
-export function renderTools(locale: string): HTMLElement {
+export function renderTools(locale: string, initialTool?: string): HTMLElement {
   const t = locale === "fr" ? STR.fr : STR.en;
   const section = document.createElement("section");
   section.className = "tools-section";
@@ -222,19 +223,35 @@ export function renderTools(locale: string): HTMLElement {
   let upscaledData: { data: Uint8ClampedArray; width: number; height: number } | null = null;
   let isUpscaling = false;
   let upscaleAbort = false;
+  // Snapshot de l'original capturé avant le transfert du bitmap au worker (Transferable).
+  let originalForCompare: OffscreenCanvas | null = null;
 
   const cardButtons = new Map<ToolId, HTMLButtonElement>();
   for (const id of TOOL_IDS) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "tools-card";
+    b.className = id === "upscale" ? "tools-card tools-card--featured" : "tools-card";
     b.dataset.tool = id;
     b.setAttribute("aria-pressed", "false");
-    const name = document.createElement("strong");
-    name.textContent = t.tools[id][0];
-    const desc = document.createElement("span");
-    desc.textContent = t.tools[id][1];
-    b.append(name, desc);
+    if (id === "upscale") {
+      const nameRow = document.createElement("span");
+      nameRow.className = "tools-card-name-row";
+      const name = document.createElement("strong");
+      name.textContent = t.tools[id][0];
+      const badge = document.createElement("span");
+      badge.className = "tools-card-badge";
+      badge.textContent = "IA";
+      nameRow.append(name, badge);
+      const desc = document.createElement("span");
+      desc.textContent = t.tools[id][1];
+      b.append(nameRow, desc);
+    } else {
+      const name = document.createElement("strong");
+      name.textContent = t.tools[id][0];
+      const desc = document.createElement("span");
+      desc.textContent = t.tools[id][1];
+      b.append(name, desc);
+    }
     b.addEventListener("click", () => selectTool(id, true));
     grid.append(b);
     cardButtons.set(id, b);
@@ -295,10 +312,16 @@ export function renderTools(locale: string): HTMLElement {
   actions.append(chooseButton, upscaleButton, downloadButton, sheetButton);
   panel.append(panelTitle, status, stage, controls, info, actions, fileInput);
 
+  function setStatus(text: string, isError = false): void {
+    status.textContent = text;
+    status.classList.toggle("tools-status--error", isError);
+  }
+
   async function loadFile(file: File): Promise<void> {
-    status.textContent = "";
+    setStatus("");
     // Reset upscale state when a new file is loaded
     upscaledData = null;
+    originalForCompare = null;
     upscaleAbort = true;
     isUpscaling = false;
     try {
@@ -308,12 +331,13 @@ export function renderTools(locale: string): HTMLElement {
       fileName = file.name || "image";
       fileSize = file.size;
       zones.length = 0;
-      downloadButton.disabled = tool !== "upscale";
+      // Pour le mode upscale, le téléchargement n'est possible qu'après traitement.
+      downloadButton.disabled = tool === "upscale";
       if (tool === "logo") detectKeyColor();
       refreshUpscaleUI();
       refresh();
     } catch {
-      status.textContent = t.decodeError;
+      setStatus(t.decodeError, true);
     }
   }
 
@@ -503,13 +527,13 @@ export function renderTools(locale: string): HTMLElement {
         const afterCanvas = document.createElement("canvas");
         afterCanvas.className = "tools-canvas";
 
-        // Draw original (scaled to match upscaled display dimensions)
+        // Draw original (bitmap est transféré au worker → neutered ; on utilise le snapshot).
         beforeCanvas.width = dispW;
         beforeCanvas.height = dispH;
-        if (bitmap) {
+        if (originalForCompare) {
           const bCtx = beforeCanvas.getContext("2d")!;
           bCtx.imageSmoothingQuality = "high";
-          bCtx.drawImage(bitmap, 0, 0, dispW, dispH);
+          bCtx.drawImage(originalForCompare, 0, 0, dispW, dispH);
         }
 
         // Draw upscaled result
@@ -557,22 +581,27 @@ export function renderTools(locale: string): HTMLElement {
     isUpscaling = true;
     upscaleAbort = false;
     refreshUpscaleUI();
-    status.textContent = t.upscaleLoading(0, 0);
+    setStatus(t.upscaleLoading(0, 0));
+
+    // Snapshot de l'original avant transfert : bitmap sera neutered côté main thread.
+    const snap = new OffscreenCanvas(bitmap.width, bitmap.height);
+    snap.getContext("2d")!.drawImage(bitmap, 0, 0);
+    originalForCompare = snap;
 
     const removeProgress = upscaleClient.onProgress(({ loaded, total }) => {
       if (upscaleAbort) return;
-      status.textContent = t.upscaleLoading(loaded, total);
+      setStatus(t.upscaleLoading(loaded, total));
     });
 
     upscaleClient
       .run(bitmap, (tileEvent: UpscaleTileEvent) => {
         if (upscaleAbort) return;
-        status.textContent = t.upscaleTiles(tileEvent.tilesDone, tileEvent.tilesTotal);
+        setStatus(t.upscaleTiles(tileEvent.tilesDone, tileEvent.tilesTotal));
       })
       .then((result) => {
         if (upscaleAbort) return;
         upscaledData = { data: result.data, width: result.width, height: result.height };
-        status.textContent = t.upscaleDone(result.width, result.height, result.elapsedMs);
+        setStatus(t.upscaleDone(result.width, result.height, result.elapsedMs));
         section.dataset.upscaleEngine = result.engine;
         downloadButton.disabled = false;
         downloadButton.hidden = false;
@@ -580,7 +609,7 @@ export function renderTools(locale: string): HTMLElement {
       })
       .catch((err: Error) => {
         if (upscaleAbort) return;
-        status.textContent = t.upscaleError;
+        setStatus(t.upscaleError, true);
         console.error("[cutova-upscale] Échec :", err.message);
       })
       .finally(() => {
@@ -755,6 +784,7 @@ export function renderTools(locale: string): HTMLElement {
     if (tool === "upscale" && id !== "upscale") {
       upscaleAbort = true;
       isUpscaling = false;
+      originalForCompare = null;
       compareContainer.hidden = true;
       compareContainer.replaceChildren();
       canvas.hidden = false;
@@ -909,6 +939,11 @@ export function renderTools(locale: string): HTMLElement {
     save(blob, exportFileName(fileName.replace(/\.[^.]+$/, "") + "-planche", "jpg"));
     info.textContent = t.result(Math.max(1, Math.round(blob.size / 1024)), sheet.width, sheet.height);
   });
+
+  // Auto-select tool depuis ?tool= URL param ou paramètre explicite.
+  if (initialTool && TOOL_IDS.includes(initialTool as ToolId)) {
+    requestAnimationFrame(() => selectTool(initialTool as ToolId, true));
+  }
 
   return section;
 }

@@ -62,6 +62,11 @@ class UpscaleEngineClient {
   private discardWorker(): void {
     this.worker?.terminate();
     this.worker = null;
+    if (this.pending.size > 0) {
+      const error = new Error("Upscale worker terminated");
+      for (const { reject } of this.pending.values()) reject(error);
+      this.pending.clear();
+    }
     this.readyPromise = null;
     this.resolveReady = null;
     this.rejectReady = null;
