@@ -1,5 +1,6 @@
 import "./styles/base.css";
 import "./ui/home/home.css";
+import "./ui/home/new-homepage.css";
 import "./ui/shell/app-sidebar.css";
 import "./ui/result/result.css";
 import "./ui/editor/editor.css";
