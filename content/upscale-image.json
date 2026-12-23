@@ -1,0 +1,536 @@
+{
+  "id": "upscale-image",
+  "type": "howto",
+  "tool": true,
+  "$comment": "Page outil « agrandir une image par IA » (upscaling ×2 / ×4). Cible EN: image upscaler / upscale image. ES: mejorar calidad de imagen (368k/mois). FR: agrandir image sans perte de qualité. PT-BR: aumentar resolução de imagem. ID: upscale gambar online gratis.",
+  "locales": {
+    "en": {
+      "path": "/upscale-image/",
+      "title": "AI Image Upscaler — Enlarge Photos Without Losing Quality | Cutova",
+      "description": "Upscale any photo 2× or 4× with AI, free, no watermark, no account. Full resolution output. Runs in your browser — your image never leaves your device.",
+      "h1": "AI image upscaler — enlarge photos without losing quality",
+      "navLabel": "Upscale image",
+      "answer": {
+        "label": "Short answer:",
+        "text": "drop your photo into Cutova, choose ×2 or ×4, and download the enlarged version. The AI reconstructs fine details — hair, textures, text edges — that a basic resize would blur. Everything runs in your browser: no upload, no account, no watermark."
+      },
+      "intro": [
+        "When you enlarge a photo with a standard tool, the missing pixels are invented by averaging neighbours: the result is a blurry, blocky image. An AI upscaler does the opposite — it has seen millions of photos and learned what fine detail looks like, so it can reconstruct sharp edges, skin texture, fabric threads and product lettering that were never in the original file.",
+        "Cutova runs the upscaling model directly in your browser using your GPU. There is no server, no queue, no daily limit and nothing to install."
+      ],
+      "cta": {
+        "query": "?tool=upscale",
+        "label": "Upscale an image for free"
+      },
+      "totalTime": "PT2M",
+      "steps": [
+        {
+          "name": "Open the upscaler",
+          "text": "Use the button on this page. The tool opens directly — no account needed."
+        },
+        {
+          "name": "Add your photo",
+          "text": "Drop a file onto the page, click to browse, or paste with Ctrl+V. JPEG, PNG, WebP and HEIC are supported."
+        },
+        {
+          "name": "Choose a scale factor",
+          "text": "Select ×2 (doubles width and height) or ×4 (quadruples them). ×4 is best for small or low-resolution sources; ×2 is enough for a photo that is already decent."
+        },
+        {
+          "name": "Wait for the AI",
+          "text": "The model runs tile by tile on your GPU. A progress bar shows each stage. A typical photo takes 1–5 seconds on a modern laptop."
+        },
+        {
+          "name": "Compare and download",
+          "text": "Use the before/after slider to check detail at 1:1 zoom. Download as PNG, WebP or JPEG. No watermark, no size cap."
+        }
+      ],
+      "sections": [
+        {
+          "h2": "What AI upscaling actually does",
+          "paragraphs": [
+            "Classic upscaling (bicubic, Lanczos) fills new pixels by interpolating between neighbours. It is fast but produces softness and ringing around edges. AI upscaling — specifically the Real-ESRGAN model used here — works differently: it was trained on pairs of high and low-resolution images and learned the statistical patterns of real detail. When it sees a blurry edge, it does not average it — it predicts what a sharp edge at that position should look like and draws it in.",
+            "The result is not perfect reconstruction (the original detail is gone), but it is visually much sharper and more credible than any classic method, especially for text, faces, product surfaces and fine hair."
+          ]
+        },
+        {
+          "h2": "When to use ×2 vs ×4",
+          "list": [
+            "×2 — a photo is already 1–2 megapixels and needs to reach 4–8 MP for a standard print or marketplace listing",
+            "×2 — you want to crop into a photo and keep the cropped area sharp",
+            "×4 — the source is a small thumbnail, a screenshot, an old scanned photo or a low-res product image",
+            "×4 — the source comes from a phone camera at minimum quality setting, from a compressed social media download, or from a very old digital camera"
+          ]
+        },
+        {
+          "h2": "Common uses",
+          "list": [
+            "E-commerce: bring a 400×400 product thumbnail up to 2000×2000 for Amazon or Etsy requirements",
+            "Printing: reach 300 DPI for an A4 or A3 print from a photo taken at screen resolution",
+            "Portraits: sharpen faces in blurry family or event photos",
+            "Old photos: restore detail to scans or compressed archives",
+            "AI art: upscale Midjourney or Stable Diffusion outputs to print or large-format resolution"
+          ]
+        },
+        {
+          "h2": "No upload, no watermark — how that is possible",
+          "paragraphs": [
+            "Most online upscalers send your photo to a server, run the model there, and stream the result back. That server costs money, so they charge for large files, high resolution, or bulk use. Cutova runs the AI model inside your browser using WebGPU — the same graphics processor your GPU uses for games and video. The image never leaves your machine. Because there is no server cost per image, there is nothing to charge for."
+          ]
+        },
+        {
+          "h2": "Upscaling + background removal together",
+          "paragraphs": [
+            "Cutova is the only free tool that combines AI upscaling and AI background removal in the same client-side pipeline. Remove the background first, then upscale — or upscale first, then remove the background. Both steps run locally, so the transparent edges (hair, fur, fine product detail) are handled correctly throughout. No other free tool does this without at least one server upload."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Is the upscaler really free with no watermark?",
+          "a": "Yes. There is no account, no daily limit, no watermark and no paid tier. The AI runs in your browser on your GPU — Cutova has no server costs to pass on."
+        },
+        {
+          "q": "What is the maximum output size?",
+          "a": "It depends on your device memory. On a modern laptop or desktop, upscaling a 12 MP photo to ×4 (48 MP output) works fine. On older or low-memory devices, the tool automatically suggests a smaller input size to stay within safe limits."
+        },
+        {
+          "q": "Does it work on mobile?",
+          "a": "Yes, on phones and tablets with a recent browser (Chrome 113+, Safari 18+, Edge 113+). WebGPU is used when available; on older browsers the tool falls back to a CPU-based path that is slower but still works."
+        },
+        {
+          "q": "How is this different from Topaz Gigapixel?",
+          "a": "Topaz Gigapixel AI costs $149–399 per year and requires installation. Cutova is free, needs no install, and runs in any modern browser tab. Quality at ×2 and ×4 is comparable for most photos; Topaz has an edge on extreme enlargements (×8 and above), which Cutova does not offer."
+        },
+        {
+          "q": "Can I use it as a free Upscayl alternative on the web?",
+          "a": "Yes. Upscayl is a great desktop app but requires installation and a compatible GPU. Cutova offers the same Real-ESRGAN model in a browser tab — no install, works on Chromebooks and devices without a dedicated GPU."
+        },
+        {
+          "q": "Is my photo uploaded to a server?",
+          "a": "No. The AI model runs entirely in your browser. Your photo never leaves your device."
+        }
+      ]
+    },
+    "fr": {
+      "path": "/fr/agrandir-image/",
+      "title": "Agrandir une Image par IA — Sans Perte de Qualité, Gratuit | Cutova",
+      "description": "Agrandissez n'importe quelle photo ×2 ou ×4 par IA, gratuitement, sans filigrane, sans compte. Résolution complète. Tout se passe dans votre navigateur — votre image ne quitte jamais votre appareil.",
+      "h1": "Agrandir une image par IA — sans perte de qualité",
+      "navLabel": "Agrandir image",
+      "answer": {
+        "label": "En bref :",
+        "text": "déposez votre photo dans Cutova, choisissez ×2 ou ×4, et téléchargez la version agrandie. L'IA reconstruit les détails fins — cheveux, textures, contours de texte — qu'un simple redimensionnement rendrait flou. Tout tourne dans votre navigateur : sans envoi, sans compte, sans filigrane."
+      },
+      "intro": [
+        "Quand vous agrandissez une photo avec un outil classique, les pixels manquants sont inventés par interpolation entre les voisins : le résultat est flou et pixelisé. Un outil d'agrandissement par IA fait le contraire — il a été entraîné sur des millions de photos et a appris à quoi ressemble le détail fin, pour pouvoir reconstruire des contours nets, des textures de peau, des fils de tissu et des inscriptions de produit qui n'existaient pas dans le fichier d'origine.",
+        "Cutova exécute le modèle d'agrandissement directement dans votre navigateur en utilisant votre GPU. Pas de serveur, pas de file d'attente, pas de limite quotidienne, rien à installer."
+      ],
+      "cta": {
+        "query": "?tool=upscale",
+        "label": "Agrandir une image gratuitement"
+      },
+      "totalTime": "PT2M",
+      "steps": [
+        {
+          "name": "Ouvrez l'outil",
+          "text": "Utilisez le bouton de cette page. L'outil s'ouvre directement — sans compte requis."
+        },
+        {
+          "name": "Ajoutez votre photo",
+          "text": "Déposez un fichier sur la page, cliquez pour parcourir, ou collez avec Ctrl+V. JPEG, PNG, WebP et HEIC sont pris en charge."
+        },
+        {
+          "name": "Choisissez le facteur d'agrandissement",
+          "text": "Sélectionnez ×2 (double la largeur et la hauteur) ou ×4 (les quadruple). ×4 est idéal pour les petites sources basse résolution ; ×2 suffit pour une photo déjà correcte."
+        },
+        {
+          "name": "Attendez l'IA",
+          "text": "Le modèle s'exécute tuile par tuile sur votre GPU. Une barre de progression indique chaque étape. Une photo typique prend 1 à 5 secondes sur un ordinateur portable récent."
+        },
+        {
+          "name": "Comparez et téléchargez",
+          "text": "Utilisez le curseur avant/après pour vérifier les détails à 100 %. Téléchargez en PNG, WebP ou JPEG. Sans filigrane, sans limite de taille."
+        }
+      ],
+      "sections": [
+        {
+          "h2": "Ce que fait vraiment l'agrandissement par IA",
+          "paragraphs": [
+            "L'agrandissement classique (bicubique, Lanczos) remplit les nouveaux pixels en interpolant entre les voisins. C'est rapide, mais ça produit du flou et des halos autour des contours. L'agrandissement par IA — ici le modèle Real-ESRGAN — fonctionne différemment : il a été entraîné sur des paires d'images haute et basse résolution et a appris les motifs statistiques du détail réel. Quand il voit un contour flou, il ne le moyenne pas — il prédit à quoi devrait ressembler un contour net à cet endroit et le dessine.",
+            "Le résultat n'est pas une reconstruction parfaite (le détail original a disparu), mais il est visuellement bien plus net et crédible que toute méthode classique, notamment pour le texte, les visages, les surfaces de produits et les cheveux fins."
+          ]
+        },
+        {
+          "h2": "Quand utiliser ×2 ou ×4",
+          "list": [
+            "×2 — la photo fait déjà 1 à 2 mégapixels et doit atteindre 4 à 8 MP pour une impression ou une fiche produit",
+            "×2 — vous voulez recadrer dans une photo en gardant la zone recadrée nette",
+            "×4 — la source est une petite vignette, une capture d'écran, une vieille photo numérisée ou une image produit basse résolution",
+            "×4 — la source vient d'un téléphone en qualité minimale, d'un téléchargement réseau social compressé ou d'un très vieil appareil photo"
+          ]
+        },
+        {
+          "h2": "Utilisations courantes",
+          "list": [
+            "E-commerce : passer une vignette produit 400×400 à 2000×2000 pour Amazon, Etsy ou Shopify",
+            "Impression : atteindre 300 DPI pour un A4 ou A3 à partir d'une photo prise en résolution écran",
+            "Portraits : rendre la netteté aux visages flous de photos de famille ou d'événements",
+            "Vieilles photos : restaurer les détails de numérisations ou d'archives compressées",
+            "Art IA : agrandir les sorties de Midjourney ou Stable Diffusion pour l'impression grand format"
+          ]
+        },
+        {
+          "h2": "Sans envoi, sans filigrane — comment c'est possible",
+          "paragraphs": [
+            "La plupart des outils en ligne d'agrandissement envoient votre photo à un serveur, y exécutent le modèle, puis vous renvoient le résultat. Ce serveur coûte de l'argent, donc ils font payer les gros fichiers, la haute résolution ou l'utilisation en masse. Cutova exécute le modèle d'IA dans votre navigateur via WebGPU — le même processeur graphique que votre GPU utilise pour les jeux et la vidéo. L'image ne quitte jamais votre machine. Comme il n'y a pas de coût serveur par image, il n'y a rien à facturer."
+          ]
+        },
+        {
+          "h2": "Agrandissement + suppression de fond ensemble",
+          "paragraphs": [
+            "Cutova est le seul outil gratuit qui combine l'agrandissement par IA et la suppression de fond par IA dans le même pipeline côté client. Supprimez le fond d'abord, puis agrandissez — ou agrandissez d'abord, puis supprimez le fond. Les deux étapes s'exécutent en local, donc les bords transparents (cheveux, fourrure, détails fins de produit) sont gérés correctement tout au long. Aucun autre outil gratuit ne fait ça sans au moins un envoi vers un serveur."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "L'outil est-il vraiment gratuit et sans filigrane ?",
+          "a": "Oui. Pas de compte, pas de limite quotidienne, pas de filigrane, pas de version payante. L'IA tourne dans votre navigateur sur votre GPU — Cutova n'a aucun coût serveur à répercuter."
+        },
+        {
+          "q": "Quelle est la taille de sortie maximale ?",
+          "a": "Cela dépend de la mémoire de votre appareil. Sur un ordinateur portable ou de bureau récent, agrandir une photo de 12 MP en ×4 (sortie 48 MP) fonctionne sans problème. Sur les appareils plus anciens ou à faible mémoire, l'outil suggère automatiquement une taille d'entrée plus petite."
+        },
+        {
+          "q": "Fonctionne-t-il sur mobile ?",
+          "a": "Oui, sur les téléphones et tablettes avec un navigateur récent (Chrome 113+, Safari 18+, Edge 113+). WebGPU est utilisé quand il est disponible ; sur les navigateurs plus anciens, l'outil bascule sur un mode CPU plus lent mais fonctionnel."
+        },
+        {
+          "q": "En quoi c'est différent de Topaz Gigapixel ?",
+          "a": "Topaz Gigapixel AI coûte 149 à 399 € par an et nécessite une installation. Cutova est gratuit, ne nécessite pas d'installation, et fonctionne dans n'importe quel onglet de navigateur moderne. La qualité en ×2 et ×4 est comparable pour la plupart des photos ; Topaz est meilleur sur les agrandissements extrêmes (×8 et plus), que Cutova ne propose pas."
+        },
+        {
+          "q": "Peut-on l'utiliser comme alternative gratuite à Upscayl en ligne ?",
+          "a": "Oui. Upscayl est une excellente application de bureau mais nécessite une installation et un GPU compatible. Cutova propose le même modèle Real-ESRGAN dans un onglet de navigateur — sans installation, fonctionne sur Chromebooks et appareils sans GPU dédié."
+        },
+        {
+          "q": "Ma photo est-elle envoyée sur un serveur ?",
+          "a": "Non. Le modèle d'IA s'exécute entièrement dans votre navigateur. Votre photo ne quitte jamais votre appareil."
+        }
+      ]
+    },
+    "pt-br": {
+      "path": "/pt-br/ampliar-imagem/",
+      "title": "Ampliar Imagem com IA — Aumentar Resolução sem Perder Qualidade | Cutova",
+      "description": "Amplie qualquer foto ×2 ou ×4 com IA, grátis, sem marca d'água, sem conta. Resolução completa. Tudo roda no seu navegador — sua imagem nunca sai do seu dispositivo.",
+      "h1": "Ampliar imagem com IA — aumentar resolução sem perder qualidade",
+      "navLabel": "Ampliar imagem",
+      "answer": {
+        "label": "Resposta rápida:",
+        "text": "solte sua foto no Cutova, escolha ×2 ou ×4, e baixe a versão ampliada. A IA reconstrói detalhes finos — cabelos, texturas, bordas de texto — que um redimensionamento simples deixaria borrado. Tudo roda no seu navegador: sem upload, sem conta, sem marca d'água."
+      },
+      "intro": [
+        "Quando você amplia uma foto com uma ferramenta comum, os pixels que faltam são inventados por média entre os vizinhos: o resultado fica borrado e pixelado. Um amplificador de imagem com IA faz o contrário — ele foi treinado em milhões de fotos e aprendeu como é o detalhe fino, podendo reconstruir bordas nítidas, textura de pele, fios de tecido e texto de produto que nunca estiveram no arquivo original.",
+        "O Cutova executa o modelo de ampliação diretamente no seu navegador usando sua GPU. Sem servidor, sem fila de espera, sem limite diário, sem nada para instalar."
+      ],
+      "cta": {
+        "query": "?tool=upscale",
+        "label": "Ampliar imagem de graça"
+      },
+      "totalTime": "PT2M",
+      "steps": [
+        {
+          "name": "Abra a ferramenta",
+          "text": "Use o botão desta página. A ferramenta abre direto — sem precisar de conta."
+        },
+        {
+          "name": "Adicione sua foto",
+          "text": "Solte um arquivo na página, clique para procurar ou cole com Ctrl+V. JPEG, PNG, WebP e HEIC são aceitos."
+        },
+        {
+          "name": "Escolha o fator de ampliação",
+          "text": "Selecione ×2 (dobra largura e altura) ou ×4 (quadruplica). ×4 é ideal para fontes pequenas ou de baixa resolução; ×2 basta para uma foto que já está razoável."
+        },
+        {
+          "name": "Aguarde a IA",
+          "text": "O modelo roda bloco a bloco na sua GPU. Uma barra de progresso mostra cada etapa. Uma foto típica leva 1 a 5 segundos em um notebook moderno."
+        },
+        {
+          "name": "Compare e baixe",
+          "text": "Use o controle deslizante antes/depois para conferir os detalhes em 100%. Baixe em PNG, WebP ou JPEG. Sem marca d'água, sem limite de tamanho."
+        }
+      ],
+      "sections": [
+        {
+          "h2": "O que a ampliação por IA realmente faz",
+          "paragraphs": [
+            "A ampliação clássica (bicúbica, Lanczos) preenche os novos pixels interpolando entre os vizinhos. É rápido, mas produz suavidade e halos nas bordas. A ampliação por IA — aqui o modelo Real-ESRGAN — funciona de forma diferente: foi treinado em pares de imagens de alta e baixa resolução e aprendeu os padrões estatísticos do detalhe real. Quando vê uma borda borrada, não calcula a média — prevê como deveria ser uma borda nítida naquela posição e a desenha.",
+            "O resultado não é uma reconstrução perfeita (o detalhe original se perdeu), mas é visualmente muito mais nítido e convincente do que qualquer método clássico, especialmente para texto, rostos, superfícies de produtos e cabelos finos."
+          ]
+        },
+        {
+          "h2": "Quando usar ×2 ou ×4",
+          "list": [
+            "×2 — a foto já tem 1 a 2 megapixels e precisa chegar a 4 a 8 MP para uma impressão ou anúncio de produto",
+            "×2 — você quer recortar uma área da foto e manter a nitidez",
+            "×4 — a fonte é uma miniatura pequena, captura de tela, foto antiga digitalizada ou imagem de produto de baixa resolução",
+            "×4 — a fonte vem de celular em qualidade mínima, de download comprimido de redes sociais ou de câmera digital muito antiga"
+          ]
+        },
+        {
+          "h2": "Usos comuns",
+          "list": [
+            "E-commerce: transformar uma miniatura de produto 400×400 em 2000×2000 para Amazon, Mercado Livre ou Shopee",
+            "Impressão: atingir 300 DPI para uma impressão A4 ou A3 a partir de uma foto tirada em resolução de tela",
+            "Retratos: recuperar nitidez em rostos borrados de fotos de família ou eventos",
+            "Fotos antigas: restaurar detalhes de digitalizações ou arquivos comprimidos",
+            "Arte IA: ampliar saídas do Midjourney ou Stable Diffusion para impressão ou grande formato"
+          ]
+        },
+        {
+          "h2": "Sem upload, sem marca d'água — como isso é possível",
+          "paragraphs": [
+            "A maioria das ferramentas online de ampliação envia sua foto para um servidor, executa o modelo lá e retorna o resultado. Esse servidor tem custo, por isso cobram por arquivos grandes, alta resolução ou uso em massa. O Cutova executa o modelo de IA dentro do seu navegador usando WebGPU — o mesmo processador gráfico que sua GPU usa para jogos e vídeo. A imagem nunca sai do seu dispositivo. Como não há custo de servidor por imagem, não há nada para cobrar."
+          ]
+        },
+        {
+          "h2": "Ampliação + remoção de fundo juntas",
+          "paragraphs": [
+            "O Cutova é a única ferramenta gratuita que combina ampliação por IA e remoção de fundo por IA no mesmo pipeline local. Remova o fundo primeiro, depois amplie — ou amplie primeiro, depois remova o fundo. Ambas as etapas rodam localmente, então as bordas transparentes (cabelo, pelo, detalhe fino de produto) são tratadas corretamente. Nenhuma outra ferramenta gratuita faz isso sem pelo menos um upload para servidor."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "A ferramenta é realmente gratuita e sem marca d'água?",
+          "a": "Sim. Sem conta, sem limite diário, sem marca d'água, sem versão paga. A IA roda no seu navegador na sua GPU — o Cutova não tem custos de servidor para repassar."
+        },
+        {
+          "q": "Qual é o tamanho máximo de saída?",
+          "a": "Depende da memória do seu dispositivo. Em um notebook ou desktop moderno, ampliar uma foto de 12 MP em ×4 (saída de 48 MP) funciona bem. Em dispositivos mais antigos ou com pouca memória, a ferramenta sugere automaticamente um tamanho de entrada menor."
+        },
+        {
+          "q": "Funciona no celular?",
+          "a": "Sim, em celulares e tablets com navegador recente (Chrome 113+, Safari 18+, Edge 113+). O WebGPU é usado quando disponível; em navegadores mais antigos, a ferramenta usa um modo baseado em CPU que é mais lento mas funciona."
+        },
+        {
+          "q": "Como é diferente do Topaz Gigapixel?",
+          "a": "O Topaz Gigapixel AI custa R$ 800–2000 por ano e precisa ser instalado. O Cutova é gratuito, não precisa de instalação e funciona em qualquer aba de navegador moderno. A qualidade em ×2 e ×4 é comparável para a maioria das fotos; o Topaz tem vantagem em ampliações extremas (×8 e acima), que o Cutova não oferece."
+        },
+        {
+          "q": "Minha foto é enviada para algum servidor?",
+          "a": "Não. O modelo de IA roda inteiramente no seu navegador. Sua foto nunca sai do seu dispositivo."
+        }
+      ]
+    },
+    "es": {
+      "path": "/es/mejorar-calidad-imagen/",
+      "title": "Mejorar Calidad de Imagen con IA — Ampliar sin Perder Calidad, Gratis | Cutova",
+      "description": "Mejora la calidad de cualquier imagen ×2 o ×4 con IA, gratis, sin marca de agua, sin cuenta. Resolución completa. Todo ocurre en tu navegador — tu imagen nunca sale de tu dispositivo.",
+      "h1": "Mejorar calidad de imagen con IA — ampliar sin perder calidad",
+      "navLabel": "Mejorar imagen",
+      "answer": {
+        "label": "Respuesta corta:",
+        "text": "suelta tu foto en Cutova, elige ×2 o ×4, y descarga la versión mejorada. La IA reconstruye detalles finos — cabello, texturas, bordes de texto — que un simple redimensionado dejaría borroso. Todo funciona en tu navegador: sin subir nada, sin cuenta, sin marca de agua."
+      },
+      "intro": [
+        "Cuando amplías una foto con una herramienta clásica, los píxeles que faltan se inventan promediando los vecinos: el resultado es borroso y pixelado. Un amplificador de imagen con IA hace lo contrario — ha sido entrenado con millones de fotos y ha aprendido cómo es el detalle fino, pudiendo reconstruir bordes nítidos, texturas de piel, hilos de tela e inscripciones de productos que nunca estuvieron en el archivo original.",
+        "Cutova ejecuta el modelo de mejora de imagen directamente en tu navegador usando tu GPU. Sin servidor, sin cola de espera, sin límite diario, sin nada que instalar."
+      ],
+      "cta": {
+        "query": "?tool=upscale",
+        "label": "Mejorar calidad de imagen gratis"
+      },
+      "totalTime": "PT2M",
+      "steps": [
+        {
+          "name": "Abre la herramienta",
+          "text": "Usa el botón de esta página. La herramienta se abre directamente — sin necesidad de cuenta."
+        },
+        {
+          "name": "Añade tu foto",
+          "text": "Suelta un archivo en la página, haz clic para buscar o pégalo con Ctrl+V. Se admiten JPEG, PNG, WebP y HEIC."
+        },
+        {
+          "name": "Elige el factor de ampliación",
+          "text": "Selecciona ×2 (dobla el ancho y la altura) o ×4 (los cuadruplica). ×4 es ideal para fuentes pequeñas o de baja resolución; ×2 basta para una foto que ya es decente."
+        },
+        {
+          "name": "Espera a la IA",
+          "text": "El modelo se ejecuta fragmento a fragmento en tu GPU. Una barra de progreso muestra cada etapa. Una foto típica tarda entre 1 y 5 segundos en un portátil moderno."
+        },
+        {
+          "name": "Compara y descarga",
+          "text": "Usa el control deslizante antes/después para revisar los detalles al 100%. Descarga en PNG, WebP o JPEG. Sin marca de agua, sin límite de tamaño."
+        }
+      ],
+      "sections": [
+        {
+          "h2": "Qué hace realmente la mejora de imagen con IA",
+          "paragraphs": [
+            "La ampliación clásica (bicúbica, Lanczos) rellena los nuevos píxeles interpolando entre los vecinos. Es rápida pero produce suavidad y halos alrededor de los bordes. La mejora con IA — aquí el modelo Real-ESRGAN — funciona de forma diferente: fue entrenado con pares de imágenes de alta y baja resolución y aprendió los patrones estadísticos del detalle real. Cuando ve un borde borroso, no lo promedia — predice cómo debería ser un borde nítido en esa posición y lo dibuja.",
+            "El resultado no es una reconstrucción perfecta (el detalle original se ha perdido), pero es visualmente mucho más nítido y creíble que cualquier método clásico, especialmente para texto, rostros, superficies de productos y cabello fino."
+          ]
+        },
+        {
+          "h2": "Cuándo usar ×2 o ×4",
+          "list": [
+            "×2 — la foto ya tiene 1–2 megapíxeles y necesita llegar a 4–8 MP para una impresión o ficha de producto",
+            "×2 — quieres recortar una zona de la foto conservando la nitidez",
+            "×4 — la fuente es una miniatura pequeña, una captura de pantalla, una foto antigua digitalizada o una imagen de producto de baja resolución",
+            "×4 — la fuente proviene de un móvil en calidad mínima, de una descarga comprimida de redes sociales o de una cámara digital muy antigua"
+          ]
+        },
+        {
+          "h2": "Usos habituales",
+          "list": [
+            "E-commerce: convertir una miniatura de producto 400×400 en 2000×2000 para Amazon, Etsy o Shopify",
+            "Impresión: alcanzar 300 DPI para una impresión A4 o A3 a partir de una foto tomada en resolución de pantalla",
+            "Retratos: recuperar nitidez en rostros borrosos de fotos de familia o de eventos",
+            "Fotos antiguas: restaurar detalles de digitalizaciones o archivos comprimidos",
+            "Arte IA: ampliar salidas de Midjourney o Stable Diffusion para impresión o gran formato"
+          ]
+        },
+        {
+          "h2": "Sin subir nada, sin marca de agua — cómo es posible",
+          "paragraphs": [
+            "La mayoría de las herramientas online de mejora de imagen envían tu foto a un servidor, ejecutan el modelo allí y te devuelven el resultado. Ese servidor cuesta dinero, por eso cobran por archivos grandes, alta resolución o uso masivo. Cutova ejecuta el modelo de IA dentro de tu navegador usando WebGPU — el mismo procesador gráfico que tu GPU usa para juegos y vídeo. La imagen nunca sale de tu dispositivo. Como no hay coste de servidor por imagen, no hay nada que cobrar."
+          ]
+        },
+        {
+          "h2": "Mejorar imagen + eliminar fondo juntos",
+          "paragraphs": [
+            "Cutova es la única herramienta gratuita que combina la mejora de imagen con IA y la eliminación de fondo con IA en el mismo proceso local. Elimina el fondo primero y luego mejora la imagen, o mejórala primero y luego elimina el fondo. Ambos pasos se ejecutan de forma local, por lo que los bordes transparentes (cabello, pelo, detalles finos de producto) se gestionan correctamente en todo momento. Ninguna otra herramienta gratuita hace esto sin al menos una subida a un servidor."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "¿La herramienta es realmente gratuita y sin marca de agua?",
+          "a": "Sí. Sin cuenta, sin límite diario, sin marca de agua, sin versión de pago. La IA funciona en tu navegador sobre tu GPU — Cutova no tiene costes de servidor que repercutir."
+        },
+        {
+          "q": "¿Cuál es el tamaño de salida máximo?",
+          "a": "Depende de la memoria de tu dispositivo. En un portátil o escritorio moderno, ampliar una foto de 12 MP a ×4 (salida de 48 MP) funciona sin problemas. En dispositivos más antiguos o con poca memoria, la herramienta sugiere automáticamente un tamaño de entrada menor."
+        },
+        {
+          "q": "¿Funciona en móvil?",
+          "a": "Sí, en móviles y tabletas con un navegador reciente (Chrome 113+, Safari 18+, Edge 113+). Se usa WebGPU cuando está disponible; en navegadores más antiguos, la herramienta cambia a un modo basado en CPU que es más lento pero funciona."
+        },
+        {
+          "q": "¿En qué se diferencia de Topaz Gigapixel?",
+          "a": "Topaz Gigapixel AI cuesta entre 149 y 399 € al año y requiere instalación. Cutova es gratuito, no necesita instalación y funciona en cualquier pestaña de navegador moderno. La calidad a ×2 y ×4 es comparable para la mayoría de las fotos; Topaz tiene ventaja en ampliaciones extremas (×8 y superiores), que Cutova no ofrece."
+        },
+        {
+          "q": "¿Se sube mi foto a algún servidor?",
+          "a": "No. El modelo de IA se ejecuta completamente en tu navegador. Tu foto nunca sale de tu dispositivo."
+        }
+      ]
+    },
+    "id": {
+      "path": "/id/upscale-gambar/",
+      "title": "Upscale Gambar dengan AI — Perbesar Foto Tanpa Pecah, Gratis | Cutova",
+      "description": "Perbesar gambar apa pun ×2 atau ×4 dengan AI, gratis, tanpa watermark, tanpa akun. Resolusi penuh. Semua berjalan di browser Anda — gambar tidak pernah keluar dari perangkat Anda.",
+      "h1": "Upscale gambar dengan AI — perbesar foto tanpa mengurangi kualitas",
+      "navLabel": "Upscale gambar",
+      "answer": {
+        "label": "Jawaban singkat:",
+        "text": "letakkan foto Anda di Cutova, pilih ×2 atau ×4, dan unduh versi yang sudah diperbesar. AI merekonstruksi detail halus — rambut, tekstur, tepi teks — yang akan buram jika diperbesar biasa. Semuanya berjalan di browser Anda: tanpa upload, tanpa akun, tanpa watermark."
+      },
+      "intro": [
+        "Saat Anda memperbesar foto dengan alat biasa, piksel yang hilang diisi dengan rata-rata piksel tetangga: hasilnya buram dan pecah. Upscaler gambar dengan AI bekerja sebaliknya — ia telah dilatih dengan jutaan foto dan belajar seperti apa detail halus, sehingga bisa merekonstruksi tepi yang tajam, tekstur kulit, benang kain, dan tulisan produk yang tidak ada di file aslinya.",
+        "Cutova menjalankan model upscaling langsung di browser Anda menggunakan GPU. Tidak ada server, tidak ada antrian, tidak ada batas harian, tidak perlu menginstal apa pun."
+      ],
+      "cta": {
+        "query": "?tool=upscale",
+        "label": "Upscale gambar gratis"
+      },
+      "totalTime": "PT2M",
+      "steps": [
+        {
+          "name": "Buka alat",
+          "text": "Gunakan tombol di halaman ini. Alat langsung terbuka — tanpa perlu akun."
+        },
+        {
+          "name": "Tambahkan foto Anda",
+          "text": "Seret file ke halaman, klik untuk mencari, atau tempel dengan Ctrl+V. JPEG, PNG, WebP, dan HEIC didukung."
+        },
+        {
+          "name": "Pilih faktor perbesaran",
+          "text": "Pilih ×2 (menggandakan lebar dan tinggi) atau ×4 (melipatgandakan empat kali). ×4 terbaik untuk sumber kecil atau resolusi rendah; ×2 cukup untuk foto yang sudah lumayan."
+        },
+        {
+          "name": "Tunggu AI",
+          "text": "Model berjalan blok demi blok di GPU Anda. Bilah kemajuan menampilkan setiap tahap. Foto biasa membutuhkan 1–5 detik di laptop modern."
+        },
+        {
+          "name": "Bandingkan dan unduh",
+          "text": "Gunakan kontrol geser sebelum/sesudah untuk memeriksa detail pada 100%. Unduh sebagai PNG, WebP, atau JPEG. Tanpa watermark, tanpa batas ukuran."
+        }
+      ],
+      "sections": [
+        {
+          "h2": "Apa yang sebenarnya dilakukan upscaling AI",
+          "paragraphs": [
+            "Upscaling klasik (bicubic, Lanczos) mengisi piksel baru dengan interpolasi antara piksel tetangga. Cepat, tetapi menghasilkan keburaman dan halo di sekitar tepi. Upscaling AI — di sini model Real-ESRGAN — bekerja berbeda: ia dilatih dengan pasangan gambar resolusi tinggi dan rendah, dan mempelajari pola statistik detail nyata. Ketika melihat tepi yang buram, ia tidak merata-ratakannya — ia memprediksi bagaimana seharusnya tepi yang tajam di posisi itu dan menggambarnya.",
+            "Hasilnya bukan rekonstruksi sempurna (detail asli sudah hilang), tetapi secara visual jauh lebih tajam dan lebih meyakinkan daripada metode klasik mana pun, terutama untuk teks, wajah, permukaan produk, dan rambut halus."
+          ]
+        },
+        {
+          "h2": "Kapan menggunakan ×2 atau ×4",
+          "list": [
+            "×2 — foto sudah 1–2 megapiksel dan perlu mencapai 4–8 MP untuk cetak atau listing produk",
+            "×2 — Anda ingin memotong area foto dan mempertahankan ketajaman area tersebut",
+            "×4 — sumbernya adalah thumbnail kecil, tangkapan layar, foto lama yang dipindai, atau gambar produk resolusi rendah",
+            "×4 — sumbernya dari ponsel dengan kualitas minimum, unduhan media sosial yang terkompresi, atau kamera digital yang sangat lama"
+          ]
+        },
+        {
+          "h2": "Penggunaan umum",
+          "list": [
+            "E-commerce: mengubah thumbnail produk 400×400 menjadi 2000×2000 untuk Shopee, Tokopedia, atau Lazada",
+            "Cetak: mencapai 300 DPI untuk cetak A4 atau A3 dari foto yang diambil dengan resolusi layar",
+            "Potret: mempertajam wajah yang buram di foto keluarga atau acara",
+            "Foto lama: memulihkan detail dari hasil scan atau arsip terkompresi",
+            "Seni AI: memperbesar output Midjourney atau Stable Diffusion untuk cetak atau format besar"
+          ]
+        },
+        {
+          "h2": "Tanpa upload, tanpa watermark — bagaimana itu mungkin",
+          "paragraphs": [
+            "Sebagian besar alat upscaling online mengirim foto Anda ke server, menjalankan model di sana, dan mengalirkan hasilnya kembali. Server itu butuh biaya, sehingga mereka mengenakan biaya untuk file besar, resolusi tinggi, atau penggunaan massal. Cutova menjalankan model AI di dalam browser Anda menggunakan WebGPU — prosesor grafis yang sama yang digunakan GPU Anda untuk game dan video. Gambar tidak pernah meninggalkan perangkat Anda. Karena tidak ada biaya server per gambar, tidak ada yang perlu ditagih."
+          ]
+        },
+        {
+          "h2": "Upscaling + hapus background bersama",
+          "paragraphs": [
+            "Cutova adalah satu-satunya alat gratis yang menggabungkan upscaling AI dan penghapusan background AI dalam satu pipeline lokal yang sama. Hapus background dulu, lalu upscale — atau upscale dulu, lalu hapus background. Kedua langkah berjalan secara lokal, sehingga tepi transparan (rambut, bulu, detail produk halus) ditangani dengan benar sepanjang proses. Tidak ada alat gratis lain yang melakukan ini tanpa setidaknya satu upload ke server."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apakah alat ini benar-benar gratis dan tanpa watermark?",
+          "a": "Ya. Tanpa akun, tanpa batas harian, tanpa watermark, tanpa versi berbayar. AI berjalan di browser Anda pada GPU Anda — Cutova tidak memiliki biaya server yang perlu dialihkan."
+        },
+        {
+          "q": "Berapa ukuran output maksimum?",
+          "a": "Tergantung memori perangkat Anda. Di laptop atau desktop modern, memperbesar foto 12 MP menjadi ×4 (output 48 MP) berjalan lancar. Di perangkat lama atau memori kecil, alat secara otomatis menyarankan ukuran input yang lebih kecil."
+        },
+        {
+          "q": "Apakah bekerja di ponsel?",
+          "a": "Ya, di ponsel dan tablet dengan browser terbaru (Chrome 113+, Safari 18+, Edge 113+). WebGPU digunakan saat tersedia; di browser lama, alat beralih ke mode berbasis CPU yang lebih lambat tetapi tetap bekerja."
+        },
+        {
+          "q": "Apa bedanya dengan Topaz Gigapixel?",
+          "a": "Topaz Gigapixel AI biayanya $149–399 per tahun dan perlu diinstal. Cutova gratis, tidak perlu instalasi, dan berjalan di tab browser modern mana pun. Kualitas pada ×2 dan ×4 sebanding untuk sebagian besar foto; Topaz lebih unggul pada pembesaran ekstrem (×8 ke atas), yang tidak ditawarkan Cutova."
+        },
+        {
+          "q": "Apakah foto saya diunggah ke server?",
+          "a": "Tidak. Model AI berjalan sepenuhnya di browser Anda. Foto Anda tidak pernah keluar dari perangkat Anda."
+        }
+      ]
+    }
+  }
+}
