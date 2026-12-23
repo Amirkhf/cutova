@@ -147,6 +147,12 @@
 }
 
 /* Accroche */
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .home-hero-title {
   /* Plafonné (vs. --text-4xl) pour que le titre tienne sur 2 lignes dans la colonne
      gauche à 1280px plutôt que de monter jusqu'à 4.5rem. */
