@@ -7,6 +7,7 @@ import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/
 import { renderPlatformLayout, type PlatformLayoutHandle, type PlatformPage } from "../shell/platform-layout.ts";
 import { renderPlatformHome } from "./platform-home.ts";
 import { renderPlatformTools } from "./platform-tools.ts";
+import { renderEditorShell, type EditorShellType } from "../editors/editor-shell.ts";
 
 /** Pages d'accueil publiées par langue (seo/build.mjs, content/site.json). */
 const LOCALE_HOME_PATHS: Record<Locale, string> = { en: "/", fr: "/fr/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
@@ -26,12 +27,18 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   let platformPage: PlatformPage = "home";
 
   let activeToolId: SidebarToolId = "remove-bg";
+  let editorShellType: EditorShellType | null = null;
 
   // Si ?tool= est dans l'URL, aller directement à la vue outil
-  const urlTool = new URLSearchParams(window.location.search).get("tool");
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlTool = urlParams.get("tool");
+  const urlEditor = urlParams.get("editor") as EditorShellType | null;
   if (urlTool) {
     isHomepage = false;
     if (TOOLS_PANEL_IDS.has(urlTool)) activeToolId = urlTool as SidebarToolId;
+  } else if (urlEditor && ["video", "cv", "chart"].includes(urlEditor)) {
+    editorShellType = urlEditor;
+    isHomepage = false;
   }
 
   // Input fichier caché pour ouvrir le sélecteur de fichier natif
@@ -131,6 +138,23 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       document.body.append(platformLayout.bottomNav);
 
       root.append(skipLink, platformLayout.element);
+      return;
+    }
+
+    // ── Shell éditeur (Bientôt) ──────────────────────────────────────────
+    if (editorShellType) {
+      platformLayout = null;
+      document.querySelector(".plat-bottom-nav")?.remove();
+      const shell = renderEditorShell({
+        type: editorShellType,
+        onBack: () => {
+          editorShellType = null;
+          isHomepage = true;
+          platformPage = "home";
+          build();
+        },
+      });
+      root.append(shell);
       return;
     }
 

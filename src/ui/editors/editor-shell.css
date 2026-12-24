@@ -1,0 +1,284 @@
+/* ── Shell éditeur (Vidéo / CV / Graphique) — Bientôt ──────────────────── */
+
+.eshell {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  background: var(--color-bg);
+  font-family: var(--font-body);
+}
+
+/* ── Barre du haut ──────────────────────────────────────────────────────── */
+
+.eshell-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.eshell-topbar-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.eshell-topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.eshell-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+/* Bouton retour */
+.eshell-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.eshell-back:hover {
+  background: var(--color-border-subtle);
+  color: var(--color-text);
+}
+
+.eshell-back:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Nom du projet */
+.eshell-project-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Enregistré */
+.eshell-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* Boutons undo/redo */
+.eshell-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.eshell-action-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.eshell-action-btn:not(:disabled):hover {
+  background: var(--color-border-subtle);
+  color: var(--color-text);
+}
+
+/* Bouton Télécharger */
+.eshell-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.eshell-download-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.eshell-download-btn:not(:disabled):hover {
+  background: var(--color-accent-hover);
+}
+
+.eshell-download-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ── Corps (panel + canvas) ─────────────────────────────────────────────── */
+
+.eshell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Panneau latéral ────────────────────────────────────────────────────── */
+
+.eshell-panel {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border-subtle);
+  overflow-y: auto;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.eshell-panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+  padding: 0 4px;
+}
+
+.eshell-panel-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eshell-panel-row {
+  height: 36px;
+  background: var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  opacity: 0.6;
+}
+
+/* ── Zone canvas ────────────────────────────────────────────────────────── */
+
+.eshell-canvas-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #EDEBE7;
+  padding: 32px;
+}
+
+.eshell-canvas {
+  width: 100%;
+  max-width: 800px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ── Canvas sombre (éditeur vidéo) ─────────────────────────────────────── */
+
+.eshell-canvas--dark .eshell-cs-title,
+.eshell-canvas--dark .eshell-cs-text {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.eshell-canvas--dark .eshell-cs-icon {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ── Message "Bientôt" ──────────────────────────────────────────────────── */
+
+.eshell-coming-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.eshell-cs-icon {
+  display: inline-flex;
+  opacity: 0.4;
+}
+
+.eshell-cs-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.eshell-cs-text {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 28ch;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+  .eshell-panel {
+    display: none;
+  }
+
+  .eshell-topbar-center {
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+  }
+
+  .eshell-saved {
+    font-size: 10px;
+  }
+
+  .eshell-canvas-area {
+    padding: 16px;
+  }
+
+  .eshell-download-btn span {
+    display: none;
+  }
+
+  .eshell-download-btn {
+    padding: 7px 10px;
+  }
+}
