@@ -2,6 +2,7 @@ import "./styles/base.css";
 import "./ui/home/home.css";
 import "./ui/shell/platform-nav.css";
 import "./ui/home/platform-home.css";
+import "./ui/home/platform-tools.css";
 import "./ui/shell/app-sidebar.css";
 import "./ui/result/result.css";
 import "./ui/editor/editor.css";

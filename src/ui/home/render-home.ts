@@ -6,6 +6,7 @@ import { renderTools, type ToolsHandle } from "../tools/tools.ts";
 import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/app-sidebar.ts";
 import { renderPlatformLayout, type PlatformLayoutHandle, type PlatformPage } from "../shell/platform-layout.ts";
 import { renderPlatformHome } from "./platform-home.ts";
+import { renderPlatformTools } from "./platform-tools.ts";
 
 /** Pages d'accueil publiées par langue (seo/build.mjs, content/site.json). */
 const LOCALE_HOME_PATHS: Record<Locale, string> = { en: "/", fr: "/fr/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
@@ -80,14 +81,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
 
   function buildPlatformContent(page: PlatformPage): HTMLElement {
     if (page === "tools") {
-      // Placeholder jusqu'à l'implémentation de l'écran B
-      const wrapper = document.createElement("div");
-      wrapper.style.cssText = "padding:40px;font-family:var(--font-body)";
-      const h = document.createElement("h1");
-      h.textContent = "Tous les outils";
-      h.style.cssText = "font-size:2rem;font-weight:700;margin-bottom:16px";
-      wrapper.append(h);
-      return wrapper;
+      return renderPlatformTools({ onGoToTool: goToTool });
     }
     // Page "home" (et modèles/projets → renvoient sur home pour l'instant)
     return renderPlatformHome({
