@@ -192,6 +192,13 @@ export function renderPlatformHome({ onGoToTool, onNavigateToTools, onDropFile }
   const home = document.createElement("div");
   home.className = "plat-home";
 
+  // ── Logo mobile (masqué sur desktop, visible ≤767px) ─────────────────────
+  const mobileLogo = document.createElement("div");
+  mobileLogo.className = "plat-mobile-logo";
+  mobileLogo.setAttribute("aria-hidden", "true");
+  mobileLogo.textContent = "cutova";
+  home.append(mobileLogo);
+
   // ── Titre ────────────────────────────────────────────────────────────────
   const titleWrap = document.createElement("div");
   titleWrap.className = "plat-home-header";
