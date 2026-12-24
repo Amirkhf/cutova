@@ -1,0 +1,470 @@
+/* ── Video Trimmer ──────────────────────────────────────────────────────── */
+
+.vtrimmer {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────────── */
+
+.vtrimmer-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.vtrimmer-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-back-btn:hover {
+  background: var(--color-border-subtle);
+  color: var(--color-text);
+}
+
+.vtrimmer-top-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.vtrimmer-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-download-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.vtrimmer-download-btn:not(:disabled):hover {
+  background: var(--color-accent-hover);
+}
+
+.vtrimmer-download-btn--large {
+  padding: 10px 24px;
+  font-size: 15px;
+}
+
+/* ── Body ──────────────────────────────────────────────────────────────── */
+
+.vtrimmer-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── Drop zone (state 1) ──────────────────────────────────────────────── */
+
+.vtrimmer-drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius-lg);
+  margin: 24px;
+  padding: 40px;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-drop-zone--active,
+.vtrimmer-drop-zone:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+.vtrimmer-drop-icon {
+  color: var(--color-accent);
+  opacity: 0.7;
+}
+
+.vtrimmer-drop-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+  text-align: center;
+}
+
+.vtrimmer-drop-hint {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.vtrimmer-choose-btn {
+  padding: 10px 24px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-choose-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+/* ── Player (state 2) ─────────────────────────────────────────────────── */
+
+.vtrimmer-player {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.vtrimmer-video-wrap {
+  flex: 1;
+  min-height: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.vtrimmer-video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* ── Custom controls ──────────────────────────────────────────────────── */
+
+.vtrimmer-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+}
+
+.vtrimmer-play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--color-accent);
+  color: white;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-play-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+.vtrimmer-time {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.vtrimmer-speed-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-left: auto;
+}
+
+.vtrimmer-speed-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.vtrimmer-speed-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-speed-btn--active {
+  background: var(--color-accent);
+  color: white;
+  border-color: var(--color-accent);
+}
+
+/* ── Timeline ─────────────────────────────────────────────────────────── */
+
+.vtrimmer-timeline {
+  flex-shrink: 0;
+  padding: 10px 16px 6px;
+  background: #EDEBE7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.vtrimmer-thumbnail-row {
+  display: flex;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  gap: 1px;
+}
+
+.vtrimmer-thumb {
+  flex: 1;
+  object-fit: cover;
+  display: block;
+}
+
+.vtrimmer-progress {
+  width: 100%;
+  height: 6px;
+  background: var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vtrimmer-progress-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  transition: width 100ms linear;
+}
+
+.vtrimmer-range {
+  position: relative;
+  height: 32px;
+}
+
+.vtrimmer-range-track {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.vtrimmer-range-selected {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.vtrimmer-handle {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: var(--shadow-md);
+  z-index: 2;
+}
+
+.vtrimmer-handle:active {
+  cursor: grabbing;
+}
+
+.vtrimmer-handle--start {
+  background: #22c55e;
+}
+
+.vtrimmer-handle--end {
+  background: #ef4444;
+}
+
+.vtrimmer-info {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Export button ────────────────────────────────────────────────────── */
+
+.vtrimmer-export-btn {
+  flex-shrink: 0;
+  margin: 8px 16px;
+  padding: 10px 20px;
+  background: var(--color-accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-export-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+/* ── Export progress (state 3) ────────────────────────────────────────── */
+
+.vtrimmer-export-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  height: 100%;
+  padding: 40px;
+}
+
+.vtrimmer-export-msg {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.vtrimmer-export-progress-wrap {
+  width: 100%;
+  max-width: 400px;
+  height: 8px;
+  background: var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.vtrimmer-export-progress-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  transition: width 200ms linear;
+}
+
+.vtrimmer-cancel-btn {
+  padding: 8px 20px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* ── Result (state 4) ─────────────────────────────────────────────────── */
+
+.vtrimmer-result-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  height: 100%;
+  padding: 24px;
+  background: #EDEBE7;
+}
+
+.vtrimmer-result-video {
+  max-width: 100%;
+  max-height: 60%;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.vtrimmer-result-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.vtrimmer-restart-btn {
+  padding: 10px 24px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.vtrimmer-restart-btn:hover {
+  background: var(--color-border-subtle);
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .vtrimmer-download-btn span {
+    display: none;
+  }
+
+  .vtrimmer-speed-label {
+    display: none;
+  }
+
+  .vtrimmer-info {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

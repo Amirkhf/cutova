@@ -1,7 +1,10 @@
 import type { SidebarToolId } from "../shell/app-sidebar.ts";
 
+export type EditorRoute = "chart" | "cv" | "design" | "video";
+
 export interface PlatformToolsOptions {
   onGoToTool: (id: SidebarToolId) => void;
+  onGoToEditor: (type: EditorRoute) => void;
 }
 
 function icon(path: string, size = 28): string {
@@ -10,6 +13,7 @@ function icon(path: string, size = 28): string {
 
 interface ToolCardDef {
   toolId: SidebarToolId | null;
+  editorRoute?: EditorRoute;
   label: string;
   description: string;
   iconPath: string;
@@ -93,10 +97,10 @@ const TOOL_CATEGORIES: CategoryDef[] = [
       },
       {
         toolId: null,
+        editorRoute: "cv",
         label: "CV",
         description: "Créez un CV moderne",
         iconPath: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
@@ -114,10 +118,10 @@ const TOOL_CATEGORIES: CategoryDef[] = [
     tools: [
       {
         toolId: null,
+        editorRoute: "video",
         label: "Couper une vidéo",
         description: "Rogner et assembler des clips",
         iconPath: '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="3" cy="15" r="3"/><circle cx="3" cy="3" r="3"/><line x1="18" y1="9" x2="18" y2="21"/><circle cx="21" cy="21" r="3"/><circle cx="21" cy="9" r="3"/><line x1="6" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="18" y2="18"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
@@ -142,31 +146,31 @@ const TOOL_CATEGORIES: CategoryDef[] = [
     tools: [
       {
         toolId: null,
+        editorRoute: "design",
         label: "Post Instagram",
         description: "1080 × 1080 — carré parfait",
         iconPath: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
+        editorRoute: "design",
         label: "Story / Réels",
         description: "1080 × 1920 — format vertical",
         iconPath: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
+        editorRoute: "design",
         label: "Miniature YouTube",
         description: "1280 × 720 — clics assurés",
         iconPath: '<path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
+        editorRoute: "design",
         label: "Affiche / Flyer",
         description: "Format A4 imprimable",
         iconPath: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
-        badge: "Bientôt",
       },
     ],
   },
@@ -177,37 +181,38 @@ const TOOL_CATEGORIES: CategoryDef[] = [
     tools: [
       {
         toolId: null,
+        editorRoute: "chart",
         label: "Graphique en barres",
         description: "Visualisez vos données simplement",
         iconPath: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
+        editorRoute: "chart",
         label: "Graphique circulaire",
         description: "Camembert et anneau",
         iconPath: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
-        badge: "Bientôt",
       },
       {
         toolId: null,
+        editorRoute: "chart",
         label: "Courbe",
         description: "Évolution et tendances",
         iconPath: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
-        badge: "Bientôt",
       },
     ],
   },
 ];
 
-function buildToolCard(tool: ToolCardDef, categoryColor: string, categoryBg: string, onGoToTool: (id: SidebarToolId) => void): HTMLElement {
-  const isActive = tool.toolId !== null && tool.badge !== "Bientôt";
+function buildToolCard(tool: ToolCardDef, categoryColor: string, categoryBg: string, onGoToTool: (id: SidebarToolId) => void, onGoToEditor: (type: EditorRoute) => void): HTMLElement {
+  const isActive = (tool.toolId !== null || tool.editorRoute !== undefined) && tool.badge !== "Bientôt";
   const card = document.createElement(isActive ? "button" : "div");
   card.className = "ptools-card";
   if (!isActive) card.setAttribute("aria-disabled", "true");
   else {
     (card as HTMLButtonElement).type = "button";
-    card.addEventListener("click", () => onGoToTool(tool.toolId!));
+    if (tool.editorRoute) card.addEventListener("click", () => onGoToEditor(tool.editorRoute!));
+    else card.addEventListener("click", () => onGoToTool(tool.toolId!));
   }
 
   const iconWrap = document.createElement("span");
@@ -241,7 +246,7 @@ function buildToolCard(tool: ToolCardDef, categoryColor: string, categoryBg: str
   return card;
 }
 
-export function renderPlatformTools({ onGoToTool }: PlatformToolsOptions): HTMLElement {
+export function renderPlatformTools({ onGoToTool, onGoToEditor }: PlatformToolsOptions): HTMLElement {
   const page = document.createElement("div");
   page.className = "ptools-page";
 
@@ -278,7 +283,7 @@ export function renderPlatformTools({ onGoToTool }: PlatformToolsOptions): HTMLE
     grid.className = "ptools-grid";
 
     for (const tool of cat.tools) {
-      grid.append(buildToolCard(tool, cat.color, cat.bg, onGoToTool));
+      grid.append(buildToolCard(tool, cat.color, cat.bg, onGoToTool, onGoToEditor));
     }
 
     section.append(catHeader, grid);
