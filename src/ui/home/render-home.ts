@@ -133,6 +133,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
 
       // Sur mobile, le bottom-nav est positionné en fixed — on l'ajoute au body
       // pour qu'il s'affiche par-dessus la zone principale sans perturber le scroll.
+      document.querySelector(".plat-bottom-nav")?.remove();
       document.body.append(platformLayout.bottomNav);
 
       root.append(skipLink, platformLayout.element);
