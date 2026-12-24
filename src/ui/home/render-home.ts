@@ -146,9 +146,19 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     if (editorShellType) {
       platformLayout = null;
       document.querySelector(".plat-bottom-nav")?.remove();
+      // Noindex : ces pages ne sont pas encore prêtes pour le référencement
+      let noindexMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"][data-editor]');
+      if (!noindexMeta) {
+        noindexMeta = document.createElement("meta");
+        noindexMeta.name = "robots";
+        noindexMeta.dataset.editor = "1";
+        document.head.append(noindexMeta);
+      }
+      noindexMeta.content = "noindex, nofollow";
       const shell = renderEditorShell({
         type: editorShellType,
         onBack: () => {
+          document.querySelector('meta[name="robots"][data-editor]')?.remove();
           editorShellType = null;
           isHomepage = true;
           platformPage = "home";
@@ -158,6 +168,8 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       root.append(shell);
       return;
     }
+    // S'assurer que le noindex est retiré quand on est hors éditeur
+    document.querySelector('meta[name="robots"][data-editor]')?.remove();
 
     // ── Vue outil ────────────────────────────────────────────────────────
     platformLayout = null;
