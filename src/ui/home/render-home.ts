@@ -4,7 +4,8 @@ import { renderUploadCard, type UploadCardHandle } from "./upload-card.ts";
 import { renderEditor, type EditorHandle } from "../editor/editor.ts";
 import { renderTools, type ToolsHandle } from "../tools/tools.ts";
 import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/app-sidebar.ts";
-import { renderNewHomepage } from "./new-homepage.ts";
+import { renderPlatformLayout, type PlatformLayoutHandle, type PlatformPage } from "../shell/platform-layout.ts";
+import { renderPlatformHome } from "./platform-home.ts";
 
 /** Pages d'accueil publiées par langue (seo/build.mjs, content/site.json). */
 const LOCALE_HOME_PATHS: Record<Locale, string> = { en: "/", fr: "/fr/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
@@ -19,7 +20,9 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   let resultPanel: EditorHandle | null = null;
   let toolsHandle: ToolsHandle | null = null;
   let sidebarHandle: SidebarHandle | null = null;
+  let platformLayout: PlatformLayoutHandle | null = null;
   let isHomepage = true;
+  let platformPage: PlatformPage = "home";
 
   let activeToolId: SidebarToolId = "remove-bg";
 
@@ -30,7 +33,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     if (TOOLS_PANEL_IDS.has(urlTool)) activeToolId = urlTool as SidebarToolId;
   }
 
-  // Input fichier caché pour le bouton "Choisir un fichier" de la page d'accueil
+  // Input fichier caché pour ouvrir le sélecteur de fichier natif
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = "image/*";
@@ -51,6 +54,17 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     build();
   }
 
+  function goToPlatformPage(page: PlatformPage): void {
+    platformPage = page;
+    if (!isHomepage) {
+      isHomepage = true;
+      build();
+      return;
+    }
+    platformLayout?.setActivePage(page);
+    platformLayout?.setContent(buildPlatformContent(page));
+  }
+
   function switchTool(id: SidebarToolId, detourageSection: HTMLElement, toolsSection: HTMLElement): void {
     activeToolId = id;
     sidebarHandle?.setActive(id);
@@ -62,6 +76,26 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       toolsSection.hidden = false;
       toolsHandle?.selectTool(id);
     }
+  }
+
+  function buildPlatformContent(page: PlatformPage): HTMLElement {
+    if (page === "tools") {
+      // Placeholder jusqu'à l'implémentation de l'écran B
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText = "padding:40px;font-family:var(--font-body)";
+      const h = document.createElement("h1");
+      h.textContent = "Tous les outils";
+      h.style.cssText = "font-size:2rem;font-weight:700;margin-bottom:16px";
+      wrapper.append(h);
+      return wrapper;
+    }
+    // Page "home" (et modèles/projets → renvoient sur home pour l'instant)
+    return renderPlatformHome({
+      onGoToTool: goToTool,
+      onNavigateToTools: () => goToPlatformPage("tools"),
+      onDropFile: (file) => goToTool("remove-bg", file),
+      onCreateClick: () => fileInput.click(),
+    });
   }
 
   function build(): void {
@@ -87,24 +121,31 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       build();
     };
 
-    const header = renderHeader({ dict, locale, onLocaleChange });
-
     if (isHomepage) {
-      const homepage = renderNewHomepage({
-        onGoToTool: goToTool,
-        onFileDropped: (file) => goToTool("remove-bg", file),
-        onChooseFile: () => fileInput.click(),
+      platformLayout = renderPlatformLayout({
+        activePage: platformPage,
+        onNavigate: goToPlatformPage,
+        onCreateClick: () => fileInput.click(),
       });
-      root.append(skipLink, header, homepage);
 
-      requestAnimationFrame(() => {
-        const h = header.getBoundingClientRect().height;
-        if (h > 0) document.documentElement.style.setProperty("--header-h", `${h}px`);
-      });
+      const content = buildPlatformContent(platformPage);
+      platformLayout.setContent(content);
+
+      // Sur mobile, le bottom-nav est positionné en fixed — on l'ajoute au body
+      // pour qu'il s'affiche par-dessus la zone principale sans perturber le scroll.
+      document.body.append(platformLayout.bottomNav);
+
+      root.append(skipLink, platformLayout.element);
       return;
     }
 
     // ── Vue outil ────────────────────────────────────────────────────────
+    platformLayout = null;
+
+    // Retirer le bottom-nav du body s'il y était
+    document.querySelector(".plat-bottom-nav")?.remove();
+
+    const header = renderHeader({ dict, locale, onLocaleChange });
 
     uploadCard = renderUploadCard({
       dict,
@@ -119,8 +160,8 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       onNewImage: () => {
         selectedFile = null;
         isHomepage = true;
+        platformPage = "home";
         build();
-        root.querySelector<HTMLElement>(".nh-btn-primary")?.focus();
       },
     });
 

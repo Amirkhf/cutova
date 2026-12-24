@@ -1,0 +1,377 @@
+/* ── Zone principale de la homepage platform ────────────────────────────── */
+
+.plat-layout {
+  display: flex;
+  align-items: stretch;
+  min-height: 100svh;
+}
+
+.plat-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--color-bg);
+}
+
+.plat-home {
+  padding: 32px 40px 80px;
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* ── Titre ───────────────────────────────────────────────────────────────── */
+
+.plat-home-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.plat-home-title {
+  font-family: var(--font-body);
+  font-size: clamp(1.75rem, 2vw + 1rem, 2.5rem);
+  font-weight: 700;
+  color: #1A1A2E;
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* ── Barre de recherche ─────────────────────────────────────────────────── */
+
+.plat-search-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+
+.plat-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 700px;
+  padding: 12px 20px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-secondary);
+}
+
+.plat-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--color-text);
+  outline: none;
+}
+
+.plat-search-input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+/* ── Grille 5 catégories ─────────────────────────────────────────────────── */
+
+.plat-categories-section {
+  margin-bottom: 40px;
+}
+
+.plat-categories {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.plat-category-card {
+  background: var(--cat-bg, #f0f0f0);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  cursor: default;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.plat-category-card:hover {
+  transform: translateY(-2px);
+}
+
+.plat-category-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.plat-category-title {
+  margin: auto 0 4px;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.plat-category-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: #6B7280;
+  line-height: 1.4;
+}
+
+/* ── Sections communes ───────────────────────────────────────────────────── */
+
+.plat-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.plat-section-title {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.plat-see-all {
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+
+.plat-see-all:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.plat-see-all:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── Démarrer vite ───────────────────────────────────────────────────────── */
+
+.plat-quick-section {
+  margin-bottom: 40px;
+}
+
+.plat-quick-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.plat-quick-row::-webkit-scrollbar {
+  height: 4px;
+}
+
+.plat-quick-row::-webkit-scrollbar-thumb {
+  background: var(--color-border-subtle);
+  border-radius: 2px;
+}
+
+.plat-quick-card {
+  flex-shrink: 0;
+  width: 155px;
+  height: 155px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 12px 16px;
+  position: relative;
+  font-family: var(--font-body);
+  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+  text-align: center;
+  cursor: default;
+}
+
+button.plat-quick-card {
+  cursor: pointer;
+  border: none;
+}
+
+button.plat-quick-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+button.plat-quick-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+div.plat-quick-card {
+  opacity: 0.85;
+}
+
+.plat-quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-md);
+  margin: 16px auto 10px;
+}
+
+.plat-quick-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.plat-quick-sub {
+  display: block;
+  font-size: 12px;
+  color: #6B7280;
+  margin-top: 2px;
+}
+
+.plat-quick-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.03em;
+}
+
+/* ── Reprendre ───────────────────────────────────────────────────────────── */
+
+.plat-recent-section {
+  margin-bottom: 40px;
+}
+
+.plat-recent-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* ── Drag & drop ─────────────────────────────────────────────────────────── */
+
+.plat-drag-active::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 3px dashed var(--color-accent);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ── Mobile header (logo "cutova") ───────────────────────────────────────── */
+
+.plat-mobile-logo {
+  display: none;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .plat-categories {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .plat-home {
+    padding: 16px 16px 80px;
+  }
+
+  .plat-mobile-logo {
+    display: block;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--color-accent);
+    margin-bottom: 12px;
+  }
+
+  .plat-home-title {
+    font-size: 1.75rem;
+    text-align: left;
+  }
+
+  .plat-home-header {
+    text-align: left;
+    margin-bottom: 16px;
+  }
+
+  .plat-search-wrap {
+    justify-content: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .plat-search-bar {
+    max-width: none;
+    padding: 10px 16px;
+  }
+
+  /* Sur mobile : catégories en colonne (rangées) */
+  .plat-categories {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .plat-category-card {
+    flex-direction: row;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .plat-category-title {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .plat-category-subtitle {
+    display: none;
+  }
+
+  .plat-quick-row {
+    gap: 8px;
+  }
+
+  .plat-quick-card {
+    width: 130px;
+    height: 130px;
+  }
+}
+
+@media (max-width: 540px) {
+  .plat-categories {
+    grid-template-columns: 1fr;
+  }
+}
