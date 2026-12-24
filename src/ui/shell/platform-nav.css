@@ -31,9 +31,28 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 100%;
+  height: 36px;
   margin-bottom: 12px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-accent);
+  cursor: pointer;
+  letter-spacing: -0.02em;
+  border-radius: var(--radius-sm);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.plat-nav-logo:hover {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.plat-nav-logo:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .plat-nav-create {

@@ -6,6 +6,7 @@ export interface PlatformLayoutOptions {
   activePage: PlatformPage;
   onNavigate: (page: PlatformPage) => void;
   onCreateClick: () => void;
+  onLogoClick: () => void;
 }
 
 export interface PlatformLayoutHandle {
@@ -15,11 +16,11 @@ export interface PlatformLayoutHandle {
   setContent: (el: HTMLElement) => void;
 }
 
-export function renderPlatformLayout({ activePage, onNavigate, onCreateClick }: PlatformLayoutOptions): PlatformLayoutHandle {
+export function renderPlatformLayout({ activePage, onNavigate, onCreateClick, onLogoClick }: PlatformLayoutOptions): PlatformLayoutHandle {
   const layout = document.createElement("div");
   layout.className = "plat-layout";
 
-  const navHandle: PlatformNavHandle = renderPlatformNav({ activePage, onNavigate, onCreateClick });
+  const navHandle: PlatformNavHandle = renderPlatformNav({ activePage, onNavigate, onCreateClick, onLogoClick });
 
   // Le wrapper contient sidebar + bottom-nav ; on les extrait pour les placer séparément.
   const wrapper = navHandle.element;

@@ -1,6 +1,5 @@
 import type { Dictionary, Locale } from "../../i18n/index.ts";
 import { availableLocales } from "../../i18n/index.ts";
-import { scissorsIconMarkup } from "./visuals.ts";
 import { dropdownHtml, GLOBE_ICON, initDropdowns, MENU_ICON, type DropdownGroup } from "../menu/dropdown.ts";
 
 const LOCALE_NAMES: Record<Locale, string> = {
@@ -51,7 +50,7 @@ export function renderHeader({ dict, locale, onLocaleChange }: HeaderOptions): H
 
   const brand = document.createElement("div");
   brand.className = "home-brand";
-  brand.innerHTML = `<span class="home-brand-icon">${scissorsIconMarkup()}</span><span class="home-brand-name">${dict.header.brand}</span>`;
+  brand.innerHTML = `<span class="home-brand-name">${dict.header.brand}</span>`;
 
   const nav = document.createElement("nav");
   nav.className = "home-nav";

@@ -127,6 +127,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
         activePage: platformPage,
         onNavigate: goToPlatformPage,
         onCreateClick: () => fileInput.click(),
+        onLogoClick: () => goToPlatformPage("home"),
       });
 
       const content = buildPlatformContent(platformPage);

@@ -4,6 +4,7 @@ export interface PlatformNavOptions {
   activePage: PlatformPage;
   onNavigate: (page: PlatformPage) => void;
   onCreateClick: () => void;
+  onLogoClick: () => void;
 }
 
 export interface PlatformNavHandle {
@@ -14,8 +15,6 @@ export interface PlatformNavHandle {
 function icon(path: string, size = 20): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
 }
-
-const SCISSORS_ICON = `<svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="#6B7280"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#5B4BFF"/></svg>`;
 
 const NAV_ITEMS: { page: PlatformPage; label: string; iconPath: string }[] = [
   {
@@ -42,15 +41,18 @@ const NAV_ITEMS: { page: PlatformPage; label: string; iconPath: string }[] = [
   },
 ];
 
-export function renderPlatformNav({ activePage, onNavigate, onCreateClick }: PlatformNavOptions): PlatformNavHandle {
+export function renderPlatformNav({ activePage, onNavigate, onCreateClick, onLogoClick }: PlatformNavOptions): PlatformNavHandle {
   const nav = document.createElement("nav");
   nav.className = "plat-nav";
   nav.setAttribute("aria-label", "Navigation principale");
 
   // Logo
-  const logo = document.createElement("div");
+  const logo = document.createElement("button");
+  logo.type = "button";
   logo.className = "plat-nav-logo";
-  logo.innerHTML = SCISSORS_ICON;
+  logo.setAttribute("aria-label", "Accueil Cutova");
+  logo.textContent = "cutova";
+  logo.addEventListener("click", onLogoClick);
   nav.append(logo);
 
   // Créer button
