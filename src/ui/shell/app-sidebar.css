@@ -127,9 +127,6 @@
   .app-content .home-upload-section {
     order: unset;
   }
-  .app-content .home-copy {
-    order: unset;
-  }
 }
 @media (min-width: 1200px) {
   .app-content .home-main {
@@ -139,9 +136,6 @@
   }
   .app-content .home-upload-section {
     order: 2;
-  }
-  .app-content .home-copy {
-    order: 1;
   }
 }
 

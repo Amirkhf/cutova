@@ -1,6 +1,8 @@
 # Cutova — context.md
 
 ## État actuel
+**Branch `feat/nouveau-front` (2026-12-26)** — redesign Canva-style en cours. Platform home V2 (accueil + grille d'outils + 4 éditeurs full-page). Code mort supprimé (1 300 lignes). Voir section Décisions > "(Nouveau front)".
+
 **Prêt pour la production (2026-11-01)** — détourage 100 % navigateur ; seul code serveur : deux Pages
 Functions (`/api/event` compteurs anonymes agrégés dans D1, `/api/stats` protégé par Cloudflare Access).
 Reste à faire par l'éditeur : `DEPLOY.md` (domaine, R2, Pages, D1, Access, Search Console, Bing,
@@ -113,11 +115,29 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
 - `src/core/export/export.ts` — formats PNG/WebP/JPG, nom de fichier sûr (`<nom>-cutova.<ext>`), fond
   (transparent / blanc / couleur validée `#rrggbb`), JPG transparent → blanc, encodage OffscreenCanvas.
   Export ZIP par lot : pas encore (P1).
-- `src/ui/home/` — écran d'accueil (direction C) : `render-home.ts` (composition + rebuild au
-  changement de langue), `header.ts`, `hero.ts`, `before-after-demo.ts` (curseur avant/après
-  accessible), `upload-card.ts` (bouton, glisser-déposer page entière, collage, 4 exemples,
-  zone d'erreur `role="alert"`), `visuals.ts` (icônes/illustrations SVG maison), `events.ts`
-  (événement `image:selected`), `home.css`.
+- `src/ui/home/` — `render-home.ts` (SPA vanilla : point d'entrée unique, 3 modes — platform home,
+  éditeur full-page, vue outil ; navigation 100 % en mémoire via `build()`), `header.ts` (en-tête
+  vue outil : logo + menus langue/outils), `upload-card.ts` (zone dépôt, 4 exemples, alert erreur),
+  `visuals.ts` (icônes SVG), `events.ts` (CustomEvent `image:selected`), `gallery.ts` (onglets
+  ARIA galerie SEO), `error-messages.ts`, `home.css` (styles en-tête + upload card ; styles
+  ancienne hero/demo/tools/lang nettoyés).
+- `src/ui/shell/` — `platform-layout.ts` (layout sidebar desktop + bottom-nav mobile),
+  `platform-nav.ts` (navigation inter-pages platform), `app-sidebar.ts` (sidebar 9 outils,
+  4 catégories ; barre horizontale mobile), `platform-nav.css`, `app-sidebar.css`.
+- `src/ui/home/platform-home.ts` + `platform-home.css` — page d'accueil Canva-style : recherche,
+  5 catégories, 7 cartes "démarrer vite" (1 active : remove-bg ; 6 "Bientôt"), section projets
+  récents (état vide), drag & drop global.
+- `src/ui/home/platform-tools.ts` + `platform-tools.css` — grille de tous les outils
+  (5 catégories, badges, liens vers les éditeurs et les outils image).
+- `src/ui/editors/editor-shell.ts` + `editor-shell.css` — shell placeholder (page "Bientôt")
+  pour les éditeurs non encore implémentés. Actuellement inatteignable (tous les 4 types ont un
+  éditeur dédié), conservé comme filet de sécurité.
+- `src/ui/tools/design-maker/` — éditeur visuel canvas 2D (Post Instagram, Story, YouTube,
+  Affiche) : fond couleur/dégradé/image, jusqu'à 5 calques texte (taille, couleur, gras,
+  italique, alignement, position X/Y), export PNG pleine résolution via `canvas.toBlob()`.
+- `src/ui/tools/cv-builder/` — shell CV (placeholder "Bientôt").
+- `src/ui/tools/chart-editor/` — shell graphiques (placeholder "Bientôt").
+- `src/ui/tools/video-trimmer/` — shell vidéo (placeholder "Bientôt").
 - `src/core/validate-image/` — validation de fichier par signature binaire (PNG/JPEG/WebP/AVIF/GIF,
   HEIC signalé non pris en charge), taille max, dimensions max. Module testé (`tests/unit/validate-image.test.ts`).
 - `src/i18n/` — dictionnaire typé (`types.ts`), locales `en` (par défaut, complet) et `fr` (complet) ;
@@ -690,6 +710,18 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   pas publier une donnée personnelle dans le dépôt ; une seule règle *Allow → Emails*. `ACCESS_*` en
   secrets (pas dans `wrangler.toml`, qui est la source de vérité de Pages pour les autres champs).
 - **(N5) IndexNow** : le script suit l'index des sitemaps (un sitemap par langue).
+
+- **(Nouveau front, 2026-12-26) Redesign Canva-style** (`feat/nouveau-front`) : remplacement de
+  l'accueil "direction C" (hero + démo + upload) par une platform home SPA — sidebar desktop /
+  bottom-nav mobile, page accueil (recherche + catégories + démarrage rapide), page Outils (grille
+  complète), 4 éditeurs full-page (design-maker Canvas 2D, CV, chart, vidéo — les 3 derniers en
+  shell "Bientôt"). Navigation 100 % en mémoire (pas de router). Chaque éditeur reçoit `noindex`
+  dynamique tant qu'il s'affiche.
+- **(Nouveau front, 2026-12-26) Nettoyage code mort** : suppression `new-homepage.ts` (464 l.) et
+  `new-homepage.css` (592 l.) — ancienne itération jamais importée. Nettoyage dans `home.css`
+  (`.home-tools*`, `.home-lang*`, `.home-hero*`, `.home-demo*`, `.home-copy` — 240 l.) et
+  `app-sidebar.css` (règles `order` sur `.home-copy`). Résultat : −1 303 lignes de code mort,
+  TypeScript passe sans erreur.
 
 - **(2026-11-01) Site blanc pour tout le monde** (demande de l'éditeur) : le mode sombre automatique
   (`prefers-color-scheme`) est retiré de `tokens.css` et `stats.css`, `color-scheme: light` ; le thème
