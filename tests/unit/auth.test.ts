@@ -76,10 +76,10 @@ function fakeDb() {
             for (let i = magic.length - 1; i >= 0; i--) {
               if (magic[i]!.email === email) magic.splice(i, 1);
             }
-          } else if (sql.includes("UPDATE users SET deleted_at")) {
-            const [deleted_at, updated_at, id] = vals as [number, number, string];
-            const u = users.find(u => u.id === id);
-            if (u) { u.deleted_at = deleted_at; u.updated_at = updated_at; }
+          } else if (sql.includes("DELETE FROM users WHERE id")) {
+            const [id] = vals as [string];
+            const i = users.findIndex(u => u.id === id);
+            if (i >= 0) users.splice(i, 1);
           } else if (sql.includes("UPDATE users SET name")) {
             const [name, updated_at, id] = vals as [string, number, string];
             const u = users.find(u => u.id === id);
@@ -522,10 +522,10 @@ describe("GET /api/auth/export", () => {
   });
 });
 
-// ── 16. POST /api/auth/delete — suppression RGPD ─────────────────────────────
+// ── 16. POST /api/auth/delete — suppression définitive RGPD ──────────────────
 
 describe("POST /api/auth/delete", () => {
-  it("marque l'utilisateur comme supprimé et purge sessions + magic tokens", async () => {
+  it("supprime définitivement l'utilisateur (hard delete) : aucune donnée personnelle ne survit", async () => {
     const { db, users, sessions, magic } = fakeDb();
     const now = Date.now();
     const user = await findOrCreateUser(db, "delete@example.com", now);
@@ -538,14 +538,34 @@ describe("POST /api/auth/delete", () => {
     const res = await onDelete(ctx(r, { DB: db, SITE_URL: SITE }));
 
     expect(res.status).toBe(200);
-    // Soft delete
-    expect(users.find(u => u.id === user.id)?.deleted_at).not.toBeNull();
+    // Hard delete : la ligne users est supprimée — e-mail, nom, id ne survivent pas
+    expect(users.find(u => u.id === user.id)).toBeUndefined();
+    expect(users).toHaveLength(0);
     // Sessions purgées
     expect(sessions.filter(s => s.user_id === user.id)).toHaveLength(0);
     // Magic tokens purgés
     expect(magic.filter(t => t.email === "delete@example.com")).toHaveLength(0);
     // Cookie effacé
     expect(res.headers.get("Set-Cookie")).toContain("Max-Age=0");
+  });
+
+  it("réinscription avec le même e-mail crée un compte vierge avec un nouvel ID", async () => {
+    const { db } = fakeDb();
+    const now = Date.now();
+    const user1 = await findOrCreateUser(db, "reinscription@example.com", now);
+    const sessionToken = await createSession(db, user1.id, "", "", now);
+
+    // Suppression du compte
+    await onDelete(ctx(req("POST", SITE + "/api/auth/delete", {
+      headers: { Origin: SITE, Cookie: `__session=${sessionToken}` },
+    }), { DB: db, SITE_URL: SITE }));
+
+    // Réinscription avec le même e-mail → ne doit pas lever d'erreur UNIQUE
+    const user2 = await findOrCreateUser(db, "reinscription@example.com", now + 1000);
+    expect(user2.email).toBe("reinscription@example.com");
+    // Nouvel identifiant : le compte est vierge
+    expect(user2.id).not.toBe(user1.id);
+    expect(user2.name).toBe("");
   });
 
   it("retourne 403 si Origin étranger", async () => {

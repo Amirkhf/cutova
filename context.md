@@ -831,13 +831,14 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   6. **CSRF Origin check** (`logout.ts`, `me.ts`, `delete.ts`, `session/[id].ts`) : `isSameOriginRequest(request, siteUrl)` sur toutes les mutations POST/PATCH/DELETE.
   7. **XSS innerHTML** (`src/ui/shell/platform-nav.ts`) : `renderAccountBtn` utilise `textContent` + DOM, jamais `innerHTML` pour les données utilisateur.
   8. **Politique de confidentialité et CGU** (`content/privacy.json` + `content/terms.json`, toutes les 5 locales EN/FR/PT-BR/ES/ID) : section "Compte (optionnel)" ajoutée, suppression de "sans compte", CGU mention compte optionnel, date mise à jour 2026-12-26.
-  - **Tests ajoutés** :
-    - `tests/unit/auth.test.ts` — 58 tests Vitest couvrant : hash des jetons magic et session, unicité atomique, expiration, CSRF, redirections ouvertes, rate-limit e-mail+IP, export RGPD sans token_hash, suppression de compte, isolation de sessions, avatar Google via textContent (pas innerHTML), COEP/CSP non affaibli.
-    - `tests/e2e/auth.spec.ts` — 14 tests Playwright, **0 sautés, 14 passés** ; lancés via `playwright.auth.config.ts` qui démarre `wrangler pages dev` avec D1 locale et `.dev.vars` (clé Resend factice) ; stratégie magic link via injection D1 locale (`wrangler d1 execute --local`) pour bypasser Resend.
-  - **Migration D1 locale** `0003_auth.sql` appliquée (`npx wrangler d1 migrations apply cutova-stats --local`).
+  9. **Hard delete RGPD** (`functions/api/auth/delete.ts`) : soft-delete remplacé par `DELETE FROM users WHERE id = ?` — aucune donnée personnelle (e-mail, nom, identifiant) ne survit ; réinscription avec le même e-mail crée immédiatement un compte vierge avec un nouvel UUID. Aucune raison technique de garder la ligne (pas de FK sortante, sessions ON DELETE CASCADE, pas de cron de purge implémenté).
+  - **Tests** :
+    - `tests/unit/auth.test.ts` — 59 tests Vitest : hash des jetons magic et session, unicité atomique, expiration, CSRF, redirections ouvertes, rate-limit e-mail+IP, export RGPD sans token_hash, hard delete (ligne absente + réinscription vierge), isolation de sessions, avatar textContent, COEP/CSP intact.
+    - `tests/e2e/auth.spec.ts` — 14 tests Playwright, **0 sautés, 14 passés** ; `playwright.auth.config.ts` démarre `wrangler pages dev` + D1 locale + `.dev.vars` (clé Resend factice) ; magic link via injection `wrangler d1 execute --local`.
+  - **Migration D1 locale** `0003_auth.sql` appliquée. `.dev.vars` créé (gitignored).
 
 ## Prochaine étape
-1. **Phase 1 auditée + testée (branche `phase-1`)** : tester avec une vraie clé Resend (`npm run build && npx playwright test --config playwright.auth.config.ts`). Si tout est vert : PR phase-1 → feat/nouveau-front (accord de l'éditeur requis avant merge).
+1. **Phase 1 auditée + testée (branche `phase-1`)** : tester avec une vraie clé Resend puis ouvrir la PR. Commande locale ci-dessous.
 2. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (sections 5 quater + 5 quinquies + 5 sexies pour
    l'auth, puis les autres sections) — champs légaux, domaine, R2, Pages, D1, Access, Search Console.
 3. Ensuite : fond personnalisé (photo de l'utilisateur), ormbg sur WebGPU quand BiRefNet ne passe pas,
