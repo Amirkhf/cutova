@@ -611,3 +611,63 @@ describe("getUserSessions", () => {
     expect(Object.keys(list[0]!)).not.toContain("token_hash");
   });
 });
+
+// ── 19. Jetons de session hachés en base ──────────────────────────────────────
+
+describe("jetons de session — hash only en DB", () => {
+  it("le token brut de session n'est JAMAIS stocké dans sessions (seul le SHA-256 est en DB)", async () => {
+    const { db, sessions } = fakeDb();
+    const user = await findOrCreateUser(db, "hashcheck@example.com", NOW);
+    const raw = await createSession(db, user.id, "", "", NOW);
+    expect(sessions).toHaveLength(1);
+    const stored = sessions[0]!;
+    // Le token brut ne doit pas apparaître dans la ligne stockée
+    expect(stored.hash).not.toBe(raw);
+    // Le hash stocké correspond bien au SHA-256 du token brut
+    expect(stored.hash).toBe(await hashToken(raw));
+  });
+
+  it("getSessionUser retrouve l'utilisateur via le token brut sans exposer le hash", async () => {
+    const { db } = fakeDb();
+    const user = await findOrCreateUser(db, "hashcheck2@example.com", NOW);
+    const raw = await createSession(db, user.id, "", "", NOW);
+    const found = await getSessionUser(db, raw, NOW + 1);
+    // L'objet retourné ne contient pas de champ hash ou token_hash
+    expect(found).not.toBeNull();
+    expect(Object.keys(found!)).not.toContain("hash");
+    expect(Object.keys(found!)).not.toContain("token_hash");
+  });
+});
+
+// ── 20. Avatar Google — pas d'URL externe, COEP/CSP non affaibli ─────────────
+
+describe("avatar Google — pas d'image externe stockée ni affichée", () => {
+  it("google/callback.ts ne stocke pas le champ 'picture' de Google", async () => {
+    // Vérification statique : le callback ne doit jamais stocker picture dans la DB
+    // ni l'inclure dans la réponse. On vérifie que les SQL d'UPDATE n'incluent pas 'picture'.
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(
+      new URL("../../functions/api/auth/google/callback.ts", import.meta.url).pathname,
+      "utf8",
+    );
+    // Aucune UPDATE qui référence 'picture'
+    expect(src).not.toMatch(/UPDATE.*picture/);
+    // 'picture' n'est pas inclus dans le cookie ou la réponse Set-Cookie
+    expect(src).not.toMatch(/picture.*Set-Cookie/);
+  });
+
+  it("platform-nav renderAccountBtn utilise textContent (pas innerHTML) pour les données utilisateur", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(
+      new URL("../../src/ui/shell/platform-nav.ts", import.meta.url).pathname,
+      "utf8",
+    );
+    // La fonction renderAccountBtn n'utilise innerHTML qu'avec du SVG statique (pas de données user)
+    // On vérifie que textContent est utilisé pour les données user
+    expect(src).toContain("avatarSpan.textContent");
+    expect(src).toContain("nameSpan.textContent");
+    // Le bloc 'if (u)' ne doit pas appeler innerHTML avec les données user
+    const userBlock = src.slice(src.indexOf("if (u) {"), src.indexOf("} else {"));
+    expect(userBlock).not.toContain("innerHTML");
+  });
+});

@@ -1,7 +1,7 @@
 {
   "id": "terms",
   "type": "legal",
-  "$comment": "Conditions d'utilisation simples d'un outil gratuit sans compte. Tous les champs sont remplis (voir context.md > Décisions).",
+  "$comment": "Conditions d'utilisation — Phase 1 : mention compte optionnel. Toutes les 5 locales à jour. Mise à jour 2026-12-26.",
   "locales": {
     "en": {
       "path": "/terms/",
@@ -15,7 +15,7 @@
         {
           "h2": "The service",
           "paragraphs": [
-            "Cutova removes the background of images directly in your web browser. It is free, needs no account, and is provided as is, without any guarantee of results or availability."
+            "Cutova removes the background of images directly in your web browser. It is free and provided as is, without any guarantee of results or availability. Creating an account is optional and only requires your email address."
           ]
         },
         {
@@ -41,7 +41,7 @@
           "paragraphs": [
             "Applicable law and competent courts: French law applies. French courts have jurisdiction, subject to any mandatory consumer-protection rules of your country of residence.",
             "Contact: contact@cutova.app",
-            "Last update: 2026-11-06"
+            "Last update: 2026-12-26"
           ]
         }
       ]
@@ -58,7 +58,7 @@
         {
           "h2": "Le service",
           "paragraphs": [
-            "Cutova supprime l'arrière-plan des images directement dans votre navigateur. Il est gratuit, sans compte, et fourni tel quel, sans garantie de résultat ni de disponibilité."
+            "Cutova supprime l'arrière-plan des images directement dans votre navigateur. Il est gratuit et fourni tel quel, sans garantie de résultat ni de disponibilité. La création d'un compte est optionnelle et ne demande que votre adresse e-mail."
           ]
         },
         {
@@ -84,7 +84,7 @@
           "paragraphs": [
             "Droit applicable et tribunaux compétents : le droit français s'applique. Les tribunaux français sont compétents, sous réserve des règles impératives de protection du consommateur de votre pays de résidence.",
             "Contact : contact@cutova.app",
-            "Dernière mise à jour : 2026-11-06"
+            "Dernière mise à jour : 2026-12-26"
           ]
         }
       ]
@@ -101,7 +101,7 @@
         {
           "h2": "O serviço",
           "paragraphs": [
-            "O Cutova remove o fundo de imagens direto no seu navegador. Ele é grátis, não exige cadastro e é oferecido no estado em que se encontra, sem garantia de resultado ou de disponibilidade."
+            "O Cutova remove o fundo de imagens direto no seu navegador. Ele é grátis e é oferecido no estado em que se encontra, sem garantia de resultado ou de disponibilidade. A criação de uma conta é opcional e exige apenas o seu endereço de e-mail."
           ]
         },
         {
@@ -127,7 +127,7 @@
           "paragraphs": [
             "Lei aplicável e foro competente: aplica-se a lei francesa. Os tribunais franceses têm competência, sem prejuízo das regras imperativas de proteção ao consumidor do seu país de residência.",
             "Contato: contact@cutova.app",
-            "Última atualização: 2026-11-06"
+            "Última atualização: 2026-12-26"
           ]
         }
       ]
@@ -144,7 +144,7 @@
         {
           "h2": "El servicio",
           "paragraphs": [
-            "Cutova quita el fondo de las imágenes directamente en tu navegador. Es gratis, no necesita cuenta y se ofrece tal cual, sin garantía de resultados ni de disponibilidad."
+            "Cutova quita el fondo de las imágenes directamente en tu navegador. Es gratis y se ofrece tal cual, sin garantía de resultados ni de disponibilidad. Crear una cuenta es opcional y solo requiere tu dirección de correo electrónico."
           ]
         },
         {
@@ -170,7 +170,7 @@
           "paragraphs": [
             "Ley aplicable y tribunales competentes: se aplica el derecho francés. Los tribunales franceses son competentes, sin perjuicio de las normas imperativas de protección del consumidor de tu país de residencia.",
             "Contacto: contact@cutova.app",
-            "Última actualización: 2026-11-06"
+            "Última actualización: 2026-12-26"
           ]
         }
       ]
@@ -187,7 +187,7 @@
         {
           "h2": "Layanan",
           "paragraphs": [
-            "Cutova menghapus background gambar langsung di browser Anda. Layanan ini gratis, tidak memerlukan akun, dan diberikan apa adanya, tanpa jaminan hasil maupun ketersediaan."
+            "Cutova menghapus background gambar langsung di browser Anda. Layanan ini gratis dan diberikan apa adanya, tanpa jaminan hasil maupun ketersediaan. Membuat akun bersifat opsional dan hanya memerlukan alamat email Anda."
           ]
         },
         {
@@ -213,7 +213,7 @@
           "paragraphs": [
             "Hukum yang berlaku dan pengadilan yang berwenang: hukum Prancis berlaku. Pengadilan Prancis berwenang, tanpa mengurangi aturan wajib perlindungan konsumen di negara tempat tinggal Anda.",
             "Kontak: contact@cutova.app",
-            "Pembaruan terakhir: 2026-11-06"
+            "Pembaruan terakhir: 2026-12-26"
           ]
         }
       ]

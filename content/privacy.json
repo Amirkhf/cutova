@@ -1,7 +1,7 @@
 {
   "id": "privacy",
   "type": "legal",
-  "$comment": "Politique de confidentialité — Phase 1 : ajout du compte optionnel (magic link Resend, Google OAuth), cookie de session, droits RGPD étendus. Mise à jour 2026-12-26.",
+  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-26.",
   "locales": {
     "en": {
       "path": "/privacy/",
@@ -146,10 +146,10 @@
     "pt-br": {
       "path": "/pt-br/privacidade/",
       "title": "Política de privacidade | Cutova",
-      "description": "O Cutova processa suas imagens inteiramente no seu navegador: sem upload, sem cadastro, sem cookies de rastreamento.",
+      "description": "O Cutova processa suas imagens inteiramente no seu navegador. A criação de uma conta é opcional e exige apenas o seu endereço de e-mail.",
       "h1": "Política de privacidade",
       "intro": [
-        "Resumindo: suas imagens nunca saem do seu aparelho. Não temos contas, nem cookies de rastreamento, nem dados sobre você. Só contamos, de forma anônima, como a ferramenta é usada (por exemplo, quantos recortes foram feitos hoje), para melhorá-la."
+        "Suas imagens nunca saem do seu aparelho — o recorte de fundo roda inteiramente no seu navegador. A criação de uma conta é opcional: sem conta, nenhum dado pessoal é coletado. Só contamos, de forma anônima, quantas ferramentas são usadas (veja abaixo)."
       ],
       "sections": [
         {
@@ -159,10 +159,21 @@
           ]
         },
         {
+          "h2": "Conta (opcional)",
+          "paragraphs": [
+            "Você pode usar o Cutova sem criar uma conta. Se quiser criar uma, basta fornecer o seu endereço de e-mail. Enviamos um link de acesso de uso único por e-mail (magic link) ou você pode entrar com sua conta do Google.",
+            "Dados da conta armazenados: endereço de e-mail, nome de exibição (opcional), data de criação da conta. Nenhuma senha é armazenada.",
+            "O envio de e-mails é feito pelo Resend (resend.com), um provedor de e-mail transacional. Apenas o endereço do destinatário e o link de acesso são transmitidos; nenhuma imagem ou outro dado pessoal está envolvido.",
+            "Se você entrar com o Google, recebemos seu endereço de e-mail e nome do serviço OAuth do Google. Usamos o e-mail apenas para identificar sua conta; nenhuma foto de perfil do Google é armazenada ou exibida.",
+            "Para excluir sua conta, acesse Minha conta → Excluir minha conta. Todos os dados da conta são permanentemente removidos em até 30 dias. Você pode baixar seus dados a qualquer momento na mesma página."
+          ]
+        },
+        {
           "h2": "O que fica guardado no seu aparelho",
           "list": [
             "Os arquivos do modelo de IA, guardados no armazenamento do navegador (Origin Private File System) para não serem baixados de novo. Você pode apagá-los limpando os dados deste site no navegador.",
-            "Algumas preferências (cores de fundo recentes, formato e tamanhos de exportação favoritos), guardadas no armazenamento local do navegador. Elas nunca são enviadas para lugar nenhum."
+            "Algumas preferências (cores de fundo recentes, formato e tamanhos de exportação favoritos), guardadas no armazenamento local do navegador. Elas nunca são enviadas para lugar nenhum.",
+            "Se você estiver conectado: um cookie de sessão chamado __session (HttpOnly, Secure, SameSite=Lax, validade de 30 dias) para manter o login."
           ]
         },
         {
@@ -184,13 +195,13 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "O Cutova não usa cookies de publicidade nem de rastreamento. Por isso, nenhum aviso de consentimento é necessário."
+            "O Cutova não usa cookies de publicidade nem de rastreamento. Se você estiver conectado, um cookie de sessão é criado (__session) somente para manter seu acesso — expira em 30 dias ou quando você sair. Nenhum aviso de consentimento é necessário para esse cookie funcional."
           ]
         },
         {
           "h2": "Seus direitos e contato",
           "paragraphs": [
-            "Você pode tirar dúvidas sobre seus dados ou exercer seus direitos (acesso, eliminação, oposição), conforme a LGPD e o RGPD, escrevendo para: contact@cutova.app. Você também pode procurar a autoridade de proteção de dados (no Brasil, a ANPD).",
+            "Você pode baixar ou excluir todos os dados da sua conta diretamente na página Minha conta. Para qualquer outra dúvida ou para exercer seus direitos (acesso, eliminação, oposição) conforme a LGPD e o RGPD, escreva para: contact@cutova.app. Você também pode procurar a autoridade de proteção de dados (no Brasil, a ANPD; na França, a CNIL).",
             "Controlador dos dados: Amir Khelifi (contact@cutova.app)"
           ]
         },
@@ -205,10 +216,10 @@
     "es": {
       "path": "/es/privacidad/",
       "title": "Política de privacidad | Cutova",
-      "description": "Cutova procesa tus imágenes por completo en tu navegador: sin subir nada, sin cuenta, sin cookies de seguimiento.",
+      "description": "Cutova procesa tus imágenes por completo en tu navegador. Crear una cuenta es opcional y solo requiere tu dirección de correo electrónico.",
       "h1": "Política de privacidad",
       "intro": [
-        "En resumen: tus imágenes nunca salen de tu dispositivo. No tenemos cuentas, ni cookies de seguimiento, ni datos sobre ti. Solo contamos, de forma anónima, cómo se usa la herramienta (por ejemplo, cuántos recortes se han hecho hoy), para mejorarla."
+        "Tus imágenes nunca salen de tu dispositivo — el recorte de fondo se ejecuta íntegramente en tu navegador. Crear una cuenta es opcional: sin cuenta, no se recoge ningún dato personal. Solo contamos, de forma anónima, cuántas herramientas se usan (ver más abajo)."
       ],
       "sections": [
         {
@@ -218,10 +229,21 @@
           ]
         },
         {
+          "h2": "Cuenta (opcional)",
+          "paragraphs": [
+            "Puedes usar Cutova sin cuenta. Si decides crear una, solo tienes que facilitar tu dirección de correo. Te enviamos un enlace de acceso de un solo uso por correo (magic link) o puedes entrar con tu cuenta de Google.",
+            "Datos de la cuenta almacenados: dirección de correo, nombre de visualización (opcional), fecha de creación de la cuenta. No almacenamos ninguna contraseña.",
+            "El envío de correos lo gestiona Resend (resend.com), un proveedor de correo transaccional. Solo se transmiten la dirección del destinatario y el enlace de acceso; ninguna imagen ni otro dato personal está implicado.",
+            "Si accedes con Google, recibimos tu dirección de correo y nombre de su servicio OAuth. Solo usamos el correo para identificar tu cuenta; no se almacena ni muestra ninguna foto de perfil de Google.",
+            "Para eliminar tu cuenta, ve a Mi cuenta → Eliminar mi cuenta. Todos los datos de la cuenta se eliminan de forma permanente en 30 días. Puedes descargar tus datos en cualquier momento desde la misma página."
+          ]
+        },
+        {
           "h2": "Qué se guarda en tu dispositivo",
           "list": [
             "Los archivos del modelo de IA, guardados en el almacenamiento de tu navegador (Origin Private File System) para no volver a descargarlos. Puedes borrarlos eliminando los datos de este sitio en tu navegador.",
-            "Algunas preferencias (colores de fondo recientes, formato y tamaños de exportación favoritos), guardadas en el almacenamiento local de tu navegador. Nunca se envían a ninguna parte."
+            "Algunas preferencias (colores de fondo recientes, formato y tamaños de exportación favoritos), guardadas en el almacenamiento local del navegador. Nunca se envían a ningún lugar.",
+            "Si estás conectado: una cookie de sesión llamada __session (HttpOnly, Secure, SameSite=Lax, validez de 30 días) para mantener el acceso."
           ]
         },
         {
@@ -243,13 +265,13 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "Cutova no instala cookies publicitarias ni de seguimiento. Por eso no hace falta ningún aviso de consentimiento."
+            "Cutova no instala cookies publicitarias ni de seguimiento. Si estás conectado, se crea una cookie de sesión (__session) únicamente para mantener tu acceso — caduca a los 30 días o cuando cierras sesión. No es necesario ningún aviso de consentimiento para esta cookie funcional."
           ]
         },
         {
           "h2": "Tus derechos y contacto",
           "paragraphs": [
-            "Puedes hacer cualquier pregunta sobre tus datos o ejercer tus derechos (acceso, supresión, oposición) escribiendo a: contact@cutova.app. También puedes acudir a tu autoridad de protección de datos (en España, la AEPD).",
+            "Puedes descargar o eliminar todos los datos de tu cuenta directamente desde la página Mi cuenta. Para cualquier otra pregunta o para ejercer tus derechos (acceso, supresión, oposición) escribe a: contact@cutova.app. También puedes acudir a tu autoridad de protección de datos (en España, la AEPD; en Francia, la CNIL).",
             "Responsable del tratamiento: Amir Khelifi (contact@cutova.app)"
           ]
         },
@@ -264,10 +286,10 @@
     "id": {
       "path": "/id/privasi/",
       "title": "Kebijakan privasi | Cutova",
-      "description": "Cutova memproses gambar Anda sepenuhnya di browser: tanpa upload, tanpa akun, tanpa cookie pelacak.",
+      "description": "Cutova memproses gambar Anda sepenuhnya di browser Anda. Membuat akun bersifat opsional dan hanya memerlukan alamat email Anda.",
       "h1": "Kebijakan privasi",
       "intro": [
-        "Singkatnya: gambar Anda tidak pernah keluar dari perangkat. Kami tidak punya akun, cookie pelacak, atau data tentang Anda. Kami hanya menghitung secara anonim bagaimana alat ini dipakai (misalnya berapa gambar yang diproses hari ini), untuk memperbaikinya."
+        "Gambar Anda tidak pernah keluar dari perangkat — penghapusan background berjalan sepenuhnya di browser Anda. Membuat akun bersifat opsional: tanpa akun, tidak ada data pribadi yang dikumpulkan. Kami hanya menghitung, secara anonim, berapa banyak alat yang digunakan (lihat di bawah)."
       ],
       "sections": [
         {
@@ -277,10 +299,21 @@
           ]
         },
         {
+          "h2": "Akun (opsional)",
+          "paragraphs": [
+            "Anda bisa menggunakan Cutova tanpa akun. Jika ingin membuat akun, cukup berikan alamat email Anda. Kami mengirimkan tautan masuk sekali pakai melalui email (magic link) atau Anda bisa masuk dengan akun Google.",
+            "Data akun yang disimpan: alamat email, nama tampilan (opsional), tanggal pembuatan akun. Kami tidak menyimpan kata sandi.",
+            "Pengiriman email ditangani oleh Resend (resend.com), penyedia email transaksional. Hanya alamat penerima dan tautan masuk yang dikirimkan; tidak ada gambar atau data pribadi lain yang terlibat.",
+            "Jika Anda masuk dengan Google, kami menerima alamat email dan nama Anda dari layanan OAuth Google. Kami hanya menggunakan email untuk mengidentifikasi akun Anda; tidak ada foto profil Google yang disimpan atau ditampilkan.",
+            "Untuk menghapus akun, buka Akun saya → Hapus akun saya. Semua data akun dihapus secara permanen dalam 30 hari. Anda dapat mengunduh data Anda kapan saja dari halaman yang sama."
+          ]
+        },
+        {
           "h2": "Yang disimpan di perangkat Anda",
           "list": [
             "File model AI, disimpan di penyimpanan browser (Origin Private File System) agar tidak diunduh ulang. Anda bisa menghapusnya dengan menghapus data situs ini di browser.",
-            "Beberapa preferensi (warna background terakhir, format dan ukuran ekspor favorit), disimpan di penyimpanan lokal browser. Preferensi ini tidak pernah dikirim ke mana pun."
+            "Beberapa preferensi (warna background terakhir, format dan ukuran ekspor favorit), disimpan di penyimpanan lokal browser. Preferensi ini tidak pernah dikirim ke mana pun.",
+            "Jika Anda sudah masuk: cookie sesi bernama __session (HttpOnly, Secure, SameSite=Lax, masa berlaku 30 hari) untuk mempertahankan login."
           ]
         },
         {
@@ -302,13 +335,13 @@
         {
           "h2": "Cookie",
           "paragraphs": [
-            "Cutova tidak memasang cookie iklan atau pelacak. Karena itu, tidak perlu banner persetujuan."
+            "Cutova tidak memasang cookie iklan atau pelacak. Jika Anda sudah masuk, satu cookie sesi dibuat (__session) hanya untuk mempertahankan login Anda — kedaluwarsa setelah 30 hari atau saat Anda keluar. Tidak diperlukan banner persetujuan untuk cookie fungsional ini."
           ]
         },
         {
           "h2": "Hak Anda dan kontak",
           "paragraphs": [
-            "Anda bisa bertanya apa pun tentang data Anda atau menggunakan hak Anda (akses, penghapusan, keberatan) dengan menulis ke: contact@cutova.app. Anda juga bisa menghubungi otoritas pelindungan data di negara Anda.",
+            "Anda bisa mengunduh atau menghapus semua data akun langsung dari halaman Akun saya. Untuk pertanyaan lain atau untuk menggunakan hak Anda (akses, penghapusan, keberatan), tulis ke: contact@cutova.app. Anda juga bisa menghubungi otoritas perlindungan data di negara Anda.",
             "Pengendali data: Amir Khelifi (contact@cutova.app)"
           ]
         },
