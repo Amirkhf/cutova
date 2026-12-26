@@ -49,7 +49,7 @@ test("parcours complet (WASM) : aucune requête externe, aucune donnée d'image 
     if (r.url().endsWith(".onnx") && r.status() === 200) modelHeaders.push(r.headers());
   });
 
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
   const isolated = await page.evaluate(() => crossOriginIsolated);
   expect(isolated).toBe(true);
 
@@ -65,7 +65,7 @@ test("parcours complet (WASM) : aucune requête externe, aucune donnée d'image 
 });
 
 test("clic sur un exemple : le pipeline aboutit et le masque est composité dans l'aperçu", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
   await page.getByRole("button", { name: "Example image 2" }).click();
 
   const status = page.locator(".result-status");
@@ -87,7 +87,7 @@ test("clic sur un exemple : le pipeline aboutit et le masque est composité dans
 });
 
 test("rechargement : le modèle vient du cache OPFS, aucun nouveau téléchargement du .onnx", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
   await page.getByRole("button", { name: "Example image 3" }).click();
   await expect(page.locator(".result-status")).toContainText(SETTLED_STATUS, { timeout: 150_000 });
 

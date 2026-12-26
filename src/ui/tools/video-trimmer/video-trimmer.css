@@ -1,11 +1,13 @@
-.vid-frame { position: relative; container-type: inline-size; max-width: 100%; max-height: calc(100svh - 190px); margin: 0 auto; width: auto; height: calc(100svh - 190px); overflow: hidden; border: 8px solid #fff; border-radius: 6px; background: #000; box-sizing: content-box; }
-.vid-frame video { width: 100%; height: 100%; object-fit: cover; }
+.vid-frame { position: relative; container-type: inline-size; width: min(100%, (100svh - 140px) * var(--ratio)); margin: 0 auto; aspect-ratio: var(--ratio); overflow: hidden; border-radius: 14px; background: #000; box-sizing: content-box; }
+.vid-back { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vid-back[hidden] { display: none; }
+.vid-frame video { position: relative; width: 100%; height: 100%; object-fit: cover; }
 .vid-caption { position: absolute; right: 7%; bottom: 14%; left: 7%; margin: 0; color: #fff; font-size: clamp(14px, 5cqw, 34px); font-weight: 700; text-align: center; white-space: pre-line; pointer-events: none; }
 .vid-caption:not(:empty) { background: rgba(0, 0, 0, 0.7); }
 .ed progress { width: 100%; height: 12px; margin-bottom: 14px; accent-color: var(--color-accent); }
 .ed progress[hidden] { display: none; }
 
 @media (max-width: 900px) {
-  .vid-frame { width: 100%; height: auto; box-sizing: border-box; }
+  .vid-frame { width: min(100%, 70svh * var(--ratio)); }
   .ed-body:has(.vid-frame) .ed-view { order: -1; }
 }

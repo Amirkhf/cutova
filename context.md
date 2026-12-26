@@ -848,6 +848,13 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   (pdf.js pour l'affichage, pdf-lib pour l'export). Vidéo : mediabunny (WebCodecs, MP4). Tests :
   `tests/e2e/documents.spec.ts`. Navigateurs sans WebCodecs : message d'erreur à l'export vidéo.
 
+### 27/12/2026 : site blanc, 35 outils, une page par outil
+- `src/catalog.ts` = source unique : adresses, titres, textes, étapes et FAQ des 35 outils (fr + en). Ajouter un outil = une entrée ici + un `mount()` (voir `LOADERS` dans `src/main.ts`) + 2 aperçus `public/previews/{fr,en}/<id>.webp` (600 × 400).
+- `/` et `/fr/` = accueil avec recherche ; `/tools/…` et `/fr/outils/…` = outils ; `/pt-br/`, `/es/`, `/id/` = détourage seul. Pages écrites par `seo/build.mjs` à partir de `src/ui/site/views.ts`. Redirections 301 dans `dist/_redirects`.
+- Éditeur de design : `src/ui/tools/design-maker/` (scene = dessin et géométrie, templates = 13 modèles, store = IndexedDB).
+- Compte mis de côté : `src/ui/auth/` et `/api/auth/*` existent encore, aucun bouton n'y mène.
+- Tests : `tests/e2e/tools.spec.ts` ouvre chaque outil, dépose un vrai fichier et relit le résultat. Lighthouse local (mobile) : 96 à 100 en performance, 100 en accessibilité et SEO.
+
 ## Prochaine étape
 1. **Phase 1 auditée + testée (branche `phase-1`)** : tester avec une vraie clé Resend puis ouvrir la PR. Commande locale ci-dessous.
 2. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (sections 5 quater + 5 quinquies + 5 sexies pour

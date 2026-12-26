@@ -1,41 +1,94 @@
 import "./styles/base.css";
-import "./ui/home/home.css";
-import "./ui/shell/platform-nav.css";
-import "./ui/home/new-homepage.css";
-import "./ui/home/platform-tools.css";
-import "./ui/editors/editors.css";
-import "./ui/tools/pdf-editor/pdf-editor.css";
-import "./ui/tools/cv-builder/cv-builder.css";
-import "./ui/tools/chart-editor/chart-editor.css";
-import "./ui/tools/design-maker/design-maker.css";
-import "./ui/tools/video-trimmer/video-trimmer.css";
-import "./ui/shell/app-sidebar.css";
-import "./ui/result/result.css";
-import "./ui/editor/editor.css";
-import "./ui/tools/tools.css";
+import "./styles/site.css";
 import "./seo/seo.css";
-import "./ui/home/tool-theme.css";
-import { resolveLocale } from "./i18n/index.ts";
-import { renderHome } from "./ui/home/render-home.ts";
+import "./ui/editors/editors.css";
+import { HOME, resolveRoute, toolById, toolPath, type Lang, type Tool } from "./catalog.ts";
 import { initGallery } from "./ui/home/gallery.ts";
+import { initDropdowns } from "./ui/menu/dropdown.ts";
+import { initHome, initIndex } from "./ui/site/site.ts";
+import { headerHtml, homeHtml, indexHtml, toolPageHtml } from "./ui/site/views.ts";
 import { track } from "./core/analytics/analytics.ts";
-import { inferenceEngine } from "./core/inference/engine-client.ts";
 
-const app = document.querySelector<HTMLElement>("#app");
-if (!app) {
-  throw new Error("#app root element not found");
+/** Chaque outil est chargé seulement quand on l'ouvre : l'accueil reste léger. */
+const LOADERS: Record<Tool["app"], () => Promise<{ mount: Mount }>> = {
+  "remove-bg": () => import("./ui/home/remove-bg.ts"),
+  image: () => import("./ui/tools/tools.ts"),
+  convert: () => import("./ui/tools/convert/convert.ts"),
+  pdf: () => import("./ui/tools/pdf-editor/pdf-editor.ts"),
+  cv: () => import("./ui/tools/cv-builder/cv-builder.ts"),
+  letter: () => import("./ui/tools/letter/letter.ts"),
+  invoice: () => import("./ui/tools/invoice/invoice.ts"),
+  design: () => import("./ui/tools/design-maker/design-maker.ts"),
+  qr: () => import("./ui/tools/qr/qr.ts"),
+  chart: () => import("./ui/tools/chart-editor/chart-editor.ts"),
+  video: () => import("./ui/tools/video-trimmer/video-trimmer.ts"),
+};
+
+export interface MountOptions {
+  lang: Lang;
+  /** Langue complète de la page (pt-br, es et id pour le détourage). */
+  locale: string;
+  mode: string;
+  /** Fichier déjà choisi sur l'accueil. */
+  file?: File;
+}
+export type Mount = (options: MountOptions) => HTMLElement;
+
+const route = resolveRoute(location.pathname);
+const { lang } = route;
+const languages = (["fr", "en"] as const).map((l) => ({ href: route.tool ? toolPath(route.tool, l) : route.index ? (l === "fr" ? "/fr/outils/" : "/tools/") : HOME[l], label: l === "fr" ? "Français" : "English", lang: l, hreflang: l, current: l === lang }));
+
+/** Les pages publiées contiennent déjà leur HTML (seo/build.mjs) ; en dev, on le crée ici. */
+function ensureShell(html: string): void {
+  const slot = document.querySelector("#site");
+  if (slot) slot.outerHTML = `${headerHtml(lang, languages, route.tool?.group)}${html}`;
+  document.documentElement.lang = route.locale ?? lang;
 }
 
-// Préchargement immédiat du modèle IA dès le chargement de la page : le téléchargement et
-// l'initialisation du worker commencent pendant que l'utilisateur lit la page, avant qu'il
-// n'ait sélectionné une image. Le warm-up automatique (compilation des shaders WebGPU) se
-// déclenche ensuite une fois le modèle prêt. Idempotent — les appels ultérieurs dans
-// upload-card.ts (hover/focus) ne font que retourner la même promesse.
-inferenceEngine.preload().catch(() => undefined);
+async function openTool(tool: Tool, file?: File): Promise<void> {
+  const app = document.querySelector<HTMLElement>("#app")!;
+  // Un fichier déposé pendant le chargement attend l'outil, au lieu de s'ouvrir à la place de la page.
+  const hold = (e: DragEvent) => { e.preventDefault(); if (e.type === "drop") file ??= e.dataTransfer?.files[0]; };
+  addEventListener("dragover", hold);
+  addEventListener("drop", hold);
+  try {
+    const { mount } = await LOADERS[tool.app]();
+    removeEventListener("dragover", hold);
+    removeEventListener("drop", hold);
+    app.replaceChildren(mount({ lang, locale: route.locale ?? lang, mode: tool.mode ?? "", file }));
+    app.dataset.ready = tool.id;
+  } catch (error) {
+    console.error(error);
+    app.textContent = lang === "fr" ? "Cet outil n'a pas pu se charger. Vérifiez votre connexion, puis rechargez la page." : "This tool could not load. Check your connection, then reload the page.";
+  }
+}
 
-// Les pages statiques fixent la langue (`/` = en, `/fr/` = fr, voir seo/build.mjs) ; en dev, la
-// langue du navigateur.
-renderHome(app, resolveLocale(document.documentElement.dataset.locale ?? navigator.language));
+// Anciennes adresses : /?tool=… et /?editor=…
+const params = new URLSearchParams(location.search);
+const legacy: Record<string, string> = { upscale: "upscale", compress: "compress-image", blur: "blur", text: "photo-text", enhance: "enhance", logo: "logo", signature: "signature", id: "profile-photo", cv: "cv", pdf: "pdf-merge", video: "video-trim", chart: "chart", design: "poster" };
+const old = legacy[params.get("tool") ?? params.get("editor") ?? ""] ?? (params.has("bg") ? "remove-bg" : undefined);
+
+if (!route.tool && old) {
+  location.replace(`${toolPath(toolById(old), lang)}${params.has("bg") ? `?bg=${encodeURIComponent(params.get("bg")!)}` : ""}`);
+} else if (route.tool) {
+  ensureShell(toolPageHtml(route.tool, lang));
+  void openTool(route.tool);
+} else if (route.index) {
+  ensureShell(indexHtml(lang));
+  initIndex(lang);
+} else {
+  ensureShell(homeHtml(lang));
+  initHome(lang, (tool, file) => {
+    // Le fichier ne survit pas à un changement de page : l'outil s'ouvre ici, à sa vraie adresse.
+    history.pushState({}, "", toolPath(tool, lang));
+    document.title = `${tool[lang].title} | Cutova`;
+    document.querySelector("main")!.outerHTML = toolPageHtml(tool, lang);
+    window.scrollTo(0, 0);
+    void openTool(tool, file);
+  });
+  window.addEventListener("popstate", () => location.reload());
+}
+initDropdowns();
 initGallery();
 // Mesure anonyme (aucune donnée personnelle ; rien si Do Not Track / Global Privacy Control).
 track({ type: "page_view" });

@@ -10,7 +10,7 @@
       "h1": "A free remove.bg alternative that keeps your photos on your device",
       "answer": {
         "label": "Quick answer:",
-        "text": "remove.bg is closing its standalone site on December 1, 2026. Cutova is a free alternative: background removal runs entirely in your browser, no account required, no upload, and downloads at full resolution."
+        "text": "remove.bg closed its standalone site on December 1, 2026; background removal moved into Canva. Cutova is a free alternative: background removal runs entirely in your browser, no account required, no upload, and downloads at full resolution."
       },
       "intro": [
         "remove.bg made automatic background removal popular. Cutova does the same job with a different approach: the AI runs inside your browser instead of on a server.",
@@ -58,9 +58,9 @@
       },
       "sections": [
         {
-          "h2": "remove.bg's standalone site is closing",
+          "h2": "remove.bg's standalone site has closed",
           "paragraphs": [
-            "remove.bg has announced that its standalone website will stop being available on December 1, 2026, at 9:00 a.m. CET. If you relied on it for quick cutouts, Cutova covers the same everyday job, for free and without sending your photos anywhere."
+            "The standalone remove.bg website closed on December 1, 2026, at 9:00 a.m. CET, and its address now leads to Canva. If you relied on it for quick cutouts, Cutova covers the same everyday job, for free and without sending your photos anywhere."
           ],
           "source": {
             "prefix": "Source:",
@@ -102,7 +102,7 @@
           "a": "Not yet. An API is planned. For now, Cutova is a web app: you can process several images and download them all as a ZIP."
         },
         {
-          "q": "What remove.bg alternative should I use after it closes?",
+          "q": "What remove.bg alternative should I use now that it has closed?",
           "a": "Cutova is a direct alternative. It removes backgrounds automatically with AI models (BiRefNet and ormbg), works in any modern browser, requires no account, and exports at the original file resolution for free."
         },
         {
@@ -122,7 +122,7 @@
       "h1": "Une alternative gratuite à remove.bg qui garde vos photos sur votre appareil",
       "answer": {
         "label": "En bref :",
-        "text": "remove.bg ferme son site le 1er décembre 2026. Cutova est une alternative gratuite : détourage dans le navigateur, sans compte, sans envoi de vos photos, téléchargement en pleine résolution."
+        "text": "remove.bg a fermé son site le 1er décembre 2026 ; le détourage a été déplacé dans Canva. Cutova est une alternative gratuite : détourage dans le navigateur, sans compte, sans envoi de vos photos, téléchargement en pleine résolution."
       },
       "intro": [
         "remove.bg a popularisé le détourage automatique. Cutova fait le même travail autrement : l'IA tourne dans votre navigateur au lieu d'un serveur.",
@@ -170,9 +170,9 @@
       },
       "sections": [
         {
-          "h2": "Le site autonome de remove.bg ferme",
+          "h2": "Le site autonome de remove.bg a fermé",
           "paragraphs": [
-            "remove.bg a annoncé que son site autonome ne sera plus accessible à partir du 1er décembre 2026 à 9 h (heure de Paris, CET). Si vous l'utilisiez pour vos détourages rapides, Cutova fait le même travail au quotidien, gratuitement et sans envoyer vos photos."
+            "Le site autonome de remove.bg a fermé le 1er décembre 2026 à 9 h (heure de Paris) et son adresse mène maintenant à Canva. Si vous l'utilisiez pour vos détourages rapides, Cutova fait le même travail au quotidien, gratuitement et sans envoyer vos photos."
           ],
           "source": {
             "prefix": "Source :",
@@ -234,7 +234,7 @@
       "h1": "Uma alternativa grátis ao remove.bg que mantém suas fotos no seu aparelho",
       "answer": {
         "label": "Resposta rápida:",
-        "text": "O remove.bg vai encerrar seu site em 1º de dezembro de 2026. O Cutova é uma alternativa gratuita: remoção de fundo no navegador, sem cadastro, sem upload, com download na resolução original."
+        "text": "O remove.bg encerrou seu site em 1º de dezembro de 2026; a remoção de fundo foi para o Canva. O Cutova é uma alternativa gratuita: remoção de fundo no navegador, sem cadastro, sem upload, com download na resolução original."
       },
       "intro": [
         "O remove.bg popularizou a remoção automática de fundo. O Cutova faz o mesmo trabalho de outro jeito: a IA roda dentro do seu navegador, e não em um servidor.",
@@ -282,9 +282,9 @@
       },
       "sections": [
         {
-          "h2": "O site próprio do remove.bg vai sair do ar",
+          "h2": "O site próprio do remove.bg saiu do ar",
           "paragraphs": [
-            "O remove.bg anunciou que o seu site independente deixará de funcionar em 1º de dezembro de 2026, às 9h (horário da Europa Central). Se você usava o serviço para recortes rápidos, o Cutova resolve o mesmo trabalho do dia a dia, de graça e sem enviar suas fotos para lugar nenhum."
+            "O site independente do remove.bg fechou em 1º de dezembro de 2026, às 9h (horário da Europa Central), e o endereço agora leva ao Canva. Se você usava o serviço para recortes rápidos, o Cutova resolve o mesmo trabalho do dia a dia, de graça e sem enviar suas fotos para lugar nenhum."
           ],
           "source": {
             "prefix": "Fonte:",
@@ -326,7 +326,7 @@
           "a": "Ainda não. Uma API está nos planos. Por enquanto, o Cutova é um aplicativo web: você pode processar várias imagens e baixar todas em um ZIP."
         },
         {
-          "q": "Qual alternativa ao remove.bg usar depois que ele fechar?",
+          "q": "Qual alternativa ao remove.bg usar agora que ele fechou?",
           "a": "O Cutova é uma alternativa direta. Ele remove fundos automaticamente com modelos de IA (BiRefNet e ormbg), funciona em qualquer navegador moderno, não precisa de cadastro e exporta na resolução original de graça."
         },
         {
@@ -346,7 +346,7 @@
       "h1": "Una alternativa gratis a remove.bg que mantiene tus fotos en tu dispositivo",
       "answer": {
         "label": "Respuesta corta:",
-        "text": "remove.bg cerrará su web el 1 de diciembre de 2026. Cutova es una alternativa gratuita: elimina fondos en el navegador, sin cuenta, sin subir archivos y con descarga en resolución completa."
+        "text": "remove.bg cerró su web el 1 de diciembre de 2026; la función pasó a Canva. Cutova es una alternativa gratuita: elimina fondos en el navegador, sin cuenta, sin subir archivos y con descarga en resolución completa."
       },
       "intro": [
         "remove.bg hizo popular la eliminación automática de fondos. Cutova hace el mismo trabajo con otro enfoque: la IA se ejecuta dentro de tu navegador en lugar de en un servidor.",
@@ -394,9 +394,9 @@
       },
       "sections": [
         {
-          "h2": "La web independiente de remove.bg va a cerrar",
+          "h2": "La web independiente de remove.bg ha cerrado",
           "paragraphs": [
-            "remove.bg ha anunciado que su web independiente dejará de estar disponible el 1 de diciembre de 2026 a las 9:00 (hora de Europa Central). Si la usabas para recortes rápidos, Cutova cubre el mismo trabajo del día a día, gratis y sin enviar tus fotos a ningún sitio."
+            "La web independiente de remove.bg cerró el 1 de diciembre de 2026 a las 9:00 (hora de Europa Central) y su dirección lleva ahora a Canva. Si la usabas para recortes rápidos, Cutova cubre el mismo trabajo del día a día, gratis y sin enviar tus fotos a ningún sitio."
           ],
           "source": {
             "prefix": "Fuente:",
@@ -458,7 +458,7 @@
       "h1": "Alternatif remove.bg gratis yang menjaga foto Anda tetap di perangkat",
       "answer": {
         "label": "Jawaban singkat:",
-        "text": "remove.bg akan menutup situsnya pada 1 Desember 2026. Cutova adalah alternatif gratis: hapus background di browser, tanpa akun, tanpa upload, unduh dalam resolusi penuh."
+        "text": "remove.bg telah menutup situsnya pada 1 Desember 2026; fiturnya pindah ke Canva. Cutova adalah alternatif gratis: hapus background di browser, tanpa akun, tanpa upload, unduh dalam resolusi penuh."
       },
       "intro": [
         "remove.bg membuat penghapusan background otomatis jadi populer. Cutova melakukan pekerjaan yang sama dengan cara berbeda: AI berjalan di dalam browser Anda, bukan di server.",
@@ -506,9 +506,9 @@
       },
       "sections": [
         {
-          "h2": "Situs mandiri remove.bg akan ditutup",
+          "h2": "Situs mandiri remove.bg telah ditutup",
           "paragraphs": [
-            "remove.bg mengumumkan bahwa situs mandirinya tidak akan tersedia lagi mulai 1 Desember 2026 pukul 09.00 CET (waktu Eropa Tengah). Kalau Anda biasa memakainya untuk memotong foto dengan cepat, Cutova bisa menggantikan pekerjaan sehari-hari itu, gratis dan tanpa mengirim foto Anda ke mana pun."
+            "Situs mandiri remove.bg ditutup pada 1 Desember 2026 pukul 09.00 CET (waktu Eropa Tengah) dan alamatnya kini mengarah ke Canva. Kalau Anda biasa memakainya untuk memotong foto dengan cepat, Cutova bisa menggantikan pekerjaan sehari-hari itu, gratis dan tanpa mengirim foto Anda ke mana pun."
           ],
           "source": {
             "prefix": "Sumber:",

@@ -15,7 +15,7 @@ export async function domToPdf(sheet: HTMLElement, title: string): Promise<Uint8
   const [{ PDFDocument, rgb }, { embedFonts }] = await Promise.all([import("pdf-lib"), import("./pdf-fonts.ts")]);
   const doc = await PDFDocument.create();
   doc.setTitle(title);
-  doc.setLanguage("fr");
+  doc.setLanguage(document.documentElement.lang);
   doc.setCreator("Cutova");
   const fonts = await embedFonts(doc);
 

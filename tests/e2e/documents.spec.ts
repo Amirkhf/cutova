@@ -16,7 +16,7 @@ async function samplePdf(pages: number) {
 }
 
 test("CV : aperçu mis en page, sauvegarde locale, PDF d'une puis de plusieurs pages", async ({ page }) => {
-  await page.goto("/?editor=cv");
+  await page.goto("/fr/outils/creer-cv/");
   await page.getByRole("button", { name: "Voir un exemple" }).click();
   await expect(page.locator(".cv-name")).toHaveText("Camille Martin");
   // La CSP interdit les styles en ligne : l'aperçu doit garder sa largeur A4 et sa colonne de couleur.
@@ -37,7 +37,7 @@ test("CV : aperçu mis en page, sauvegarde locale, PDF d'une puis de plusieurs p
 test("PDF : réunir, supprimer, tourner, écrire, numéroter ; aucun envoi de fichier", async ({ page }) => {
   const posts: string[] = [];
   page.on("request", (r) => r.method() !== "GET" && !r.url().endsWith("/api/event") && posts.push(r.url()));
-  await page.goto("/?editor=pdf");
+  await page.goto("/fr/outils/fusionner-pdf/");
   await page.locator(".ed input[type=file]").setInputFiles([await samplePdf(2), await samplePdf(1)]);
   await expect(page.locator(".pdf-card")).toHaveCount(3);
   await page.getByRole("button", { name: "Supprimer la page 1" }).click();
@@ -53,7 +53,7 @@ test("PDF : réunir, supprimer, tourner, écrire, numéroter ; aucun envoi de fi
 });
 
 test("PDF : un fichier illisible est refusé avec un message", async ({ page }) => {
-  await page.goto("/?editor=pdf");
+  await page.goto("/fr/outils/fusionner-pdf/");
   await page.locator(".ed input[type=file]").setInputFiles({ name: "faux.pdf", mimeType: "application/pdf", buffer: Buffer.from("rien") });
   await expect(page.getByRole("status")).toContainText("faux.pdf");
 });

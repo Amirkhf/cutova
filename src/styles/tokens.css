@@ -7,18 +7,19 @@
 
 :root {
   /* Couleurs — mode clair */
-  --color-bg: #fafaf7;
+  --color-bg: #ffffff;
+  --color-soft: #f4f6fb;
   --color-surface: #ffffff;
-  --color-text: #14161a;
-  --color-text-secondary: #5c6068;
-  --color-accent: #5b4bff;
-  --color-accent-hover: #4a3de0;
+  --color-text: #131a33;
+  --color-text-secondary: #535d78;
+  --color-accent: #2546eb;
+  --color-accent-hover: #1935c4;
   --color-accent-ink: #ffffff;
   --color-success: #0f6e56;
   --color-error: #b3261e;
-  --color-border-strong: #8e8a82;
-  --color-border-subtle: #e3e0d8;
-  --color-checker-a: #edebe4;
+  --color-border-strong: #7f889f;
+  --color-border-subtle: #dfe4ee;
+  --color-checker-a: #e6eaf2;
   --color-checker-b: #ffffff;
   --color-focus-ring: var(--color-accent);
 
@@ -44,15 +45,15 @@
 
   /* Ombres (légères) */
   --shadow-sm: 0 1px 2px rgba(20, 22, 26, 0.06);
-  --shadow-md: 0 4px 12px rgba(20, 22, 26, 0.08);
-  --shadow-lg: 0 12px 32px rgba(20, 22, 26, 0.1);
+  --shadow-md: 0 6px 20px rgba(19, 26, 51, 0.09);
+  --shadow-lg: 0 18px 48px rgba(19, 26, 51, 0.16);
 
   /* Typographie */
-  --font-heading: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
-  --weight-heading: 500;
+  --font-heading: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-body: "Schibsted Grotesk", system-ui, sans-serif;
+  --weight-heading: 800;
   --weight-body-regular: 400;
-  --weight-body-medium: 500;
+  --weight-body-medium: 700;
 
   --text-xs: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
   --text-sm: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);

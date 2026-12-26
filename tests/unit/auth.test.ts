@@ -676,18 +676,4 @@ describe("avatar Google — pas d'image externe stockée ni affichée", () => {
     expect(src).not.toMatch(/picture.*Set-Cookie/);
   });
 
-  it("platform-nav renderAccountBtn utilise textContent (pas innerHTML) pour les données utilisateur", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(
-      new URL("../../src/ui/shell/platform-nav.ts", import.meta.url).pathname,
-      "utf8",
-    );
-    // La fonction renderAccountBtn n'utilise innerHTML qu'avec du SVG statique (pas de données user)
-    // On vérifie que textContent est utilisé pour les données user
-    expect(src).toContain("avatarSpan.textContent");
-    expect(src).toContain("nameSpan.textContent");
-    // Le bloc 'if (u)' ne doit pas appeler innerHTML avec les données user
-    const userBlock = src.slice(src.indexOf("if (u) {"), src.indexOf("} else {"));
-    expect(userBlock).not.toContain("innerHTML");
-  });
 });

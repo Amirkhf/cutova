@@ -65,7 +65,7 @@ async function iouVsReference(png: Buffer, photo: string): Promise<number> {
 }
 
 test("WASM : clic sur un exemple → vrai masque (ni vide, ni plein) affiché dans l'aperçu", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
   await page.getByRole("button", { name: "Example image 1" }).click();
   const { engine } = await waitForResult(page, 1);
   expect(engine).toBe("wasm");
@@ -78,7 +78,7 @@ test("WASM : clic sur un exemple → vrai masque (ni vide, ni plein) affiché da
 test("WASM : 3 vraies photos → masques proches de la référence, PNG transparents + mesures", async ({ page }) => {
   await mkdir(SHOTS, { recursive: true });
   const t0 = Date.now();
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
   const measures: Record<string, unknown>[] = [];
   for (const [i, photo] of PHOTOS.entries()) {
     const started = Date.now();

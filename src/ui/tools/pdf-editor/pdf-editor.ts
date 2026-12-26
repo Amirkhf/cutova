@@ -1,7 +1,11 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { createZip } from "../../../core/export/zip.ts";
-import { editorBar, h, saveFile } from "../../dom.ts";
+import type { MountOptions } from "../../../main.ts";
+import { tr } from "../../../i18n/tr.ts";
+import { dropZone, editorBar, filePicker, h, saveFile } from "../../dom.ts";
+import { choices } from "../../editors/sheet-editor.ts";
+import "./pdf-editor.css";
 import { buildPdf, imageToPdf, type Mark, type PageRef } from "./pdf-export.ts";
 
 interface Page extends PageRef {
@@ -16,20 +20,27 @@ async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
 }
 
 /** Éditeur de PDF : réunir, trier, tourner, supprimer, écrire, signer, numéroter, découper. Tout se passe dans le navigateur. */
-export function renderPdfEditor(onBack: () => void): HTMLElement {
+export function mount({ mode, file: firstFile }: MountOptions): HTMLElement {
   const files: Uint8Array[] = [];
   const docs: PDFDocumentProxy[] = [];
   let pages: Page[] = [];
   let name = "document";
+  let weight = 0;
   let open: Page | null = null;
   let selected: Mark | null = null;
   let signature = "";
-  const options = { numbers: false, watermark: "" };
+  const options = { numbers: false, watermark: "", compress: mode === "compress" ? 2 : 0 };
 
   const panel = h("div.ed-panel");
   const stage = h("div");
   const status = h("p.ed-note", { role: "status" });
-  const download = h("button.btn.btn-primary", { type: "button", disabled: true, onclick: () => void run("Création du PDF…", async () => saveFile((await buildPdf(files, pages, options)) as BlobPart, `${name}-cutova.pdf`, "application/pdf")) }, "Télécharger le PDF");
+  const size = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} ${tr("Ko", "KB")}` : `${(bytes / 1e6).toFixed(1)} ${tr("Mo", "MB")}`);
+  const savePdf = () => run(tr("Création du PDF…", "Creating the PDF…"), async () => {
+    const bytes = await buildPdf(files, pages, options);
+    saveFile(bytes as BlobPart, `${name}-cutova.pdf`, "application/pdf");
+    return `${size(weight)} → ${size(bytes.length)}. ${options.compress && bytes.length > weight * 0.95 ? tr("Ce PDF contient peu de photos : il n'y a presque rien à gagner.", "This PDF has few photos: there is almost nothing to gain.") : ""}`;
+  });
+  const download = h("button.btn.btn-primary", { type: "button", disabled: true, onclick: () => void (mode === "jpg" ? saveJpg() : savePdf()) }, mode === "jpg" ? tr("Télécharger en JPG", "Download as JPG") : mode === "compress" ? tr("Compresser et télécharger", "Compress and download") : tr("Télécharger le PDF", "Download PDF"));
 
   /** Exécute une action longue en affichant son état ; une erreur s'affiche sans perdre le travail. */
   async function run(message: string, task: () => Promise<string | void>): Promise<void> {
@@ -39,7 +50,7 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
       status.textContent = (await task()) ?? "";
     } catch (error) {
       console.error(error);
-      status.textContent = "Cette action a échoué. Votre document n'a pas changé, vous pouvez réessayer.";
+      status.textContent = tr("Cette action a échoué. Votre document n'a pas changé, vous pouvez réessayer.", "This action failed. Your document has not changed, you can try again.");
     }
     root.inert = false;
   }
@@ -54,7 +65,7 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
   }
 
   function add(list: Iterable<File>): Promise<void> {
-    return run("Ouverture…", async () => {
+    return run(tr("Ouverture…", "Opening…"), async () => {
       const refused: string[] = [];
       for (const file of list) {
         try {
@@ -64,6 +75,7 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
           await (await import("pdf-lib")).PDFDocument.load(bytes);
           const n = files.push(bytes) - 1;
           docs.push(doc);
+          weight += file.size;
           if (n === 0) name = file.name.replace(/\.[^.]+$/, "");
           for (let index = 0; index < doc.numPages; index++) {
             const ref: PageRef = { file: n, index, rotate: (await doc.getPage(index + 1)).rotate, marks: [] };
@@ -73,14 +85,38 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
           refused.push(file.name);
         }
       }
+      // Signer ou écrire : on arrive directement sur la première page.
+      if ((mode === "sign" || mode === "edit") && pages.length && !open) open = pages[0];
       render();
-      if (refused.length) return `Impossible d'ouvrir : ${refused.join(", ")}. Le fichier est abîmé ou protégé par un mot de passe.`;
+      if (refused.length) return `${tr("Impossible d'ouvrir :", "Could not open:")} ${refused.join(", ")}. ${tr("Le fichier est abîmé ou protégé par un mot de passe.", "The file is damaged or password-protected.")}`;
     });
   }
 
-  const picker = (label: string, main = false) =>
-    h(main ? "label.ed-file.ed-file--main" : "label.ed-file", {}, label, h("input", { type: "file", accept: "application/pdf,image/*", multiple: true, onchange: (e: Event) => void add([...(e.target as HTMLInputElement).files!]) }));
+  const picker = (label: string, main = false) => filePicker(label, "application/pdf,image/*", (list) => void add(list), { multiple: true, main });
   const small = (text: string, label: string, onclick: () => void, disabled = false) => h("button.ed-small", { type: "button", onclick, disabled, title: label, aria: { label } }, text);
+
+  const number = (i: number) => String(i + 1).padStart(3, "0");
+  const saveZip = (suffix: string, make: () => Promise<{ name: string; data: Uint8Array }[]>) =>
+    run(tr("Préparation du ZIP…", "Preparing the ZIP…"), async () => saveFile(createZip(await make()) as BlobPart, `${name}-${suffix}.zip`, "application/zip"));
+  const savePages = () => saveZip("pages", async () => {
+    const out = [];
+    for (const [i, page] of pages.entries()) out.push({ name: `page-${number(i)}.pdf`, data: await buildPdf(files, [page], { ...options, numbers: false }) });
+    return out;
+  });
+  const saveJpg = () => saveZip("images", async () => {
+    // On relit le PDF final : les images contiennent les textes, signatures et numéros.
+    const final = await openPdf(await buildPdf(files, pages, options));
+    const out = [];
+    for (let i = 0; i < pages.length; i++) {
+      const page = await final.getPage(i + 1);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = h("canvas", { width: Math.round(viewport.width), height: Math.round(viewport.height) });
+      await page.render({ canvas, viewport }).promise;
+      const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.9));
+      out.push({ name: `page-${number(i)}.jpg`, data: new Uint8Array(await blob!.arrayBuffer()) });
+    }
+    return out;
+  });
 
   /* ── Vue d'ensemble : toutes les pages ──────────────────────────────────── */
 
@@ -96,52 +132,31 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
         ondrop: (e: DragEvent) => { if (dragged < 0) return; e.preventDefault(); e.stopPropagation(); move(dragged, i - dragged); },
         ondragend: () => { dragged = -1; },
       },
-      h("button.pdf-thumb", { type: "button", onclick: () => { open = page; selected = null; render(); }, aria: { label: `Ouvrir la ${label}` } }, page.thumb),
-      h("span", {}, `${i + 1}${page.marks.length ? " (modifiée)" : ""}`),
+      h("button.pdf-thumb", { type: "button", onclick: () => { open = page; selected = null; render(); }, aria: { label: `${tr("Ouvrir la", "Open")} ${label}` } }, page.thumb),
+      h("span", {}, `${i + 1}${page.marks.length ? tr(" (modifiée)", " (edited)") : ""}`),
       h("div.ed-row-actions", {},
-        small("←", `Avancer la ${label}`, () => move(i, -1), i === 0),
-        small("→", `Reculer la ${label}`, () => move(i, 1), i === pages.length - 1),
-        small("↻", `Tourner la ${label}`, () => void run("", async () => {
+        small("←", `${tr("Avancer la", "Move forward")} ${label}`, () => move(i, -1), i === 0),
+        small("→", `${tr("Reculer la", "Move back")} ${label}`, () => move(i, 1), i === pages.length - 1),
+        small("↻", `${tr("Tourner la", "Rotate")} ${label}`, () => void run("", async () => {
           page.rotate = (page.rotate + 90) % 360;
           // Les ajouts suivent la feuille : on les retire plutôt que de les laisser au mauvais endroit.
           const lost = page.marks.length > 0;
           page.marks = [];
           page.thumb = await draw(page, 220);
           render();
-          if (lost) return "Page tournée. Les textes et signatures ajoutés sur cette page ont été retirés.";
+          if (lost) return tr("Page tournée. Les textes et signatures ajoutés sur cette page ont été retirés.", "Page rotated. Text and signatures added to this page were removed.");
         })),
-        small("✕", `Supprimer la ${label}`, () => { pages.splice(i, 1); render(); })));
+        small("✕", `${tr("Supprimer la", "Delete")} ${label}`, () => { pages.splice(i, 1); render(); })));
     })));
-    const zip = (label: string, make: () => Promise<{ name: string; data: Uint8Array }[]>, suffix: string) =>
-      h("button.ed-small", { type: "button", onclick: () => void run("Préparation du ZIP…", async () => saveFile(createZip(await make()), `${name}-${suffix}.zip`, "application/zip")) }, label);
-    const number = (i: number) => String(i + 1).padStart(3, "0");
     panel.replaceChildren(
-      h("fieldset", {}, h("legend", {}, "Fichiers"), picker("+ Ajouter un PDF ou une image"), h("p.ed-note", {}, "Glissez les pages pour changer leur ordre. Cliquez sur une page pour écrire ou signer dessus.")),
-      h("fieldset", {}, h("legend", {}, "Sur toutes les pages"),
-        h("label.ed-check", {}, h("input", { type: "checkbox", checked: options.numbers, onchange: (e: Event) => { options.numbers = (e.target as HTMLInputElement).checked; } }), "Numéros de page"),
-        h("div.ed-grid", {}, h("label.ed-wide", {}, "Filigrane (texte en travers)", h("input", { value: options.watermark, placeholder: "Exemple : BROUILLON", oninput: (e: Event) => { options.watermark = (e.target as HTMLInputElement).value.trim(); } })))),
-      h("fieldset", {}, h("legend", {}, "Autres téléchargements"), h("div.ed-row-actions", {},
-        zip("Un PDF par page", async () => {
-          const out = [];
-          for (const [i, page] of pages.entries()) out.push({ name: `page-${number(i)}.pdf`, data: await buildPdf(files, [page], { ...options, numbers: false }) });
-          return out;
-        }, "pages"),
-        zip("Pages en images JPG", async () => {
-          // On relit le PDF final : les images contiennent les textes, signatures et numéros.
-          const final = await openPdf(await buildPdf(files, pages, options));
-          const out = [];
-          for (let i = 0; i < pages.length; i++) {
-            const page = await final.getPage(i + 1);
-            const canvas = h("canvas");
-            const viewport = page.getViewport({ scale: 2 });
-            canvas.width = Math.round(viewport.width);
-            canvas.height = Math.round(viewport.height);
-            await page.render({ canvas, viewport }).promise;
-            const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.9));
-            out.push({ name: `page-${number(i)}.jpg`, data: new Uint8Array(await blob!.arrayBuffer()) });
-          }
-          return out;
-        }, "images"))),
+      h("fieldset", {}, h("legend", {}, tr("Fichiers", "Files")), picker(tr("+ Ajouter un PDF ou une image", "+ Add a PDF or image")), h("p.ed-note", {}, tr("Glissez les pages pour changer leur ordre. Cliquez sur une page pour écrire ou signer dessus.", "Drag pages to change their order. Click a page to write or sign on it."))),
+      h("fieldset", {}, h("legend", {}, tr("Sur toutes les pages", "On every page")),
+        h("label.ed-check", {}, h("input", { type: "checkbox", checked: options.numbers, onchange: (e: Event) => { options.numbers = (e.target as HTMLInputElement).checked; } }), tr("Numéros de page", "Page numbers")),
+        h("div.ed-grid", {}, h("label.ed-wide", {}, tr("Filigrane (texte en travers)", "Watermark (diagonal text)"), h("input", { value: options.watermark, placeholder: tr("Exemple : BROUILLON", "Example: DRAFT"), oninput: (e: Event) => { options.watermark = (e.target as HTMLInputElement).value.trim(); } })))),
+      h("fieldset", {}, h("legend", {}, tr("Poids", "File size")), choices({ 0: tr("D'origine", "Original"), 1: tr("Léger", "Light"), 2: tr("Équilibré", "Balanced"), 3: tr("Fort", "Strong") }, String(options.compress), (v) => { options.compress = Number(v); render(); }), h("p.ed-note", {}, tr("Seules les photos sont allégées. Le texte reste net.", "Only photos are lightened. Text stays sharp."))),
+      h("fieldset", {}, h("legend", {}, tr("Autres téléchargements", "Other downloads")), h("div.ed-row-actions", {},
+        h("button.ed-small", { type: "button", onclick: () => void savePages() }, tr("Un PDF par page", "One PDF per page")),
+        mode === "jpg" ? h("button.ed-small", { type: "button", onclick: () => void savePdf() }, "PDF") : h("button.ed-small", { type: "button", onclick: () => void saveJpg() }, tr("Pages en images JPG", "Pages as JPG images")))),
     );
   }
 
@@ -152,7 +167,7 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
     const place = (mark: Mark) => { page.marks.push(mark); selected = mark; renderPage(page); };
 
     function markElement(mark: Mark): HTMLElement {
-      const el = h("button.pdf-mark", { type: "button", aria: { pressed: String(mark === selected), label: mark.text ? `Texte : ${mark.text}` : "Signature" } }, mark.image ? h("img", { src: mark.image, alt: "" }) : (mark.text ?? ""));
+      const el = h("button.pdf-mark", { type: "button", aria: { pressed: String(mark === selected), label: mark.text ? `${tr("Texte :", "Text:")} ${mark.text}` : "Signature" } }, mark.image ? h("img", { src: mark.image, alt: "" }) : (mark.text ?? ""));
       const update = () => {
         el.style.left = `${mark.x * 100}%`;
         el.style.top = `${mark.y * 100}%`;
@@ -175,7 +190,7 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
       return el;
     }
 
-    const width = Math.min(820, stage.clientWidth || 820);
+    const width = Math.min(820, stage.clientWidth || 780);
     void draw(page, width * Math.min(2, devicePixelRatio)).then((canvas) => {
       canvas.style.width = `${width}px`;
       sheet.replaceChildren(canvas, ...page.marks.map(markElement));
@@ -188,16 +203,16 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
     const mark = selected;
     const change = (patch: Partial<Mark>) => { Object.assign(mark!, patch); renderSheetOnly(page); };
     panel.replaceChildren(
-      h("button.ed-small", { type: "button", onclick: () => { open = null; selected = null; render(); } }, "← Toutes les pages"),
+      h("button.ed-small", { type: "button", onclick: () => { open = null; selected = null; render(); } }, tr("← Toutes les pages", "← All pages")),
       h("fieldset", {}, h("legend", {}, `Page ${pages.indexOf(page) + 1}`),
-        h("button.btn.btn-primary", { type: "button", onclick: () => place({ x: 0.35, y: 0.4, size: 0.028, text: "Votre texte", color: "#16204a" }) }, "Ajouter du texte")),
-      ...(mark ? [h("fieldset", {}, h("legend", {}, mark.image ? "Signature choisie" : "Texte choisi"), h("div.ed-grid", {},
-        mark.image ? null : h("label.ed-wide", {}, "Texte", h("textarea", { rows: 3, value: mark.text ?? "", oninput: (e: Event) => change({ text: (e.target as HTMLTextAreaElement).value }) })),
-        h("label", {}, "Taille", h("input", { type: "range", min: mark.image ? "0.08" : "0.012", max: mark.image ? "0.7" : "0.12", step: "0.002", value: String(mark.size), oninput: (e: Event) => change({ size: Number((e.target as HTMLInputElement).value) }) })),
-        mark.image ? null : h("label", {}, "Couleur", h("input", { type: "color", value: mark.color ?? "#000000", oninput: (e: Event) => change({ color: (e.target as HTMLInputElement).value }) }))),
-        h("button.ed-small", { type: "button", onclick: () => { page.marks = page.marks.filter((m) => m !== mark); selected = null; renderPage(page); } }, "Retirer"))] : []),
+        h("button.btn.btn-primary", { type: "button", onclick: () => place({ x: 0.35, y: 0.4, size: 0.028, text: tr("Votre texte", "Your text"), color: "#16204a" }) }, tr("Ajouter du texte", "Add text"))),
+      ...(mark ? [h("fieldset", {}, h("legend", {}, mark.image ? tr("Signature choisie", "Selected signature") : tr("Texte choisi", "Selected text")), h("div.ed-grid", {},
+        mark.image ? null : h("label.ed-wide", {}, tr("Texte", "Text"), h("textarea", { rows: 3, value: mark.text ?? "", oninput: (e: Event) => change({ text: (e.target as HTMLTextAreaElement).value }) })),
+        h("label", {}, tr("Taille", "Size"), h("input", { type: "range", min: mark.image ? "0.08" : "0.012", max: mark.image ? "0.7" : "0.12", step: "0.002", value: String(mark.size), oninput: (e: Event) => change({ size: Number((e.target as HTMLInputElement).value) }) })),
+        mark.image ? null : h("label", {}, tr("Couleur", "Colour"), h("input", { type: "color", value: mark.color ?? "#000000", oninput: (e: Event) => change({ color: (e.target as HTMLInputElement).value }) }))),
+        h("button.ed-small", { type: "button", onclick: () => { page.marks = page.marks.filter((m) => m !== mark); selected = null; renderPage(page); } }, tr("Retirer", "Remove")))] : []),
       signaturePad((image) => place({ x: 0.55, y: 0.8, size: 0.3, image })),
-      h("p.ed-note", {}, "Faites glisser un ajout pour le déplacer, ou utilisez les flèches du clavier. Cette signature est une image : elle n'est pas certifiée comme une signature électronique qualifiée."),
+      h("p.ed-note", {}, tr("Faites glisser un ajout pour le déplacer, ou utilisez les flèches du clavier. Cette signature est une image : elle n'est pas certifiée comme une signature électronique qualifiée.", "Drag an item to move it, or use the arrow keys. This signature is an image: it is not a certified electronic signature.")),
     );
   }
 
@@ -211,7 +226,7 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
   }
 
   function signaturePad(use: (image: string) => void): HTMLElement {
-    const pad = h("canvas.pdf-pad", { width: 720, height: 280, aria: { label: "Zone pour dessiner votre signature" } });
+    const pad = h("canvas.pdf-pad", { width: 720, height: 280, aria: { label: tr("Zone pour dessiner votre signature", "Area to draw your signature") } });
     const ctx = pad.getContext("2d", { willReadFrequently: true })!;
     Object.assign(ctx, { lineWidth: 6, lineCap: "round", lineJoin: "round", strokeStyle: "#16204a" });
     if (signature) { const image = new Image(); image.onload = () => ctx.drawImage(image, 0, 0); image.src = signature; }
@@ -230,15 +245,15 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
         const y = Math.floor((i - 3) / 4 / width);
         [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
       }
-      if (x1 <= x0) { status.textContent = "Dessinez d'abord votre signature dans le cadre."; return; }
+      if (x1 <= x0) { status.textContent = tr("Dessinez d'abord votre signature dans le cadre.", "Draw your signature in the box first."); return; }
       const crop = h("canvas", { width: x1 - x0 + 1, height: y1 - y0 + 1 });
       crop.getContext("2d")!.drawImage(pad, -x0, -y0);
       status.textContent = "";
       use(crop.toDataURL("image/png"));
     };
     return h("fieldset", {}, h("legend", {}, "Signature"), pad, h("div.ed-row-actions", {},
-      h("button.ed-small", { type: "button", onclick: place }, "Placer la signature"),
-      h("button.ed-small", { type: "button", onclick: () => { ctx.clearRect(0, 0, pad.width, pad.height); signature = ""; } }, "Effacer")));
+      h("button.ed-small", { type: "button", onclick: place }, tr("Placer la signature", "Place signature")),
+      h("button.ed-small", { type: "button", onclick: () => { ctx.clearRect(0, 0, pad.width, pad.height); signature = ""; } }, tr("Effacer", "Clear"))));
   }
 
   /* ── Assemblage ─────────────────────────────────────────────────────────── */
@@ -249,13 +264,15 @@ export function renderPdfEditor(onBack: () => void): HTMLElement {
     if (open) return renderPage(open);
     if (pages.length) return renderGrid();
     panel.replaceChildren();
-    stage.replaceChildren(h("div.pdf-drop", {}, h("h2", {}, "Déposez vos PDF ou vos images ici"), picker("Choisir des fichiers", true), h("p.ed-note", {}, "Réunir, trier, écrire, signer, numéroter, découper. Vos fichiers restent sur votre appareil.")));
+const images = mode === "images";
+    stage.replaceChildren(dropZone(images ? tr("Déposez vos images ici", "Drop your images here") : tr("Déposez votre PDF ici", "Drop your PDF here"), tr("Vous pouvez en ajouter plusieurs, PDF et images mélangés.", "You can add several, mixing PDFs and images."), picker(images ? tr("Choisir des images", "Choose images") : tr("Choisir un fichier", "Choose a file"), true)));
   }
 
   const root: HTMLElement = h("div.ed", {
     ondragover: (e: DragEvent) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); },
     ondrop: (e: DragEvent) => { if (e.dataTransfer?.files.length) { e.preventDefault(); void add([...e.dataTransfer.files]); } },
-  }, editorBar("PDF", onBack, download), h("main.ed-body", { id: "home-main" }, panel, h("div.ed-view", {}, status, stage)));
+  }, editorBar(status, download), h("div.ed-body", {}, panel, h("div.ed-view", {}, stage)));
   render();
+  if (firstFile) void add([firstFile]);
   return root;
 }

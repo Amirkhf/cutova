@@ -29,7 +29,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("choix via le bouton principal émet image:selected", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
+  await page.locator("#app[data-ready]").waitFor();
   await page.setInputFiles('.upload-card input[type="file"]', {
     name: "photo.png",
     mimeType: "image/png",
@@ -41,7 +42,8 @@ test("choix via le bouton principal émet image:selected", async ({ page }) => {
 });
 
 test("glisser-déposer sur la page émet image:selected", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
+  await page.locator("#app[data-ready]").waitFor();
   const base64 = TINY_PNG_BASE64;
   await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -59,7 +61,8 @@ test("glisser-déposer sur la page émet image:selected", async ({ page }) => {
 });
 
 test("collage (Ctrl+V) émet image:selected", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
+  await page.locator("#app[data-ready]").waitFor();
   const base64 = TINY_PNG_BASE64;
   await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -74,7 +77,8 @@ test("collage (Ctrl+V) émet image:selected", async ({ page }) => {
 });
 
 test("clic sur un exemple émet image:selected", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
+  await page.locator("#app[data-ready]").waitFor();
   await page.getByRole("button", { name: "Example image 1" }).click();
   await expect(page.locator(".upload-selected-name")).toBeVisible({ timeout: 10_000 });
   const detail = await page.evaluate(() => (window as any).__lastImageSelected);
@@ -82,7 +86,8 @@ test("clic sur un exemple émet image:selected", async ({ page }) => {
 });
 
 test("fichier invalide affiche un message d'erreur", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
+  await page.locator("#app[data-ready]").waitFor();
   await page.setInputFiles('.upload-card input[type="file"]', {
     name: "notes.png",
     mimeType: "image/png",
@@ -92,7 +97,8 @@ test("fichier invalide affiche un message d'erreur", async ({ page }) => {
 });
 
 test("l'accueil ne présente aucune violation axe", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/tools/remove-background/");
+  await page.locator("#app[data-ready]").waitFor();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

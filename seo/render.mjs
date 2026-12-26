@@ -3,6 +3,7 @@
  * Chaînes HTML échappées à la main ; menus : src/ui/menu/dropdown.ts (fonction pure). Utilisé par seo/build.mjs.
  */
 import { dropdownHtml, GLOBE_ICON, MENU_ICON } from "../src/ui/menu/dropdown.ts";
+import { headerHtml as siteHeaderHtml } from "../src/ui/site/views.ts";
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
@@ -77,8 +78,8 @@ export function webSiteLd({ name, url, inLanguage }) {
  * Balises SEO du <head> : title, description, canonical, hreflang (+ x-default), Open Graph,
  * Twitter, JSON-LD. `alternates` = [{ hreflang, href }] incluant la page elle-même.
  */
-export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [] }) {
-  const ogImage = new URL("/showcase/people-original.webp", canonical).href;
+export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [], image = "/previews/en/home.webp" }) {
+  const ogImage = new URL(image, canonical).href;
   return [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
@@ -92,9 +93,9 @@ export function headTags({ title, description, canonical, alternates, xDefault, 
     `<meta property="og:url" content="${esc(canonical)}" />`,
     `<meta property="og:locale" content="${esc(ogLocale)}" />`,
     `<meta property="og:image" content="${esc(ogImage)}" />`,
-    `<meta property="og:image:width" content="640" />`,
-    `<meta property="og:image:height" content="430" />`,
-    `<meta property="og:image:alt" content="${esc(siteName)} — free AI background remover, no upload" />`,
+    `<meta property="og:image:width" content="600" />`,
+    `<meta property="og:image:height" content="400" />`,
+    `<meta property="og:image:alt" content="${esc(title)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(title)}" />`,
     `<meta name="twitter:description" content="${esc(description)}" />`,
@@ -133,13 +134,13 @@ function stepsHtml(title, steps) {
 }
 
 /** Appel à l'action ; une page peut viser l'outil avec un réglage présélectionné (`cta.query`, ex. `?bg=white`). */
-function ctaHtml(chrome, homePath, cta = null) {
-  const href = cta?.query ? `${homePath}${cta.query}` : homePath;
+function ctaHtml(chrome, toolPath, cta = null) {
+  const href = cta?.query ? `${toolPath}${cta.query}` : toolPath;
   return `<p class="seo-cta"><a class="btn btn-primary" href="${esc(href)}">${esc(cta?.label ?? chrome.cta)}</a><span>${esc(chrome.ctaNote)}</span></p>`;
 }
 
-/** Icône de la marque (ciseaux), identique à l'en-tête de l'application. */
-const BRAND_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>`;
+/** Logo, identique à l'en-tête de l'application. */
+const BRAND_ICON = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="#131a33"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#2546eb"/></svg>`;
 
 /**
  * Liens vers la même page dans les autres langues. `languages` = [{ href, hreflang, label, code,
@@ -182,12 +183,12 @@ export function headerMenusHtml({ chrome, languages = [], tools = [], labels }) 
   return toolsMenu + languageMenu;
 }
 
-export function headerHtml({ brand, chrome, homePath, languages = [], tools = [], labels = { toolsMenu: "" } }) {
-  return `<header class="seo-header">
-  <a class="seo-brand" href="${esc(homePath)}">${BRAND_ICON}<span>${esc(brand)}</span></a>
+export function headerHtml({ lang, brand, chrome, homePath, languages = [], tools = [], labels = { toolsMenu: "" } }) {
+  if (lang === "fr" || lang === "en") return siteHeaderHtml(lang, languages);
+  return `<header class="site-header">
+  <a class="site-logo" href="${esc(homePath)}">${BRAND_ICON}<span>${esc(brand.toLowerCase())}</span></a>
   <nav aria-label="${esc(chrome.nav)}" class="seo-nav">
     ${headerMenusHtml({ chrome, languages, tools, labels })}
-    <a class="btn btn-primary seo-nav-cta" href="${esc(homePath)}">${esc(chrome.cta)}</a>
   </nav>
 </header>`;
 }
@@ -222,7 +223,7 @@ export function footerHtml({ chrome, brand, columns, languages = [] }) {
  * Page statique complète (article / tutoriel). `assets` = { css: [href], js: [href] } venant du
  * manifeste Vite (même CSS que l'application : jetons, polices, boutons).
  */
-export function renderArticlePage({ lang, head, brand, chrome, homePath, page, breadcrumb, columns, languages, tools, labels, assets }) {
+export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPath = homePath, page, breadcrumb, columns, languages, tools, labels, assets }) {
   const crumbs = breadcrumb
     .map((c, i) => (i < breadcrumb.length - 1 ? `<li><a href="${esc(c.path)}">${esc(c.name)}</a></li>` : `<li aria-current="page">${esc(c.name)}</li>`))
     .join("");
@@ -231,12 +232,12 @@ export function renderArticlePage({ lang, head, brand, chrome, homePath, page, b
     `<h1>${esc(page.h1)}</h1>`,
     page.answer ? `<p class="seo-answer"><strong>${esc(page.answer.label)}</strong> ${esc(page.answer.text)}</p>` : "",
     ...page.intro.map((p) => `<p class="seo-lead">${esc(p)}</p>`),
-    page.noCta ? "" : ctaHtml(chrome, homePath, page.cta),
+    page.noCta ? "" : ctaHtml(chrome, toolPath, page.cta),
     page.table ? tableHtml(page.table) : "",
     page.steps ? stepsHtml(chrome.stepsTitle, page.steps) : "",
     ...(page.sections ?? []).map(sectionHtml),
     page.faq?.length ? faqHtml(chrome.faqTitle, page.faq) : "",
-    page.noCta ? "" : ctaHtml(chrome, homePath, page.cta),
+    page.noCta ? "" : ctaHtml(chrome, toolPath, page.cta),
     page.trademark ? `<p class="seo-note">${esc(chrome.trademarkNote)}</p>` : "",
   ].filter(Boolean);
   return `<!doctype html>
@@ -251,7 +252,7 @@ export function renderArticlePage({ lang, head, brand, chrome, homePath, page, b
   </head>
   <body class="seo-page">
     <a class="skip-link" href="#main">${esc(chrome.skipToContent)}</a>
-    ${headerHtml({ brand, chrome, homePath, languages, tools, labels })}
+    ${headerHtml({ lang, brand, chrome, homePath, languages, tools, labels })}
     <main id="main" class="seo-main">
 ${parts.join("\n")}
     </main>

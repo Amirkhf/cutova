@@ -20,6 +20,8 @@ export interface PageRef {
 
 export interface ExportOptions {
   numbers: boolean;
+  /** 0 : photos d'origine ; 1 à 3 : de plus en plus légères. */
+  compress: number;
   watermark: string;
 }
 
@@ -85,6 +87,7 @@ export async function buildPdf(files: Uint8Array[], pages: PageRef[], options: E
       fonts.draw(page, label, { ...at(0.5 - fonts.width(label, 10) / 2 / shownW, 1 - 20 / shownH), size: 10, color: rgb(0.2, 0.2, 0.2), rotate });
     }
   }
+  if (options.compress) await (await import("./pdf-compress.ts")).compressImages(out, options.compress);
   return out.save();
 }
 

@@ -1,0 +1,9 @@
+/* Lettre A4 : mêmes règles que le CV (rien que le PDF ne sache redessiner). */
+.letter { display: grid; grid-template-rows: auto auto auto 1fr; width: 794px; padding: 60px 72px; background: #fff; color: #222; font: 400 15px/1.55 "Schibsted Grotesk", sans-serif; overflow-wrap: anywhere; transform-origin: 0 0; }
+.letter p { margin: 0; line-height: 1.55; }
+.letter-from { padding-bottom: 18px; border-bottom: 3px solid var(--cv); }
+.letter-name { color: var(--cv); font-size: 26px; font-weight: 700; }
+.letter-to { padding: 26px 0 0 330px; }
+.letter-object { padding: 30px 0 18px; font-weight: 700; }
+.letter-text p { padding-bottom: 14px; }
+.letter .letter-sign { padding-top: 26px; font-weight: 700; }

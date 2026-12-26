@@ -25,6 +25,9 @@ Hugging Face.
 | pdf-lib | 1.17.1 | MIT | npm registry (`npm view`) | 2026-12-26 |
 | @pdf-lib/fontkit | 1.1.1 | MIT | npm registry (`npm view`) | 2026-12-26 |
 | pdfjs-dist | 6.5.438 | Apache-2.0 | npm registry (`npm view`) | 2026-12-26 |
+| uqr (codes QR) | 0.1.3 | MIT | npm registry (`npm view`) | 2026-12-27 |
+| gifenc (GIF) | 1.0.3 | MIT | npm registry (`npm view`) | 2026-12-27 |
+| @fontsource/anton, @fontsource/playfair-display (polices de l'éditeur de design) | voir package-lock | OFL-1.1 | npm registry (`npm view`) | 2026-12-27 |
 | @axe-core/playwright (tests d'accessibilité, dev uniquement) | 4.14.0 | MPL-2.0 | npm registry (`npm view`) | 2026-10-31 |
 
 ## Données de test (non distribuées sur le site)

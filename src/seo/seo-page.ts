@@ -3,6 +3,7 @@
  * l'application (jetons, polices, boutons) + les styles propres aux pages. Aucun JavaScript exécuté.
  */
 import "../styles/base.css";
+import "../styles/site.css";
 import "./seo.css";
 
 // Mesure anonyme de la page vue (aucune donnée personnelle ; rien si Do Not Track / GPC).

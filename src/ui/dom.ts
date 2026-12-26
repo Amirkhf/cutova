@@ -23,7 +23,22 @@ export function saveFile(data: BlobPart, name: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
-/** Barre du haut commune aux éditeurs. */
-export function editorBar(title: string, onBack: () => void, ...actions: Node[]): HTMLElement {
-  return h("header.ed-bar", {}, h("button.ed-back", { type: "button", onclick: onBack }, "← Accueil"), h("h1.ed-title", {}, title), h("div.ed-actions", {}, ...actions));
+/** Barre du haut commune aux éditeurs : état à gauche, actions à droite. */
+export function editorBar(status: Node, ...actions: Node[]): HTMLElement {
+  return h("div.ed-bar", {}, status, h("div.ed-actions", {}, ...actions));
+}
+
+/** Bouton de choix de fichiers, utilisable au clavier. */
+export function filePicker(label: string, accept: string, onFiles: (files: File[]) => void, { multiple = false, main = false } = {}): HTMLElement {
+  return h(main ? "label.ed-file.ed-file--main" : "label.ed-file", {}, label, h("input", { type: "file", accept, multiple, onchange: (e) => {
+    const input = e.target as HTMLInputElement;
+    const files = [...input.files!];
+    input.value = "";
+    if (files.length) onFiles(files);
+  } }));
+}
+
+/** Zone de dépôt affichée tant qu'aucun fichier n'est ouvert. */
+export function dropZone(title: string, note: string, picker: HTMLElement): HTMLElement {
+  return h("div.ed-drop", {}, h("h2", {}, title), picker, h("p.ed-note", {}, note));
 }
