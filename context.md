@@ -837,6 +837,10 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
     - `tests/e2e/auth.spec.ts` — 14 tests Playwright, **0 sautés, 14 passés** ; `playwright.auth.config.ts` démarre `wrangler pages dev` + D1 locale + `.dev.vars` (clé Resend factice) ; magic link via injection `wrangler d1 execute --local`.
   - **Migration D1 locale** `0003_auth.sql` appliquée. `.dev.vars` créé (gitignored).
 
+- **(2026-12-26) Accueil beige** (branche `feat/accueil-beige`) : `src/ui/home/new-homepage.ts/.css` (maquette
+  `maquette-cutova/`) remplace `platform-home.ts/.css` (violet, gardé mais plus importé). Page Outils inchangée
+  (barre latérale, connexion). Actions sans outil : « Bientôt disponible ». Bloc « Un mot de » absent (texte à fournir).
+
 ## Prochaine étape
 1. **Phase 1 auditée + testée (branche `phase-1`)** : tester avec une vraie clé Resend puis ouvrir la PR. Commande locale ci-dessous.
 2. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (sections 5 quater + 5 quinquies + 5 sexies pour

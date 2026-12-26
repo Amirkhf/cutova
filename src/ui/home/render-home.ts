@@ -5,8 +5,8 @@ import { renderEditor, type EditorHandle } from "../editor/editor.ts";
 import { renderTools, type ToolsHandle } from "../tools/tools.ts";
 import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/app-sidebar.ts";
 import { renderPlatformLayout, type PlatformLayoutHandle, type PlatformPage } from "../shell/platform-layout.ts";
-import { renderPlatformHome } from "./platform-home.ts";
-import { renderPlatformTools } from "./platform-tools.ts";
+import { renderNewHomepage } from "./new-homepage.ts";
+import { renderPlatformTools, type ToolCategory } from "./platform-tools.ts";
 import { renderEditorShell, type EditorShellType } from "../editors/editor-shell.ts";
 import { renderChartEditor } from "../tools/chart-editor/chart-editor.ts";
 import { renderCvBuilder } from "../tools/cv-builder/cv-builder.ts";
@@ -135,16 +135,18 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     build();
   }
 
+  /** Seule la page Outils a son écran ; Modèles et Projets n'existent pas encore et mènent à l'accueil. */
   function goToPlatformPage(page: PlatformPage): void {
     isAccountPage = false;
-    platformPage = page;
-    if (!isHomepage) {
-      isHomepage = true;
-      build();
-      return;
-    }
-    platformLayout?.setActivePage(page);
-    platformLayout?.setContent(buildPlatformContent(page));
+    isHomepage = true;
+    platformPage = page === "tools" ? "tools" : "home";
+    build();
+    window.scrollTo(0, 0);
+  }
+
+  function goToTools(category?: ToolCategory): void {
+    goToPlatformPage("tools");
+    if (category) root.querySelector(`[data-category="${category}"]`)?.scrollIntoView();
   }
 
   function goToAccount(): void {
@@ -173,20 +175,6 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       toolsSection.hidden = false;
       toolsHandle?.selectTool(id);
     }
-  }
-
-  function buildPlatformContent(page: PlatformPage): HTMLElement {
-    if (page === "tools") {
-      return renderPlatformTools({ onGoToTool: goToTool, onGoToEditor: goToEditor });
-    }
-    // Page "home" (et modèles/projets → renvoient sur home pour l'instant)
-    return renderPlatformHome({
-      onGoToTool: goToTool,
-      onGoToEditor: goToEditor,
-      onNavigateToTools: () => goToPlatformPage("tools"),
-      onDropFile: (file) => goToTool("remove-bg", file),
-      onCreateClick: handleCreateClick,
-    });
   }
 
   function build(): void {
@@ -230,6 +218,23 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       return;
     }
 
+    if (isHomepage && platformPage === "home") {
+      platformLayout = null;
+      document.querySelector(".plat-bottom-nav")?.remove();
+      root.append(
+        skipLink,
+        renderNewHomepage({
+          onGoToTool: goToTool,
+          onGoToEditor: goToEditor,
+          onGoToTools: goToTools,
+          onFileDropped: (file) => goToTool("remove-bg", file),
+          onChooseFile: () => fileInput.click(),
+        }),
+      );
+      return;
+    }
+
+    // ── Page Outils ───────────────────────────────────────────────────────
     if (isHomepage) {
       platformLayout = renderPlatformLayout({
         activePage: platformPage,
@@ -240,8 +245,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
         onAccountClick: goToAccount,
       });
 
-      const content = buildPlatformContent(platformPage);
-      platformLayout.setContent(content);
+      platformLayout.setContent(renderPlatformTools({ onGoToTool: goToTool, onGoToEditor: goToEditor }));
 
       // Sur mobile, le bottom-nav est positionné en fixed — on l'ajoute au body
       // pour qu'il s'affiche par-dessus la zone principale sans perturber le scroll.

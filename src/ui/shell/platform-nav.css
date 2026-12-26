@@ -133,10 +133,11 @@
 
 .plat-nav-account {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px 0;
   margin-top: auto;
   background: none;
   border: none;
@@ -144,8 +145,8 @@
   cursor: pointer;
   color: #6B7280;
   font-family: var(--font-body);
-  font-size: 13px;
-  text-align: left;
+  font-size: 11px;
+  text-align: center;
   transition: background 0.15s, color 0.15s;
 }
 .plat-nav-account:hover {
@@ -172,6 +173,7 @@
 }
 
 .plat-nav-account-name {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

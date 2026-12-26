@@ -1,6 +1,7 @@
 import type { SidebarToolId } from "../shell/app-sidebar.ts";
 
 export type EditorRoute = "chart" | "cv" | "design" | "video";
+export type ToolCategory = "Image" | "Documents" | "Vidéo" | "Design" | "Graphiques";
 
 export interface PlatformToolsOptions {
   onGoToTool: (id: SidebarToolId) => void;
@@ -21,7 +22,7 @@ interface ToolCardDef {
 }
 
 interface CategoryDef {
-  label: string;
+  label: ToolCategory;
   bg: string;
   color: string;
   tools: ToolCardDef[];
@@ -264,6 +265,7 @@ export function renderPlatformTools({ onGoToTool, onGoToEditor }: PlatformToolsO
     const section = document.createElement("section");
     section.className = "ptools-section";
     section.setAttribute("aria-label", cat.label);
+    section.dataset.category = cat.label;
 
     const catHeader = document.createElement("div");
     catHeader.className = "ptools-cat-header";

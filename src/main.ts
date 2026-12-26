@@ -1,7 +1,7 @@
 import "./styles/base.css";
 import "./ui/home/home.css";
 import "./ui/shell/platform-nav.css";
-import "./ui/home/platform-home.css";
+import "./ui/home/new-homepage.css";
 import "./ui/home/platform-tools.css";
 import "./ui/editors/editor-shell.css";
 import "./ui/tools/cv-builder/cv-builder.css";
