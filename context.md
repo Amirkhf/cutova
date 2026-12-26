@@ -122,8 +122,17 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   ARIA galerie SEO), `error-messages.ts`, `home.css` (styles en-tête + upload card ; styles
   ancienne hero/demo/tools/lang nettoyés).
 - `src/ui/shell/` — `platform-layout.ts` (layout sidebar desktop + bottom-nav mobile),
-  `platform-nav.ts` (navigation inter-pages platform), `app-sidebar.ts` (sidebar 9 outils,
-  4 catégories ; barre horizontale mobile), `platform-nav.css`, `app-sidebar.css`.
+  `platform-nav.ts` (navigation inter-pages platform + bouton compte utilisateur), `app-sidebar.ts`
+  (sidebar 9 outils, 4 catégories ; barre horizontale mobile), `platform-nav.css`, `app-sidebar.css`.
+- `src/ui/auth/` — `login-modal.ts` + `login-modal.css` (modal overlay connexion : magic link +
+  Google OAuth), `account-page.ts` + `account-page.css` (page compte pleine : profil, sessions
+  actives, export/suppression RGPD).
+- `edge/auth.ts` — fonctions d'authentification partagées : génération/hachage de tokens, gestion
+  sessions et magic tokens, rate limit e-mail D1, envoi e-mail Resend, helpers cookies.
+- `functions/api/auth/` — `magic.ts` (POST /api/auth/magic), `verify.ts` (GET /api/auth/verify),
+  `google.ts` (GET /api/auth/google), `google/callback.ts`, `me.ts` (GET+PATCH /api/auth/me),
+  `logout.ts` (POST), `export.ts` (GET RGPD), `delete.ts` (POST RGPD),
+  `session/[id].ts` (DELETE).
 - `src/ui/home/platform-home.ts` + `platform-home.css` — page d'accueil Canva-style fidèle à la
   maquette : titre + barre de recherche + 4 chips d'action rapide (Détourer, CV, Vidéo, Design),
   5 catégories, "Vos projets récents" avec 4 vignettes mock (Portrait damier, CV mini indigo,
@@ -244,6 +253,9 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
 - **D1 `cutova-stats`** (Cloudflare, liaison `DB`) — `daily_events` (`migrations/0001_daily_events.sql`) :
   clé = `day, type, page, lang, engine, model, tool, format, time_bucket, size_bucket` (valeur absente =
   `''`), colonne `count`. Compteurs AGRÉGÉS par jour, jamais une ligne par visiteur.
+- **Phase 1** (`migrations/0003_auth.sql`) : `users` (id UUID, email unique, name, created_at,
+  deleted_at soft delete), `sessions` (token_hash SHA-256, expires_at +30j, ip, user_agent),
+  `magic_tokens` (token_hash SHA-256, expires_at +15min, used_at single-use).
 
 ## Endpoints
 - `POST /api/event` (Pages Function `functions/api/event.ts` → `edge/event.ts`) : un événement anonyme,
@@ -255,6 +267,17 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   Access `Cf-Access-Jwt-Assertion` vérifié (RS256, clés de l'équipe, AUD, émetteur, dates) avec
   `ACCESS_TEAM_DOMAIN` + `ACCESS_AUD` ; variables absentes → 403. `STATS_DEV_OPEN=1` (`.dev.vars`, local).
   En `vite` dev seulement : réponse de démonstration (`X-Cutova-Demo: 1`, `edge/demo.ts`).
+- **Auth (Phase 1)** :
+  - `POST /api/auth/magic` : envoie magic link, rate limit 5/h par IP + 5/h par e-mail D1.
+  - `GET /api/auth/verify?token=…` : vérifie token, crée session, Set-Cookie, redirect.
+  - `GET /api/auth/google` : démarre OAuth 2.0 Google (si `GOOGLE_CLIENT_ID` configuré).
+  - `GET /api/auth/google/callback` : callback OAuth, crée session.
+  - `GET /api/auth/me` : retourne l'utilisateur de la session courante (401 si absent).
+  - `PATCH /api/auth/me` : met à jour le nom d'affichage.
+  - `POST /api/auth/logout` : supprime la session, efface le cookie.
+  - `GET /api/auth/export` : export RGPD JSON (auth requise).
+  - `POST /api/auth/delete` : soft delete + purge sessions, retourne l'export (auth requise).
+  - `DELETE /api/auth/session/:id` : révoque une session spécifique.
 
 ## Parité remove.bg vs nous
 
@@ -777,9 +800,33 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
     impératives de protection du consommateur du pays de résidence du visiteur.
   - Dernière mise à jour (confidentialité + CGU) : 2026-11-06.
 
+- **(2026-12-26) Branche `phase-1` — authentification sans mot de passe** : magic link (Resend, 100
+  e-mails/jour gratuits) + Google OAuth 2.0 optionnel. Décisions techniques :
+  - **Pas de bibliothèque d'auth** (better-auth, arctic… incompatibles avec le runtime CF Workers edge) —
+    ~200 lignes de code custom avec Web Crypto API natif (`crypto.subtle.digest` SHA-256,
+    `crypto.getRandomValues`, `crypto.randomUUID`).
+  - **Tokens hachés en DB** : le token brut (32 octets base64url) ne transite que dans le lien e-mail
+    et le cookie `__session` ; D1 ne stocke que le SHA-256 hex.
+  - **Cookie HttpOnly + Secure + SameSite=Lax + Max-Age=30 jours** (nom `__session`).
+  - **Rate limiting double** pour les magic links : par IP (en mémoire, `RateLimiter`) ET par e-mail
+    (D1, cross-instance), 5 req/heure chacun.
+  - **Google OAuth optionnel** : activé côté client uniquement si `<meta name="google-client-id">` est
+    présent dans le HTML (feature flag sans rebuild). Sans cette meta, le bouton Google n'apparaît pas.
+  - **sessionStorage `pendingAction`** : avant un redirect OAuth ou magic link, l'intent est sauvegardé ;
+    au retour, si l'utilisateur est connecté, l'action est reprise automatiquement.
+  - **RGPD** : soft delete 30 jours (`users.deleted_at`), export JSON sur `/api/auth/export`, purge
+    complète sur `/api/auth/delete` (sessions + tokens supprimés immédiatement, export retourné).
+  - **Migration D1** `0003_auth.sql` : tables `users`, `sessions`, `magic_tokens` + 3 index.
+  - **Pages Functions** : `magic.ts`, `verify.ts`, `google.ts`, `google/callback.ts`, `me.ts`,
+    `logout.ts`, `export.ts`, `delete.ts`, `session/[id].ts`.
+  - **UI** : modal de connexion (`src/ui/auth/login-modal.ts`), page compte
+    (`src/ui/auth/account-page.ts`), bouton compte dans la sidebar nav.
+
 ## Prochaine étape
-1. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (champs légaux, domaine, R2, Pages + `SITE_URL`, D1,
-   Cloudflare Access, Search Console, Bing, IndexNow) et tester sur matériel réel (GPU récent, iPhone,
-   Android d'entrée de gamme).
-2. Ensuite : fond personnalisé (photo de l'utilisateur), ormbg sur WebGPU quand BiRefNet ne passe pas, API,
-   PWA hors ligne, P1 restants du tableau de parité.
+1. **Phase 1 implémentée (branche `phase-1`)** : tester le flow complet magic link avec `wrangler dev`
+   et vraie clé Resend. Puis, si tout est vert : PR phase-1 → feat/nouveau-front (accord de l'éditeur
+   requis avant merge).
+2. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (sections 5 quater + 5 quinquies + 5 sexies pour
+   l'auth, puis les autres sections) — champs légaux, domaine, R2, Pages, D1, Access, Search Console.
+3. Ensuite : fond personnalisé (photo de l'utilisateur), ormbg sur WebGPU quand BiRefNet ne passe pas,
+   API, PWA hors ligne, P1 restants du tableau de parité.

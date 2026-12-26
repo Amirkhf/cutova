@@ -1,4 +1,5 @@
 import { renderPlatformNav, type PlatformPage, type PlatformNavHandle } from "./platform-nav.ts";
+import type { User } from "../../../edge/types.ts";
 
 export type { PlatformPage };
 
@@ -7,6 +8,8 @@ export interface PlatformLayoutOptions {
   onNavigate: (page: PlatformPage) => void;
   onCreateClick: () => void;
   onLogoClick: () => void;
+  user?: User | null;
+  onAccountClick?: () => void;
 }
 
 export interface PlatformLayoutHandle {
@@ -14,13 +17,14 @@ export interface PlatformLayoutHandle {
   bottomNav: HTMLElement;
   setActivePage: (page: PlatformPage) => void;
   setContent: (el: HTMLElement) => void;
+  setUser: (user: User | null) => void;
 }
 
-export function renderPlatformLayout({ activePage, onNavigate, onCreateClick, onLogoClick }: PlatformLayoutOptions): PlatformLayoutHandle {
+export function renderPlatformLayout({ activePage, onNavigate, onCreateClick, onLogoClick, user, onAccountClick }: PlatformLayoutOptions): PlatformLayoutHandle {
   const layout = document.createElement("div");
   layout.className = "plat-layout";
 
-  const navHandle: PlatformNavHandle = renderPlatformNav({ activePage, onNavigate, onCreateClick, onLogoClick });
+  const navHandle: PlatformNavHandle = renderPlatformNav({ activePage, onNavigate, onCreateClick, onLogoClick, user, onAccountClick });
 
   // Le wrapper contient sidebar + bottom-nav ; on les extrait pour les placer séparément.
   const wrapper = navHandle.element;
@@ -42,6 +46,9 @@ export function renderPlatformLayout({ activePage, onNavigate, onCreateClick, on
     setContent(el: HTMLElement) {
       main.innerHTML = "";
       main.append(el);
+    },
+    setUser(u: User | null) {
+      navHandle.setUser(u);
     },
   };
 }

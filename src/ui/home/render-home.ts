@@ -12,6 +12,9 @@ import { renderChartEditor } from "../tools/chart-editor/chart-editor.ts";
 import { renderCvBuilder } from "../tools/cv-builder/cv-builder.ts";
 import { renderDesignMaker } from "../tools/design-maker/design-maker.ts";
 import { renderVideoTrimmer } from "../tools/video-trimmer/video-trimmer.ts";
+import { renderLoginModal, type LoginModalHandle } from "../auth/login-modal.ts";
+import { renderAccountPage } from "../auth/account-page.ts";
+import type { User } from "../../../edge/types.ts";
 
 type AppEditorType = EditorShellType | "design";
 
@@ -30,10 +33,16 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   let sidebarHandle: SidebarHandle | null = null;
   let platformLayout: PlatformLayoutHandle | null = null;
   let isHomepage = true;
+  let isAccountPage = false;
   let platformPage: PlatformPage = "home";
 
   let activeToolId: SidebarToolId = "remove-bg";
   let editorType: AppEditorType | null = null;
+  let currentUser: User | null = null;
+  let loginModal: LoginModalHandle | null = null;
+
+  // Vérifie si Google OAuth est disponible (meta tag injecté par le serveur ou config locale)
+  const googleEnabled = !!document.querySelector<HTMLMetaElement>('meta[name="google-client-id"]')?.content;
 
   // Si ?tool= ou ?editor= est dans l'URL, naviguer directement
   const urlParams = new URLSearchParams(window.location.search);
@@ -45,6 +54,20 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   } else if (urlEditor && ["video", "cv", "chart", "design"].includes(urlEditor)) {
     editorType = urlEditor;
     isHomepage = false;
+  }
+
+  async function fetchCurrentUser(): Promise<User | null> {
+    try {
+      const res = await fetch("/api/auth/me");
+      if (!res.ok) { currentUser = null; return null; }
+      const data = (await res.json()) as User;
+      currentUser = data;
+      platformLayout?.setUser(data);
+      return data;
+    } catch {
+      currentUser = null;
+      return null;
+    }
   }
 
   // Input fichier caché pour ouvrir le sélecteur de fichier natif
@@ -61,20 +84,59 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     fileInput.value = "";
   });
 
+  // Charge l'utilisateur courant en arrière-plan au premier rendu
+  void fetchCurrentUser();
+
+  // Après un login via magic link / OAuth, reprend l'action en attente
+  void (async () => {
+    const pending = sessionStorage.getItem("pendingAction");
+    if (!pending) return;
+    const user = await fetchCurrentUser();
+    if (user) {
+      sessionStorage.removeItem("pendingAction");
+      if (pending === "create") fileInput.click();
+    }
+  })();
+
+  function showLoginModal(): void {
+    if (loginModal) return;
+    const modal = renderLoginModal({
+      onClose: () => {
+        loginModal?.destroy();
+        loginModal = null;
+      },
+      returnTo: "/",
+      googleEnabled,
+    });
+    loginModal = modal;
+    document.body.append(modal.element);
+  }
+
+  function handleCreateClick(): void {
+    if (!currentUser) {
+      showLoginModal();
+    } else {
+      fileInput.click();
+    }
+  }
+
   function goToEditor(type: AppEditorType): void {
     editorType = type;
     isHomepage = false;
+    isAccountPage = false;
     build();
   }
 
   function goToTool(id: SidebarToolId, file?: File): void {
     isHomepage = false;
+    isAccountPage = false;
     activeToolId = id;
     if (file) selectedFile = file;
     build();
   }
 
   function goToPlatformPage(page: PlatformPage): void {
+    isAccountPage = false;
     platformPage = page;
     if (!isHomepage) {
       isHomepage = true;
@@ -83,6 +145,21 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     }
     platformLayout?.setActivePage(page);
     platformLayout?.setContent(buildPlatformContent(page));
+  }
+
+  function goToAccount(): void {
+    isAccountPage = true;
+    isHomepage = false;
+    build();
+  }
+
+  async function handleLogout(): Promise<void> {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    currentUser = null;
+    isAccountPage = false;
+    isHomepage = true;
+    platformPage = "home";
+    build();
   }
 
   function switchTool(id: SidebarToolId, detourageSection: HTMLElement, toolsSection: HTMLElement): void {
@@ -108,7 +185,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       onGoToEditor: goToEditor,
       onNavigateToTools: () => goToPlatformPage("tools"),
       onDropFile: (file) => goToTool("remove-bg", file),
-      onCreateClick: () => fileInput.click(),
+      onCreateClick: handleCreateClick,
     });
   }
 
@@ -117,7 +194,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     resultPanel?.destroy();
     root.innerHTML = "";
     document.documentElement.lang = locale;
-    document.body.classList.toggle("theme-home", isHomepage);
+    document.body.classList.toggle("theme-home", isHomepage || isAccountPage);
     const dict = getDictionary(locale);
 
     const skipLink = document.createElement("a");
@@ -135,12 +212,32 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       build();
     };
 
+    // ── Page compte ───────────────────────────────────────────────────────
+    if (isAccountPage && currentUser) {
+      platformLayout = null;
+      document.querySelector(".plat-bottom-nav")?.remove();
+      const accEl = renderAccountPage({
+        user: currentUser,
+        onBack: () => {
+          isAccountPage = false;
+          isHomepage = true;
+          platformPage = "home";
+          build();
+        },
+        onLogout: () => void handleLogout(),
+      });
+      root.append(accEl);
+      return;
+    }
+
     if (isHomepage) {
       platformLayout = renderPlatformLayout({
         activePage: platformPage,
         onNavigate: goToPlatformPage,
-        onCreateClick: () => fileInput.click(),
+        onCreateClick: handleCreateClick,
         onLogoClick: () => goToPlatformPage("home"),
+        user: currentUser,
+        onAccountClick: goToAccount,
       });
 
       const content = buildPlatformContent(platformPage);

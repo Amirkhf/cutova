@@ -223,6 +223,100 @@ vérifie lui-même le jeton Access (signature, audience, émetteur, dates). Sans
     Attendu : `403` (ou `302` vers la connexion Access si tu as protégé aussi `cutova.pages.dev`).
   - Une autre adresse e-mail que la tienne ne reçoit **pas** de code.
 
+## 5 quater. Authentification — Resend (magic link, obligatoire)
+
+L'authentification par magic link nécessite un compte Resend pour envoyer les e-mails de connexion.
+L'offre gratuite inclut **100 e-mails par jour**, suffisant pour le lancement.
+
+- [ ] Créer un compte sur **https://resend.com** (gratuit, sans carte bancaire).
+- [ ] Vérifier le domaine **`cutova.app`** : Resend → *Domains* → *Add Domain* → entrer `cutova.app`.
+      Resend affiche 3 enregistrements DNS à ajouter chez Cloudflare :
+  - 1 enregistrement **TXT** (clé DKIM, vérifie que tu possèdes le domaine)
+  - 1 enregistrement **MX** (optionnel pour la réception, pas nécessaire ici)
+  - 1 enregistrement **TXT SPF** (améliore la délivrabilité)
+  
+  Dans Cloudflare DNS, ajouter les enregistrements affichés par Resend, puis cliquer *Verify* dans Resend.
+  La vérification prend quelques minutes à quelques heures selon la propagation DNS.
+- [ ] Créer une **API Key** : Resend → *API Keys* → *Create API Key* → nom `cutova-prod` →
+      permissions *Sending access* → copier la clé (affichée une seule fois).
+- [ ] Ajouter comme secret Cloudflare Pages :
+
+  ```bash
+  npx wrangler pages secret put RESEND_API_KEY --project-name cutova
+  ```
+
+  (valeur : la clé Resend copiée, commence par `re_`)
+- [ ] Redéployer pour prendre en compte le secret.
+- [ ] Tester le flux magic link en production :
+  - Ouvrir `https://cutova.app`, cliquer *Créer* → modal de connexion.
+  - Entrer ton adresse e-mail → *Envoyer le lien*.
+  - Vérifier la réception de l'e-mail (vérifier les spams la première fois).
+  - Cliquer le lien → tu es connecté, le modal disparaît.
+  - Vérifier `/api/auth/me` : retourne ton profil JSON.
+
+## 5 quinquies. Authentification — Google OAuth (optionnel)
+
+Google OAuth permet aux utilisateurs de se connecter en un clic avec leur compte Google.
+**Sans cette configuration, le bouton Google n'apparaît pas et le magic link fonctionne seul.**
+
+- [ ] Ouvrir **Google Cloud Console** : https://console.cloud.google.com
+- [ ] Créer un projet : *Nouveau projet* → nom `Cutova`.
+- [ ] Activer l'API **Google People API** : *API et services* → *Bibliothèque* → rechercher
+      `People API` → *Activer*.
+- [ ] Configurer l'écran de consentement OAuth : *API et services* → *Écran de consentement OAuth* →
+  - Type : **External** (pour les utilisateurs avec un compte Google standard)
+  - Nom de l'application : `Cutova`
+  - E-mail d'assistance : ton adresse
+  - Domaine autorisé : `cutova.app`
+  - Scopes : `email`, `profile`, `openid`
+  - Enregistrer.
+- [ ] Créer des identifiants OAuth 2.0 : *API et services* → *Identifiants* → *Créer des identifiants* →
+      *ID client OAuth 2.0* → Type : **Application Web** → nom `cutova-web` →
+      **URI de redirection autorisés** :
+  - `http://localhost:5173/api/auth/google/callback` (dev local)
+  - `https://cutova.app/api/auth/google/callback` (production)
+  - Cliquer *Créer* → copier **Client ID** et **Client Secret**.
+- [ ] Ajouter comme secrets Cloudflare Pages :
+
+  ```bash
+  npx wrangler pages secret put GOOGLE_CLIENT_ID --project-name cutova
+  ```
+
+  (valeur : le Client ID, se termine par `.apps.googleusercontent.com`)
+
+  ```bash
+  npx wrangler pages secret put GOOGLE_CLIENT_SECRET --project-name cutova
+  ```
+
+  (valeur : le Client Secret)
+- [ ] Pour afficher le bouton Google dans la modal de connexion, ajouter dans le HTML servi
+      (ex. dans le template HTML ou via un worker) :
+
+  ```html
+  <meta name="google-client-id" content="<ton-client-id>.apps.googleusercontent.com">
+  ```
+
+  Sans ce meta tag, le bouton Google ne s'affiche pas (feature flag côté client).
+- [ ] Redéployer et tester le flux Google :
+  - Ouvrir `https://cutova.app`, cliquer *Créer* → le bouton *Continuer avec Google* apparaît.
+  - Cliquer → sélectionner un compte Google → retour sur `cutova.app`, connecté.
+
+## 5 sexies. Base D1 — migrations auth
+
+Appliquer la migration `0003_auth.sql` (tables `users`, `sessions`, `magic_tokens`) :
+
+```bash
+npx wrangler d1 migrations apply cutova-stats --remote
+```
+
+Vérifier :
+
+```bash
+npx wrangler d1 execute cutova-stats --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+```
+
+Attendu : `daily_events`, `magic_tokens`, `sessions`, `users`.
+
 ## 6. Vérifier en production
 
 - [ ] En-têtes :

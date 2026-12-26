@@ -25,6 +25,22 @@ export interface EdgeEnv {
   ACCESS_AUD?: string;
   /** Dev local uniquement (.dev.vars) : "1" ouvre /api/stats sans Cloudflare Access. */
   STATS_DEV_OPEN?: string;
+  /** Resend API key (magic link email). Secret CF Pages : RESEND_API_KEY. */
+  RESEND_API_KEY?: string;
+  /** Google OAuth 2.0 client ID. Secret CF Pages : GOOGLE_CLIENT_ID. */
+  GOOGLE_CLIENT_ID?: string;
+  /** Google OAuth 2.0 client secret. Secret CF Pages : GOOGLE_CLIENT_SECRET. */
+  GOOGLE_CLIENT_SECRET?: string;
+  /** URL canonique du site (ex. "https://cutova.app"). Déjà dans [vars] wrangler.toml. */
+  SITE_URL?: string;
+}
+
+/** Utilisateur authentifié (retourné par /api/auth/me et les helpers edge). */
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  created_at: number;
 }
 
 export interface PagesContext {

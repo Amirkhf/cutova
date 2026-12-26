@@ -1,3 +1,5 @@
+import type { User } from "../../../edge/types.ts";
+
 export type PlatformPage = "home" | "tools" | "models" | "projects";
 
 export interface PlatformNavOptions {
@@ -5,11 +7,14 @@ export interface PlatformNavOptions {
   onNavigate: (page: PlatformPage) => void;
   onCreateClick: () => void;
   onLogoClick: () => void;
+  user?: User | null;
+  onAccountClick?: () => void;
 }
 
 export interface PlatformNavHandle {
   element: HTMLElement;
   setActive: (page: PlatformPage) => void;
+  setUser: (user: User | null) => void;
 }
 
 function icon(path: string, size = 20): string {
@@ -41,7 +46,7 @@ const NAV_ITEMS: { page: PlatformPage; label: string; iconPath: string }[] = [
   },
 ];
 
-export function renderPlatformNav({ activePage, onNavigate, onCreateClick, onLogoClick }: PlatformNavOptions): PlatformNavHandle {
+export function renderPlatformNav({ activePage, onNavigate, onCreateClick, onLogoClick, user = null, onAccountClick }: PlatformNavOptions): PlatformNavHandle {
   const nav = document.createElement("nav");
   nav.className = "plat-nav";
   nav.setAttribute("aria-label", "Navigation principale");
@@ -63,6 +68,27 @@ export function renderPlatformNav({ activePage, onNavigate, onCreateClick, onLog
   createBtn.innerHTML = `${icon('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', 20)}<span>Créer</span>`;
   createBtn.addEventListener("click", onCreateClick);
   nav.append(createBtn);
+
+  // Bouton compte utilisateur (bas de la sidebar)
+  const accountBtn = document.createElement("button");
+  accountBtn.type = "button";
+  accountBtn.className = "plat-nav-account";
+  nav.append(accountBtn);
+
+  function renderAccountBtn(u: User | null): void {
+    if (u) {
+      const initials = (u.name || u.email).slice(0, 1).toUpperCase();
+      accountBtn.innerHTML = `<span class="plat-nav-avatar">${initials}</span><span class="plat-nav-account-name">${u.name || u.email.split("@")[0]}</span>`;
+      accountBtn.setAttribute("aria-label", "Mon compte");
+      accountBtn.onclick = onAccountClick ?? null;
+    } else {
+      accountBtn.innerHTML = `${icon('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 18)}<span>Se connecter</span>`;
+      accountBtn.setAttribute("aria-label", "Se connecter");
+      accountBtn.onclick = onCreateClick;
+    }
+  }
+
+  renderAccountBtn(user);
 
   // Nav items
   const itemEls = new Map<PlatformPage, HTMLButtonElement>();
@@ -122,11 +148,15 @@ export function renderPlatformNav({ activePage, onNavigate, onCreateClick, onLog
     }
   }
 
+  function setUser(u: User | null): void {
+    renderAccountBtn(u);
+  }
+
   // Le nav sidebar et le bottom-nav sont deux éléments séparés insérés par platform-layout.
   // On expose un wrapper pour qu'ils puissent être placés indépendamment.
   const wrapper = document.createElement("div");
   wrapper.className = "plat-nav-wrapper";
   wrapper.append(nav, bottomNav);
 
-  return { element: wrapper, setActive };
+  return { element: wrapper, setActive, setUser };
 }
