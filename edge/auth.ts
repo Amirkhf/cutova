@@ -21,8 +21,41 @@ export async function hashToken(token: string): Promise<string> {
     .join("");
 }
 
+/** SHA-256 encodé en base64url sans padding — utilisé pour le code_challenge PKCE. */
+export async function sha256Base64url(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
+}
+
 function uuidv4(): string {
   return crypto.randomUUID();
+}
+
+// ── Helpers sécurité ──────────────────────────────────────────────────────────
+
+/**
+ * Vérifie que l'Origin de la requête correspond au site (CSRF).
+ * Autorise l'absence d'Origin (curl, outils serveur) ; rejette un Origin étranger.
+ */
+export function isSameOriginRequest(request: Request, siteUrl: string): boolean {
+  const origin = request.headers.get("Origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).origin === new URL(siteUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Valide un chemin de redirection post-connexion : doit commencer par '/' mais pas par '//'
+ * (une URL protocol-relative comme '//evil.com' serait interprétée comme https://evil.com).
+ */
+export function isSafeReturnTo(value: string): boolean {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
 }
 
 // ── Magic tokens ───────────────────────────────────────────────────────────
@@ -45,7 +78,11 @@ export async function createMagicToken(
   return raw;
 }
 
-/** Vérifie le token, le marque utilisé et retourne l'email. Lance une erreur si invalide. */
+/**
+ * Vérifie et consomme atomiquement le jeton. Lance une erreur si invalide/expiré/déjà utilisé.
+ * L'UPDATE atomique sur (token_hash AND used_at IS NULL AND expires_at > now) garantit
+ * qu'un jeton ne peut être consommé qu'une seule fois, même en cas de requêtes concurrentes.
+ */
 export async function verifyMagicToken(
   db: D1Database,
   tokenRaw: string,
@@ -53,21 +90,16 @@ export async function verifyMagicToken(
 ): Promise<string> {
   const hash = await hashToken(tokenRaw);
   const row = await db
-    .prepare("SELECT id, email, expires_at, used_at FROM magic_tokens WHERE token_hash = ?")
-    .bind(hash)
-    .all<{ id: string; email: string; expires_at: number; used_at: number | null }>();
+    .prepare(
+      `UPDATE magic_tokens SET used_at = ?
+       WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+       RETURNING email`,
+    )
+    .bind(now, hash, now)
+    .all<{ email: string }>();
 
-  const token = row.results[0];
-  if (!token) throw new Error("not_found");
-  if (token.used_at !== null) throw new Error("already_used");
-  if (token.expires_at < now) throw new Error("expired");
-
-  await db
-    .prepare("UPDATE magic_tokens SET used_at = ? WHERE id = ?")
-    .bind(now, token.id)
-    .run();
-
-  return token.email;
+  if (!row.results[0]) throw new Error("invalid_or_expired");
+  return row.results[0].email;
 }
 
 // ── Users ──────────────────────────────────────────────────────────────────

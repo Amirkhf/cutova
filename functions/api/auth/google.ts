@@ -1,5 +1,5 @@
-/** GET /api/auth/google — démarre le flux OAuth 2.0 Google. */
-import { generateToken } from "../../../edge/auth.ts";
+/** GET /api/auth/google — démarre le flux OAuth 2.0 Google avec PKCE (S256). */
+import { generateToken, sha256Base64url, isSafeReturnTo } from "../../../edge/auth.ts";
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
 
 async function handle(request: Request, env: EdgeEnv): Promise<Response> {
@@ -7,12 +7,21 @@ async function handle(request: Request, env: EdgeEnv): Promise<Response> {
   if (!env.GOOGLE_CLIENT_ID) return new Response("Google OAuth not configured", { status: 503 });
 
   const url = new URL(request.url);
-  const returnTo = url.searchParams.get("returnTo") ?? "/";
+  const returnToRaw = url.searchParams.get("returnTo") ?? "/";
+  const returnTo = isSafeReturnTo(returnToRaw) ? returnToRaw : "/";
   const siteUrl = (env.SITE_URL ?? "https://cutova.app").replace(/\/$/, "");
 
-  const stateRaw = await generateToken();
-  const statePayload = JSON.stringify({ nonce: stateRaw, returnTo });
+  const stateNonce = await generateToken();
+  const codeVerifier = await generateToken(); // PKCE code_verifier
+  const codeChallenge = await sha256Base64url(codeVerifier); // S256
+
+  // state = nonce + returnTo (signé implicitement par le cookie)
+  const statePayload = JSON.stringify({ nonce: stateNonce, returnTo });
   const stateEncoded = btoa(statePayload);
+
+  // Le code_verifier et le state sont stockés dans le même cookie sécurisé
+  const cookiePayload = JSON.stringify({ state: stateEncoded, codeVerifier });
+  const cookieValue = btoa(cookiePayload);
 
   const redirectUri = `${siteUrl}/api/auth/google/callback`;
   const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -21,6 +30,8 @@ async function handle(request: Request, env: EdgeEnv): Promise<Response> {
   googleUrl.searchParams.set("response_type", "code");
   googleUrl.searchParams.set("scope", "openid email profile");
   googleUrl.searchParams.set("state", stateEncoded);
+  googleUrl.searchParams.set("code_challenge", codeChallenge);
+  googleUrl.searchParams.set("code_challenge_method", "S256");
   googleUrl.searchParams.set("access_type", "online");
   googleUrl.searchParams.set("prompt", "select_account");
 
@@ -28,8 +39,7 @@ async function handle(request: Request, env: EdgeEnv): Promise<Response> {
     status: 302,
     headers: {
       Location: googleUrl.toString(),
-      // Cookie HttpOnly pour vérifier le state au callback (10 min)
-      "Set-Cookie": `__oauth_state=${encodeURIComponent(stateEncoded)}; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
+      "Set-Cookie": `__oauth_ctx=${encodeURIComponent(cookieValue)}; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
       "Cache-Control": "no-store",
     },
   });

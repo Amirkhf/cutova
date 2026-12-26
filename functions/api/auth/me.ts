@@ -1,6 +1,6 @@
 /** GET /api/auth/me — retourne l'utilisateur de la session courante.
  *  PATCH /api/auth/me — met à jour le nom de l'utilisateur. */
-import { getSessionUser, getSessionTokenFromRequest } from "../../../edge/auth.ts";
+import { getSessionUser, getSessionTokenFromRequest, isSameOriginRequest } from "../../../edge/auth.ts";
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
 
 function json(data: unknown, status = 200): Response {
@@ -13,6 +13,8 @@ function json(data: unknown, status = 200): Response {
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {
   if (request.method !== "GET" && request.method !== "PATCH")
     return json({ error: "method_not_allowed" }, 405);
+  if (request.method === "PATCH" && !isSameOriginRequest(request, env.SITE_URL ?? "https://cutova.app"))
+    return json({ error: "forbidden" }, 403);
   if (!env.DB) return json({ error: "storage_not_configured" }, 503);
 
   const token = getSessionTokenFromRequest(request);

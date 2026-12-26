@@ -3,11 +3,14 @@ import {
   deleteSession,
   getSessionTokenFromRequest,
   clearCookieHeader,
+  isSameOriginRequest,
 } from "../../../edge/auth.ts";
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
 
 async function handle(request: Request, env: EdgeEnv): Promise<Response> {
   if (request.method !== "POST") return new Response(null, { status: 405 });
+  if (!isSameOriginRequest(request, env.SITE_URL ?? "https://cutova.app"))
+    return new Response(null, { status: 403 });
 
   const token = getSessionTokenFromRequest(request);
   if (token && env.DB) {

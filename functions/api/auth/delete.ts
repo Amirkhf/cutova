@@ -4,11 +4,14 @@ import {
   getSessionTokenFromRequest,
   getUserSessions,
   clearCookieHeader,
+  isSameOriginRequest,
 } from "../../../edge/auth.ts";
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {
   if (request.method !== "POST") return new Response(null, { status: 405 });
+  if (!isSameOriginRequest(request, env.SITE_URL ?? "https://cutova.app"))
+    return new Response(null, { status: 403 });
   if (!env.DB) return new Response("storage not configured", { status: 503 });
 
   const token = getSessionTokenFromRequest(request);

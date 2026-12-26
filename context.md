@@ -822,10 +822,22 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   - **UI** : modal de connexion (`src/ui/auth/login-modal.ts`), page compte
     (`src/ui/auth/account-page.ts`), bouton compte dans la sidebar nav.
 
+- **(2026-12-26) Audit sécurité Phase 1** — 8 correctifs appliqués sur `phase-1` :
+  1. **TOCTOU magic token** (`edge/auth.ts`) : SELECT+UPDATE séparés → `UPDATE...WHERE used_at IS NULL AND expires_at > ?...RETURNING email` atomique.
+  2. **Antivirus link scanning** (`functions/api/auth/verify.ts`) : GET affiche une page HTML de confirmation (ne consomme PAS le jeton) ; POST consomme atomiquement le jeton et crée la session.
+  3. **PKCE S256** (`functions/api/auth/google.ts`, `google/callback.ts`) : `code_verifier` + `code_challenge` générés côté serveur, stockés dans le cookie `__oauth_ctx` (JSON encodé base64), vérifiés à l'échange de tokens.
+  4. **`email_verified`** (`google/callback.ts`) : rejet 403 si Google ne confirme pas l'e-mail.
+  5. **Redirection ouverte** (`edge/auth.ts`) : `isSafeReturnTo(value)` — refuse `//evil.com`, `http://evil.com`, les chemins sans `/` initial.
+  6. **CSRF Origin check** (`logout.ts`, `me.ts`, `delete.ts`, `session/[id].ts`) : `isSameOriginRequest(request, siteUrl)` sur toutes les mutations POST/PATCH/DELETE.
+  7. **XSS innerHTML** (`src/ui/shell/platform-nav.ts`) : `renderAccountBtn` utilise `textContent` + DOM, jamais `innerHTML` pour les données utilisateur.
+  8. **Politique de confidentialité** (`content/privacy.json`, EN + FR) : section "Compte (optionnel)" ajoutée (magic link, Google OAuth, Resend, cookie de session, droits RGPD).
+  - **Tests ajoutés** :
+    - `tests/unit/auth.test.ts` — 54 tests Vitest couvrant : hash des jetons, unicité atomique, expiration, CSRF, redirections ouvertes, rate-limit e-mail, export RGPD, suppression de compte, isolation de sessions.
+    - `tests/e2e/auth.spec.ts` — Playwright, nécessite `wrangler pages dev` ; stratégie magic link via injection D1 locale (`wrangler d1 execute --local`) pour bypasser Resend.
+  - **Migration D1 locale** `0003_auth.sql` appliquée (`npx wrangler d1 migrations apply cutova-stats --local`).
+
 ## Prochaine étape
-1. **Phase 1 implémentée (branche `phase-1`)** : tester le flow complet magic link avec `wrangler dev`
-   et vraie clé Resend. Puis, si tout est vert : PR phase-1 → feat/nouveau-front (accord de l'éditeur
-   requis avant merge).
+1. **Phase 1 auditée + testée (branche `phase-1`)** : lancer `wrangler pages dev --port 8788` et exécuter `WRANGLER_URL=http://localhost:8788 npx playwright test tests/e2e/auth.spec.ts` pour le flow e2e complet. Puis tester avec une vraie clé Resend. Si tout est vert : PR phase-1 → feat/nouveau-front (accord de l'éditeur requis avant merge).
 2. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (sections 5 quater + 5 quinquies + 5 sexies pour
    l'auth, puis les autres sections) — champs légaux, domaine, R2, Pages, D1, Access, Search Console.
 3. Ensuite : fond personnalisé (photo de l'utilisateur), ormbg sur WebGPU quand BiRefNet ne passe pas,

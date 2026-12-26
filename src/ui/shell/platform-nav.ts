@@ -76,12 +76,22 @@ export function renderPlatformNav({ activePage, onNavigate, onCreateClick, onLog
   nav.append(accountBtn);
 
   function renderAccountBtn(u: User | null): void {
+    // Vide le bouton via DOM (jamais innerHTML avec données utilisateur)
+    while (accountBtn.firstChild) accountBtn.removeChild(accountBtn.firstChild);
     if (u) {
-      const initials = (u.name || u.email).slice(0, 1).toUpperCase();
-      accountBtn.innerHTML = `<span class="plat-nav-avatar">${initials}</span><span class="plat-nav-account-name">${u.name || u.email.split("@")[0]}</span>`;
+      const avatarSpan = document.createElement("span");
+      avatarSpan.className = "plat-nav-avatar";
+      avatarSpan.textContent = (u.name || u.email).slice(0, 1).toUpperCase();
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "plat-nav-account-name";
+      nameSpan.textContent = u.name || u.email.split("@")[0];
+
+      accountBtn.append(avatarSpan, nameSpan);
       accountBtn.setAttribute("aria-label", "Mon compte");
       accountBtn.onclick = onAccountClick ?? null;
     } else {
+      // SVG statique : innerHTML acceptable ici (pas de données utilisateur)
       accountBtn.innerHTML = `${icon('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 18)}<span>Se connecter</span>`;
       accountBtn.setAttribute("aria-label", "Se connecter");
       accountBtn.onclick = onCreateClick;

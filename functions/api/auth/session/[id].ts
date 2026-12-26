@@ -1,5 +1,5 @@
 /** DELETE /api/auth/session/:id — révoque une session spécifique. */
-import { getSessionUser, getSessionTokenFromRequest, deleteSessionById } from "../../../../edge/auth.ts";
+import { getSessionUser, getSessionTokenFromRequest, deleteSessionById, isSameOriginRequest } from "../../../../edge/auth.ts";
 import type { EdgeEnv } from "../../../../edge/types.ts";
 
 interface PagesContextWithParams {
@@ -10,6 +10,8 @@ interface PagesContextWithParams {
 
 async function handle(request: Request, env: EdgeEnv, sessionId: string, now = Date.now()): Promise<Response> {
   if (request.method !== "DELETE") return new Response(null, { status: 405 });
+  if (!isSameOriginRequest(request, env.SITE_URL ?? "https://cutova.app"))
+    return new Response(null, { status: 403 });
   if (!env.DB) return new Response(null, { status: 503 });
 
   const token = getSessionTokenFromRequest(request);
