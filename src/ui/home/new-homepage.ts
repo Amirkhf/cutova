@@ -92,6 +92,7 @@ const TABS: {
       },
       {
         toolId: null,
+        editor: "video",
         label: "Ajouter des sous-titres",
         iconPath: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
       },
@@ -103,6 +104,7 @@ const TABS: {
       },
       {
         toolId: null,
+        editor: "video",
         label: "La rendre verticale",
         iconPath:
           '<path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/>',
@@ -125,18 +127,21 @@ const TABS: {
       },
       {
         toolId: null,
+        editor: "pdf",
         label: "Modifier un PDF",
         iconPath:
           '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',
       },
       {
         toolId: null,
+        editor: "pdf",
         label: "Réunir des PDF",
         iconPath:
           '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/>',
       },
       {
         toolId: null,
+        editor: "pdf",
         label: "Signer",
         iconPath:
           '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',

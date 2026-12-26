@@ -841,6 +841,13 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   `maquette-cutova/`) remplace `platform-home.ts/.css` (violet, gardé mais plus importé). Page Outils inchangée
   (barre latérale, connexion). Outils image (détourage) habillés pareil : `src/ui/home/tool-theme.css`. Actions sans outil : « Bientôt disponible ». Bloc « Un mot de » absent (texte à fournir).
 
+- **(2026-12-26) Éditeurs refaits** : suivre `docs/FEUILLE-DE-ROUTE.md` (concurrents, ordre des tâches).
+  Aide DOM `src/ui/dom.ts` (`h()`), styles communs `src/ui/editors/editors.css`. La CSP bloque `style="…"` dans
+  innerHTML et `fetch("data:")` : c'est ce qui cassait l'ancien CV. `media-src blob:` ajouté pour la vidéo.
+  CV : `core/export/dom-to-pdf.ts` redessine la feuille HTML en vrai PDF (pdf-lib). PDF : `tools/pdf-editor/`
+  (pdf.js pour l'affichage, pdf-lib pour l'export). Vidéo : mediabunny (WebCodecs, MP4). Tests :
+  `tests/e2e/documents.spec.ts`. Navigateurs sans WebCodecs : message d'erreur à l'export vidéo.
+
 ## Prochaine étape
 1. **Phase 1 auditée + testée (branche `phase-1`)** : tester avec une vraie clé Resend puis ouvrir la PR. Commande locale ci-dessous.
 2. Éditeur du site : suivre `DEPLOY.md` dans l'ordre (sections 5 quater + 5 quinquies + 5 sexies pour

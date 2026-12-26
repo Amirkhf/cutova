@@ -26,6 +26,7 @@ export function contentSecurityPolicy(modelOrigin = null, { devServer = false } 
     `connect-src 'self'${extra}`,
     "img-src 'self' blob: data:",
     devServer ? `style-src 'self' 'nonce-${DEV_STYLE_NONCE}'` : "style-src 'self'",
+    "media-src 'self' blob:",
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

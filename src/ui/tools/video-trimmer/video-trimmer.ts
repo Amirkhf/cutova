@@ -1,552 +1,178 @@
+import { editorBar, h, saveFile } from "../../dom.ts";
+
+interface Subtitle {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/** Largeur / hauteur ; 0 = format d'origine. */
+const FORMATS: Record<string, number> = { "D'origine": 0, "Vertical 9:16": 9 / 16, "Carré": 1, "Paysage 16:9": 16 / 9 };
+const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+/** Les codecs vidéo veulent des dimensions paires. */
+const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+/** Taille de sortie : on recadre l'image d'origine au ratio demandé, sans l'agrandir au-delà de sa plus grande dimension. */
+export function outputSize(width: number, height: number, ratio: number): [number, number] {
+  if (!ratio) return [even(width), even(height)];
+  const long = Math.min(1920, Math.max(width, height));
+  return ratio >= 1 ? [even(long), even(long / ratio)] : [even(long * ratio), even(long)];
+}
+
+function drawSubtitle(ctx: OffscreenCanvasRenderingContext2D, text: string, width: number, height: number): void {
+  const size = Math.round(Math.min(width, height) * 0.06);
+  ctx.font = `700 ${size}px "Schibsted Grotesk", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(next).width > width * 0.86) { lines.push(line); line = word; } else line = next;
+    }
+    lines.push(line);
+  }
+  lines.forEach((line, i) => {
+    const y = height * 0.9 - (lines.length - 1 - i) * size * 1.35;
+    const w = ctx.measureText(line).width + size * 0.7;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+    ctx.fillRect((width - w) / 2, y - size * 0.68, w, size * 1.36);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(line, width / 2, y);
+  });
+}
+
+/** Vidéo : couper, recadrer, sous-titrer, exporter en MP4, avec l'encodeur du navigateur (rien n'est envoyé). */
 export function renderVideoTrimmer(onBack: () => void): HTMLElement {
-  // State
-  let videoFile: File | null = null;
-  let videoUrl: string | null = null;
-  let trimStart = 0;
-  let trimEnd = 0;
-  let duration = 0;
-  let exportedBlob: Blob | null = null;
-  let exportedUrl: string | null = null;
-  let cancelExport = false;
-  let animFrameId = 0;
+  let file: File | null = null;
+  let start = 0;
+  let end = 0;
+  let format = "D'origine";
+  let mute = false;
+  let subtitles: Subtitle[] = [];
+  let cancel: (() => Promise<void>) | null = null;
 
-  const wrapper = document.createElement("div");
-  wrapper.className = "vtrimmer";
+  const video = h("video", { controls: true, playsInline: true });
+  const caption = h("p.vid-caption");
+  const frame = h("div.vid-frame", {}, video, caption);
+  const panel = h("div.ed-panel");
+  const stage = h("div");
+  const status = h("p.ed-note", { role: "status" });
+  const progress = h("progress", { max: 1, value: 0, hidden: true, aria: { label: "Avancement de l'export" } });
+  const download = h("button.btn.btn-primary", { type: "button", disabled: true, onclick: () => void (cancel ? cancel() : exportVideo()) }, "Exporter en MP4");
 
-  // ── Top bar ───────────────────────────────────────────────────────────────
-  const topbar = document.createElement("header");
-  topbar.className = "vtrimmer-topbar";
+  video.onloadedmetadata = () => { start = 0; end = video.duration; render(); };
+  video.onerror = () => { if (file) { file = null; render(); status.textContent = "Votre navigateur ne sait pas lire cette vidéo. Essayez un fichier MP4 ou WebM."; } };
+  video.ontimeupdate = () => {
+    if (!video.paused && video.currentTime >= end) { video.pause(); video.currentTime = start; }
+    caption.textContent = subtitles.find((s) => video.currentTime >= s.start && video.currentTime < s.end)?.text ?? "";
+  };
 
-  const backBtn = document.createElement("button");
-  backBtn.type = "button";
-  backBtn.className = "vtrimmer-back-btn";
-  backBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg><span>Accueil</span>`;
-  backBtn.addEventListener("click", () => {
-    cleanup();
-    onBack();
-  });
-
-  const topTitle = document.createElement("span");
-  topTitle.className = "vtrimmer-top-title";
-  topTitle.textContent = "Couper une vidéo";
-
-  const downloadBtn = document.createElement("button");
-  downloadBtn.type = "button";
-  downloadBtn.className = "vtrimmer-download-btn";
-  downloadBtn.disabled = true;
-  downloadBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Télécharger</span>`;
-  downloadBtn.addEventListener("click", triggerDownload);
-
-  topbar.append(backBtn, topTitle, downloadBtn);
-
-  // ── Body ──────────────────────────────────────────────────────────────────
-  const body = document.createElement("div");
-  body.className = "vtrimmer-body";
-
-  // Drop zone (state 1)
-  const dropZone = document.createElement("div");
-  dropZone.className = "vtrimmer-drop-zone";
-  dropZone.innerHTML = `
-    <svg class="vtrimmer-drop-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="2" y="4" width="20" height="16" rx="3"/>
-      <polygon points="10 9 16 12 10 15"/>
-    </svg>
-    <p class="vtrimmer-drop-title">Glissez votre vidéo ici ou cliquez pour choisir</p>
-    <p class="vtrimmer-drop-hint">MP4, WebM, MOV, AVI — taille illimitée</p>
-  `;
-
-  const fileInput = document.createElement("input");
-  fileInput.type = "file";
-  fileInput.accept = "video/*";
-  fileInput.style.display = "none";
-  fileInput.addEventListener("change", () => {
-    if (fileInput.files?.[0]) loadVideo(fileInput.files[0]);
-    fileInput.value = "";
-  });
-
-  const chooseBtn = document.createElement("button");
-  chooseBtn.type = "button";
-  chooseBtn.className = "vtrimmer-choose-btn";
-  chooseBtn.textContent = "Choisir une vidéo";
-  chooseBtn.addEventListener("click", () => fileInput.click());
-
-  dropZone.append(fileInput, chooseBtn);
-
-  dropZone.addEventListener("click", (e) => {
-    if (e.target !== chooseBtn) fileInput.click();
-  });
-  dropZone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropZone.classList.add("vtrimmer-drop-zone--active");
-  });
-  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("vtrimmer-drop-zone--active"));
-  dropZone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropZone.classList.remove("vtrimmer-drop-zone--active");
-    const file = e.dataTransfer?.files[0];
-    if (file && file.type.startsWith("video/")) loadVideo(file);
-  });
-
-  // Player area (state 2)
-  const playerArea = document.createElement("div");
-  playerArea.className = "vtrimmer-player";
-  playerArea.hidden = true;
-
-  const videoWrap = document.createElement("div");
-  videoWrap.className = "vtrimmer-video-wrap";
-
-  const video = document.createElement("video");
-  video.className = "vtrimmer-video";
-  video.playsInline = true;
-  video.preload = "metadata";
-
-  videoWrap.append(video);
-
-  // Custom controls
-  const controls = document.createElement("div");
-  controls.className = "vtrimmer-controls";
-
-  const playBtn = document.createElement("button");
-  playBtn.type = "button";
-  playBtn.className = "vtrimmer-play-btn";
-  playBtn.setAttribute("aria-label", "Lecture");
-  playBtn.innerHTML = playIcon();
-
-  const timeDisplay = document.createElement("span");
-  timeDisplay.className = "vtrimmer-time";
-  timeDisplay.textContent = "0:00 / 0:00";
-
-  const speedLabel = document.createElement("span");
-  speedLabel.className = "vtrimmer-speed-label";
-  speedLabel.textContent = "Vitesse :";
-
-  const speedBtns = document.createElement("div");
-  speedBtns.className = "vtrimmer-speed-btns";
-  for (const rate of [1, 1.5, 2]) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `vtrimmer-speed-btn${rate === 1 ? " vtrimmer-speed-btn--active" : ""}`;
-    btn.textContent = `×${rate}`;
-    btn.dataset.rate = String(rate);
-    btn.addEventListener("click", () => {
-      video.playbackRate = rate;
-      speedBtns.querySelectorAll(".vtrimmer-speed-btn").forEach((b) => b.classList.remove("vtrimmer-speed-btn--active"));
-      btn.classList.add("vtrimmer-speed-btn--active");
-    });
-    speedBtns.append(btn);
+  function open(next?: File): void {
+    if (!next) return;
+    if (video.src) URL.revokeObjectURL(video.src);
+    file = next;
+    subtitles = [];
+    status.textContent = "";
+    video.src = URL.createObjectURL(next);
   }
 
-  controls.append(playBtn, timeDisplay, speedLabel, speedBtns);
-
-  // Progress bar
-  const progressWrap = document.createElement("div");
-  progressWrap.className = "vtrimmer-progress";
-
-  const progressFill = document.createElement("div");
-  progressFill.className = "vtrimmer-progress-fill";
-  progressWrap.append(progressFill);
-
-  progressWrap.addEventListener("click", (e) => {
-    const rect = progressWrap.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    video.currentTime = ratio * duration;
-  });
-
-  // Thumbnail row
-  const thumbnailRow = document.createElement("div");
-  thumbnailRow.className = "vtrimmer-thumbnail-row";
-
-  // Range / trim area
-  const rangeWrap = document.createElement("div");
-  rangeWrap.className = "vtrimmer-range";
-
-  const rangeTrack = document.createElement("div");
-  rangeTrack.className = "vtrimmer-range-track";
-
-  const rangeSelected = document.createElement("div");
-  rangeSelected.className = "vtrimmer-range-selected";
-
-  const handleStart = document.createElement("div");
-  handleStart.className = "vtrimmer-handle vtrimmer-handle--start";
-  handleStart.setAttribute("aria-label", "Début de la sélection");
-
-  const handleEnd = document.createElement("div");
-  handleEnd.className = "vtrimmer-handle vtrimmer-handle--end";
-  handleEnd.setAttribute("aria-label", "Fin de la sélection");
-
-  rangeTrack.append(rangeSelected, handleStart, handleEnd);
-  rangeWrap.append(rangeTrack);
-
-  makeDraggable(handleStart, rangeTrack, (ratio) => {
-    trimStart = Math.min(ratio * duration, trimEnd - 0.5);
-    trimStart = Math.max(0, trimStart);
-    updateRangeUI();
-    video.currentTime = trimStart;
-    updateTimeDisplay();
-  });
-
-  makeDraggable(handleEnd, rangeTrack, (ratio) => {
-    trimEnd = Math.max(ratio * duration, trimStart + 0.5);
-    trimEnd = Math.min(duration, trimEnd);
-    updateRangeUI();
-    video.currentTime = trimEnd;
-    updateTimeDisplay();
-  });
-
-  // Info bar
-  const infoBar = document.createElement("div");
-  infoBar.className = "vtrimmer-info";
-
-  const infoStart = document.createElement("span");
-  const infoEnd = document.createElement("span");
-  const infoDuration = document.createElement("span");
-  const infoFile = document.createElement("span");
-
-  infoBar.append(infoStart, infoEnd, infoDuration, infoFile);
-
-  const timeline = document.createElement("div");
-  timeline.className = "vtrimmer-timeline";
-  timeline.append(thumbnailRow, progressWrap, rangeWrap, infoBar);
-
-  // Export button
-  const exportBtn = document.createElement("button");
-  exportBtn.type = "button";
-  exportBtn.className = "vtrimmer-export-btn";
-  exportBtn.textContent = "Couper et exporter";
-  exportBtn.addEventListener("click", startExport);
-
-  playerArea.append(videoWrap, controls, timeline, exportBtn);
-
-  // Export progress (state 3)
-  const exportArea = document.createElement("div");
-  exportArea.className = "vtrimmer-export-area";
-  exportArea.hidden = true;
-
-  const exportMsg = document.createElement("p");
-  exportMsg.className = "vtrimmer-export-msg";
-  exportMsg.textContent = "Export en cours…";
-
-  const exportBar = document.createElement("div");
-  exportBar.className = "vtrimmer-export-progress-wrap";
-  const exportBarFill = document.createElement("div");
-  exportBarFill.className = "vtrimmer-export-progress-fill";
-  exportBar.append(exportBarFill);
-
-  const cancelBtn = document.createElement("button");
-  cancelBtn.type = "button";
-  cancelBtn.className = "vtrimmer-cancel-btn";
-  cancelBtn.textContent = "Annuler";
-  cancelBtn.addEventListener("click", () => {
-    cancelExport = true;
-    showState("player");
-  });
-
-  exportArea.append(exportMsg, exportBar, cancelBtn);
-
-  // Result area (state 4)
-  const resultArea = document.createElement("div");
-  resultArea.className = "vtrimmer-result-area";
-  resultArea.hidden = true;
-
-  const resultVideo = document.createElement("video");
-  resultVideo.className = "vtrimmer-result-video";
-  resultVideo.controls = true;
-
-  const resultActions = document.createElement("div");
-  resultActions.className = "vtrimmer-result-actions";
-
-  const dlBtn2 = document.createElement("button");
-  dlBtn2.type = "button";
-  dlBtn2.className = "vtrimmer-download-btn vtrimmer-download-btn--large";
-  dlBtn2.textContent = "Télécharger";
-  dlBtn2.addEventListener("click", triggerDownload);
-
-  const restartBtn = document.createElement("button");
-  restartBtn.type = "button";
-  restartBtn.className = "vtrimmer-restart-btn";
-  restartBtn.textContent = "Recommencer";
-  restartBtn.addEventListener("click", () => showState("drop"));
-
-  resultActions.append(dlBtn2, restartBtn);
-  resultArea.append(resultVideo, resultActions);
-
-  body.append(dropZone, playerArea, exportArea, resultArea);
-  wrapper.append(topbar, body);
-
-  // ── Video events ──────────────────────────────────────────────────────────
-  playBtn.addEventListener("click", togglePlay);
-
-  video.addEventListener("loadedmetadata", () => {
-    duration = video.duration;
-    trimStart = 0;
-    trimEnd = duration;
-    updateRangeUI();
-    updateTimeDisplay();
-    updateInfoBar();
-    captureThumbnails(video, 10).then((urls) => {
-      thumbnailRow.innerHTML = "";
-      urls.forEach((url) => {
-        const img = document.createElement("img");
-        img.src = url;
-        img.className = "vtrimmer-thumb";
-        thumbnailRow.append(img);
+  async function exportVideo(): Promise<void> {
+    if (!file) return;
+    video.pause();
+    status.textContent = "Export en cours…";
+    panel.inert = true;
+    download.textContent = "Annuler";
+    progress.hidden = false;
+    progress.value = 0;
+    let cancelled = false;
+    try {
+      const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await import("mediabunny");
+      await document.fonts.load('700 20px "Schibsted Grotesk"');
+      const target = new BufferTarget();
+      const [width, height] = outputSize(video.videoWidth, video.videoHeight, FORMATS[format]);
+      const canvas = new OffscreenCanvas(width, height);
+      const ctx = canvas.getContext("2d")!;
+      const wanted = subtitles.filter((s) => s.text.trim());
+      const from = start;
+      const conversion = await Conversion.init({
+        input: new Input({ source: new BlobSource(file), formats: ALL_FORMATS }),
+        output: new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target }),
+        trim: { start, end },
+        video: {
+          width, height, fit: "cover", forceTranscode: true,
+          process: wanted.length === 0 ? undefined : (sample) => {
+            // Le temps d'une image est compté depuis le début du passage gardé.
+            const text = wanted.find((s) => sample.timestamp + from >= s.start && sample.timestamp + from < s.end)?.text;
+            sample.draw(ctx, 0, 0, width, height);
+            if (text) drawSubtitle(ctx, text, width, height);
+            return canvas;
+          },
+          processedWidth: width,
+          processedHeight: height,
+        },
+        audio: { discard: mute },
       });
-    });
-  });
-
-  video.addEventListener("timeupdate", () => {
-    if (!duration) return;
-    progressFill.style.width = `${(video.currentTime / duration) * 100}%`;
-    updateTimeDisplay();
-    if (video.currentTime >= trimEnd) {
-      video.pause();
-      video.currentTime = trimStart;
-      playBtn.innerHTML = playIcon();
+      if (!conversion.isValid || !conversion.utilizedTracks.some((t) => t.isVideoTrack())) throw new Error("codec");
+      const lostSound = !mute && conversion.discardedTracks.some((d) => d.track.isAudioTrack());
+      conversion.onProgress = (value) => { progress.value = value; };
+      cancel = async () => { cancelled = true; await conversion.cancel(); };
+      await conversion.execute();
+      saveFile(target.buffer!, `${file.name.replace(/\.[^.]+$/, "")}-cutova.mp4`, "video/mp4");
+      status.textContent = `Vidéo exportée : ${width} × ${height}, ${(target.buffer!.byteLength / 1e6).toFixed(1)} Mo.${lostSound ? " Attention : le son de ce fichier n'a pas pu être converti." : ""}`;
+    } catch (error) {
+      if (!cancelled) console.error(error);
+      status.textContent = cancelled ? "Export annulé." : "L'export a échoué : votre navigateur ne sait pas convertir cette vidéo. Essayez avec la dernière version de Chrome, Edge ou Safari.";
     }
-  });
-
-  video.addEventListener("play", () => { playBtn.innerHTML = pauseIcon(); });
-  video.addEventListener("pause", () => { playBtn.innerHTML = playIcon(); });
-  video.addEventListener("ended", () => { playBtn.innerHTML = playIcon(); });
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  function loadVideo(file: File): void {
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
-    videoFile = file;
-    videoUrl = URL.createObjectURL(file);
-    video.src = videoUrl;
-    video.load();
-    showState("player");
+    cancel = null;
+    panel.inert = false;
+    progress.hidden = true;
+    download.textContent = "Exporter en MP4";
   }
 
-  function showState(state: "drop" | "player" | "export" | "result"): void {
-    dropZone.hidden = state !== "drop";
-    playerArea.hidden = state !== "player";
-    exportArea.hidden = state !== "export";
-    resultArea.hidden = state !== "result";
-    downloadBtn.disabled = state !== "result";
-    if (state === "drop") {
-      if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
-      if (exportedUrl) { URL.revokeObjectURL(exportedUrl); exportedUrl = null; }
-      exportedBlob = null;
-      video.src = "";
-    }
+  function bound(label: string, get: () => number, set: (v: number) => void): HTMLElement {
+    const value = h("span", {}, clock(get()));
+    return h("label.ed-wide", {}, h("span", {}, `${label} : `, value), h("input", {
+      type: "range", min: "0", max: String(video.duration), step: "0.1", value: String(get()),
+      oninput: (e) => { const input = e.target as HTMLInputElement; set(Number(input.value)); input.value = String(get()); value.textContent = clock(get()); video.currentTime = Math.min(get(), video.duration - 0.05); },
+    }));
   }
 
-  function togglePlay(): void {
-    if (video.paused) {
-      if (video.currentTime >= trimEnd) video.currentTime = trimStart;
-      video.play();
-    } else {
-      video.pause();
-    }
-  }
+  const picker = (label: string, main = false) =>
+    h(main ? "label.ed-file.ed-file--main" : "label.ed-file", {}, label, h("input", { type: "file", accept: "video/*", onchange: (e: Event) => open((e.target as HTMLInputElement).files?.[0]) }));
 
-  function updateTimeDisplay(): void {
-    timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(duration)}`;
-  }
-
-  function updateInfoBar(): void {
-    infoStart.textContent = `Début : ${formatTime(trimStart)}`;
-    infoEnd.textContent = `Fin : ${formatTime(trimEnd)}`;
-    infoDuration.textContent = `Durée sélectionnée : ${formatTime(trimEnd - trimStart)}`;
-    if (videoFile) {
-      const kb = Math.round(videoFile.size / 1024);
-      infoFile.textContent = kb > 1024 ? `${(kb / 1024).toFixed(1)} Mo` : `${kb} Ko`;
-    }
-  }
-
-  function updateRangeUI(): void {
-    if (!duration) return;
-    const startPct = (trimStart / duration) * 100;
-    const endPct = (trimEnd / duration) * 100;
-    handleStart.style.left = `${startPct}%`;
-    handleEnd.style.left = `${endPct}%`;
-    rangeSelected.style.left = `${startPct}%`;
-    rangeSelected.style.width = `${endPct - startPct}%`;
-    updateInfoBar();
-  }
-
-  async function startExport(): Promise<void> {
-    if (!("MediaRecorder" in window)) {
-      alert("Votre navigateur ne supporte pas l'export vidéo direct. Essayez Chrome ou Firefox.");
+  function render(): void {
+    download.disabled = !file;
+    root.classList.toggle("ed--empty", !file);
+    if (!file) {
+      panel.replaceChildren();
+      stage.replaceChildren(h("div.pdf-drop", {}, h("h2", {}, "Déposez votre vidéo ici"), picker("Choisir une vidéo", true), h("p.ed-note", {}, "Couper, passer en vertical, sous-titrer. Votre vidéo reste sur votre appareil.")));
       return;
     }
-    cancelExport = false;
-    showState("export");
-    exportMsg.textContent = "Préparation de l'export…";
-    exportBarFill.style.width = "0%";
-
-    try {
-      const blob = await exportTrimmed(video, trimStart, trimEnd, (pct) => {
-        if (cancelExport) return;
-        exportMsg.textContent = `Export en cours… ${Math.round(pct)}%`;
-        exportBarFill.style.width = `${pct}%`;
-      });
-
-      if (cancelExport) return;
-
-      exportedBlob = blob;
-      if (exportedUrl) URL.revokeObjectURL(exportedUrl);
-      exportedUrl = URL.createObjectURL(blob);
-      resultVideo.src = exportedUrl;
-      showState("result");
-      downloadBtn.disabled = false;
-    } catch (err) {
-      console.error("Export failed:", err);
-      showState("player");
-      alert("L'export a échoué. Essayez avec un fichier plus court.");
-    }
+    frame.style.aspectRatio = String(FORMATS[format] || video.videoWidth / video.videoHeight);
+    if (!stage.contains(frame)) stage.replaceChildren(frame);
+    panel.replaceChildren(
+      h("fieldset", {}, h("legend", {}, "Couper"), h("div.ed-grid", {},
+        bound("Début", () => start, (v) => { start = Math.min(v, end - 0.2); }),
+        bound("Fin", () => end, (v) => { end = Math.max(v, start + 0.2); }))),
+      h("fieldset", {}, h("legend", {}, "Format"), h("div.ed-choices", {}, ...Object.keys(FORMATS).map((name) =>
+        h("button.ed-choice", { type: "button", onclick: () => { format = name; render(); }, aria: { pressed: String(name === format) } }, name)))),
+      h("fieldset", {}, h("legend", {}, "Sous-titres"),
+        ...subtitles.map((s, i) => h("div.ed-row", {}, h("div.ed-grid", {},
+          h("label.ed-wide", {}, `Sous-titre ${i + 1}`, h("textarea", { rows: 2, value: s.text, oninput: (e) => { s.text = (e.target as HTMLTextAreaElement).value; video.ontimeupdate!(e); } })),
+          ...(["start", "end"] as const).map((key) => h("label", {}, key === "start" ? "Début (s)" : "Fin (s)", h("input", { type: "number", min: "0", step: "0.1", value: s[key].toFixed(1), oninput: (e) => { s[key] = Number((e.target as HTMLInputElement).value); } })))),
+          h("button.ed-small", { type: "button", onclick: () => { subtitles.splice(i, 1); render(); } }, "Supprimer"))),
+        h("button.ed-small", { type: "button", onclick: () => { const t = video.currentTime; subtitles.push({ start: t, end: Math.min(t + 3, video.duration), text: "" }); render(); panel.querySelectorAll("textarea").item(subtitles.length - 1).focus(); } }, "+ Ajouter un sous-titre à cet instant")),
+      h("fieldset", {}, h("legend", {}, "Son"), h("label.ed-check", {}, h("input", { type: "checkbox", checked: mute, onchange: (e) => { mute = video.muted = (e.target as HTMLInputElement).checked; } }), "Retirer le son")),
+      picker("Changer de vidéo"),
+    );
   }
 
-  function triggerDownload(): void {
-    if (!exportedBlob) return;
-    const a = document.createElement("a");
-    a.href = exportedUrl!;
-    a.download = `cutova-video-${Date.now()}.webm`;
-    a.click();
-  }
-
-  function cleanup(): void {
-    cancelExport = true;
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
-    if (exportedUrl) URL.revokeObjectURL(exportedUrl);
-  }
-
-  return wrapper;
-}
-
-// ── Utilities ─────────────────────────────────────────────────────────────
-
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60).toString().padStart(2, "0");
-  const s = Math.floor(seconds % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
-}
-
-function playIcon(): string {
-  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
-}
-
-function pauseIcon(): string {
-  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
-}
-
-function makeDraggable(
-  handle: HTMLElement,
-  track: HTMLElement,
-  onMove: (ratio: number) => void,
-): void {
-  let dragging = false;
-
-  handle.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    dragging = true;
-    handle.setPointerCapture(e.pointerId);
-  });
-
-  handle.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const rect = track.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    onMove(ratio);
-  });
-
-  handle.addEventListener("pointerup", () => { dragging = false; });
-  handle.addEventListener("pointercancel", () => { dragging = false; });
-}
-
-async function captureThumbnails(video: HTMLVideoElement, count: number): Promise<string[]> {
-  const duration = video.duration;
-  if (!duration || !isFinite(duration)) return [];
-
-  const canvas = document.createElement("canvas");
-  canvas.width = 160;
-  canvas.height = 90;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return [];
-
-  const urls: string[] = [];
-  const originalTime = video.currentTime;
-  const wasPaused = video.paused;
-
-  for (let i = 0; i < count; i++) {
-    const t = (i / (count - 1)) * duration;
-    await seekTo(video, t);
-    ctx.drawImage(video, 0, 0, 160, 90);
-    urls.push(canvas.toDataURL("image/jpeg", 0.6));
-  }
-
-  // Restore
-  await seekTo(video, originalTime);
-  if (wasPaused) video.pause();
-
-  return urls;
-}
-
-function seekTo(video: HTMLVideoElement, time: number): Promise<void> {
-  return new Promise((resolve) => {
-    if (Math.abs(video.currentTime - time) < 0.01) { resolve(); return; }
-    const handler = () => { video.removeEventListener("seeked", handler); resolve(); };
-    video.addEventListener("seeked", handler);
-    video.currentTime = time;
-  });
-}
-
-async function exportTrimmed(
-  video: HTMLVideoElement,
-  start: number,
-  end: number,
-  onProgress: (pct: number) => void,
-): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth || 1280;
-  canvas.height = video.videoHeight || 720;
-  const ctx = canvas.getContext("2d")!;
-
-  // Pick best supported mimeType
-  const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) =>
-    MediaRecorder.isTypeSupported(m),
-  ) ?? "video/webm";
-
-  const stream = canvas.captureStream(30);
-  const mr = new MediaRecorder(stream, { mimeType });
-  const chunks: BlobPart[] = [];
-
-  mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-
-  const trimDuration = end - start;
-
-  return new Promise((resolve, reject) => {
-    mr.onstop = () => resolve(new Blob(chunks, { type: mimeType.split(";")[0] }));
-    mr.onerror = () => reject(new Error("MediaRecorder error"));
-
-    mr.start(100); // collect data every 100ms
-
-    video.pause();
-    video.currentTime = start;
-
-    video.onseeked = () => {
-      video.onseeked = null;
-      video.play().catch(reject);
-
-      let rafId = 0;
-
-      function drawFrame() {
-        if (video.currentTime >= end) {
-          video.pause();
-          cancelAnimationFrame(rafId);
-          mr.stop();
-          return;
-        }
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const pct = Math.min(100, ((video.currentTime - start) / trimDuration) * 100);
-        onProgress(pct);
-        rafId = requestAnimationFrame(drawFrame);
-      }
-
-      rafId = requestAnimationFrame(drawFrame);
-    };
-  });
+  const root: HTMLElement = h("div.ed", {
+    ondragover: (e) => e.preventDefault(),
+    ondrop: (e) => { e.preventDefault(); open(e.dataTransfer?.files[0]); },
+  }, editorBar("Vidéo", () => { video.pause(); void cancel?.(); if (video.src) URL.revokeObjectURL(video.src); onBack(); }, download), h("main.ed-body", { id: "home-main" }, panel, h("div.ed-view", {}, status, progress, stage)));
+  render();
+  return root;
 }

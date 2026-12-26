@@ -1,6 +1,6 @@
 import type { SidebarToolId } from "../shell/app-sidebar.ts";
 
-export type EditorRoute = "chart" | "cv" | "design" | "video";
+export type EditorRoute = "chart" | "cv" | "design" | "pdf" | "video";
 export type ToolCategory = "Image" | "Documents" | "Vidéo" | "Design" | "Graphiques";
 
 export interface PlatformToolsOptions {
@@ -105,6 +105,13 @@ const TOOL_CATEGORIES: CategoryDef[] = [
       },
       {
         toolId: null,
+        editorRoute: "pdf",
+        label: "PDF",
+        description: "Réunir, trier, annoter, signer",
+        iconPath: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/>',
+      },
+      {
+        toolId: null,
         label: "Lettre de motivation",
         description: "Rédigez une lettre percutante",
         iconPath: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
@@ -126,10 +133,10 @@ const TOOL_CATEGORIES: CategoryDef[] = [
       },
       {
         toolId: null,
-        label: "Sous-titres auto",
-        description: "Ajoutez des sous-titres en 1 clic",
+        label: "Sous-titrer une vidéo",
+        description: "Texte incrusté dans l'image",
         iconPath: '<rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15"/>',
-        badge: "Bientôt",
+        editorRoute: "video",
       },
       {
         toolId: null,

@@ -21,6 +21,10 @@ Hugging Face.
 | onnxruntime-node (scripts de référence/banc uniquement, dépendance transitive de @huggingface/transformers, jamais servie au navigateur) | 1.30.0 | MIT | npm registry | 2026-10-31 |
 | sharp (scripts et tests uniquement, transitif) | voir package-lock | Apache-2.0 | npm registry | 2026-10-31 |
 | @playwright/test | 1.64.1 | Apache-2.0 | npm registry (`npm view`) | 2026-10-31 |
+| mediabunny | 1.66.8 | MPL-2.0 (utilisée sans modification) | npm registry (`npm view`) | 2026-12-26 |
+| pdf-lib | 1.17.1 | MIT | npm registry (`npm view`) | 2026-12-26 |
+| @pdf-lib/fontkit | 1.1.1 | MIT | npm registry (`npm view`) | 2026-12-26 |
+| pdfjs-dist | 6.5.438 | Apache-2.0 | npm registry (`npm view`) | 2026-12-26 |
 | @axe-core/playwright (tests d'accessibilité, dev uniquement) | 4.14.0 | MPL-2.0 | npm registry (`npm view`) | 2026-10-31 |
 
 ## Données de test (non distribuées sur le site)

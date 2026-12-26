@@ -6,17 +6,15 @@ import { renderTools, type ToolsHandle } from "../tools/tools.ts";
 import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/app-sidebar.ts";
 import { renderPlatformLayout, type PlatformLayoutHandle, type PlatformPage } from "../shell/platform-layout.ts";
 import { buildHeader, renderNewHomepage } from "./new-homepage.ts";
-import { renderPlatformTools, type ToolCategory } from "./platform-tools.ts";
-import { renderEditorShell, type EditorShellType } from "../editors/editor-shell.ts";
+import { renderPlatformTools, type EditorRoute, type ToolCategory } from "./platform-tools.ts";
 import { renderChartEditor } from "../tools/chart-editor/chart-editor.ts";
 import { renderCvBuilder } from "../tools/cv-builder/cv-builder.ts";
 import { renderDesignMaker } from "../tools/design-maker/design-maker.ts";
+import { renderPdfEditor } from "../tools/pdf-editor/pdf-editor.ts";
 import { renderVideoTrimmer } from "../tools/video-trimmer/video-trimmer.ts";
 import { renderLoginModal, type LoginModalHandle } from "../auth/login-modal.ts";
 import { renderAccountPage } from "../auth/account-page.ts";
 import type { User } from "../../../edge/types.ts";
-
-type AppEditorType = EditorShellType | "design";
 
 /** Pages d'accueil publiées par langue (seo/build.mjs, content/site.json). */
 const LOCALE_HOME_PATHS: Record<Locale, string> = { en: "/", fr: "/fr/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
@@ -37,7 +35,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   let platformPage: PlatformPage = "home";
 
   let activeToolId: SidebarToolId = "remove-bg";
-  let editorType: AppEditorType | null = null;
+  let editorType: EditorRoute | null = null;
   let currentUser: User | null = null;
   let loginModal: LoginModalHandle | null = null;
 
@@ -47,11 +45,11 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
   // Si ?tool= ou ?editor= est dans l'URL, naviguer directement
   const urlParams = new URLSearchParams(window.location.search);
   const urlTool = urlParams.get("tool");
-  const urlEditor = urlParams.get("editor") as AppEditorType | null;
+  const urlEditor = urlParams.get("editor") as EditorRoute | null;
   if (urlTool) {
     isHomepage = false;
     if (TOOLS_PANEL_IDS.has(urlTool)) activeToolId = urlTool as SidebarToolId;
-  } else if (urlEditor && ["video", "cv", "chart", "design"].includes(urlEditor)) {
+  } else if (urlEditor && ["video", "cv", "chart", "design", "pdf"].includes(urlEditor)) {
     editorType = urlEditor;
     isHomepage = false;
   }
@@ -120,7 +118,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     }
   }
 
-  function goToEditor(type: AppEditorType): void {
+  function goToEditor(type: EditorRoute): void {
     editorType = type;
     isHomepage = false;
     isAccountPage = false;
@@ -182,7 +180,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     resultPanel?.destroy();
     root.innerHTML = "";
     document.documentElement.lang = locale;
-    document.body.classList.toggle("theme-home", isHomepage || isAccountPage || !editorType);
+    document.body.classList.add("theme-home");
     const dict = getDictionary(locale);
 
     const skipLink = document.createElement("a");
@@ -282,8 +280,8 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
       if (editorType === "chart") editorEl = renderChartEditor(goBack);
       else if (editorType === "cv") editorEl = renderCvBuilder(goBack);
       else if (editorType === "design") editorEl = renderDesignMaker(goBack);
-      else if (editorType === "video") editorEl = renderVideoTrimmer(goBack);
-      else editorEl = renderEditorShell({ type: editorType as EditorShellType, onBack: goBack });
+      else if (editorType === "pdf") editorEl = renderPdfEditor(goBack);
+      else editorEl = renderVideoTrimmer(goBack);
 
       root.append(editorEl);
       return;
