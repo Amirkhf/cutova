@@ -124,9 +124,13 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
 - `src/ui/shell/` — `platform-layout.ts` (layout sidebar desktop + bottom-nav mobile),
   `platform-nav.ts` (navigation inter-pages platform), `app-sidebar.ts` (sidebar 9 outils,
   4 catégories ; barre horizontale mobile), `platform-nav.css`, `app-sidebar.css`.
-- `src/ui/home/platform-home.ts` + `platform-home.css` — page d'accueil Canva-style : recherche,
-  5 catégories, 7 cartes "démarrer vite" (1 active : remove-bg ; 6 "Bientôt"), section projets
-  récents (état vide), drag & drop global.
+- `src/ui/home/platform-home.ts` + `platform-home.css` — page d'accueil Canva-style fidèle à la
+  maquette : titre + barre de recherche + 4 chips d'action rapide (Détourer, CV, Vidéo, Design),
+  5 catégories, "Vos projets récents" avec 4 vignettes mock (Portrait damier, CV mini indigo,
+  Photo produit, Affiche Nuit Jazz), "Démarrer vite" (7 cartes liées aux éditeurs ou outils),
+  "Modèles sélectionnés" avec filtres Tout/CV/Autres créations + grille de 10 mini-CV stylés
+  (Ardoise, Éditorial, Indigo, Gauge, Terracotta, Centré, Rosé, Frise, Encre, Soleil) et
+  6 templates design (Bientôt), drag & drop global.
 - `src/ui/home/platform-tools.ts` + `platform-tools.css` — grille de tous les outils
   (5 catégories, badges, liens vers les éditeurs et les outils image).
 - `src/ui/editors/editor-shell.ts` + `editor-shell.css` — shell placeholder (page "Bientôt")

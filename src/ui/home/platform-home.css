@@ -1,17 +1,4 @@
-/* ── Zone principale de la homepage platform ────────────────────────────── */
-
-.plat-layout {
-  display: flex;
-  align-items: stretch;
-  min-height: 100svh;
-}
-
-.plat-main {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  background: var(--color-bg);
-}
+/* ── Conteneur principal ──────────────────────────────────────────────────── */
 
 .plat-home {
   padding: 32px 40px 80px;
@@ -22,27 +9,25 @@
 
 /* ── Titre ───────────────────────────────────────────────────────────────── */
 
-.plat-home-header {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
 .plat-home-title {
   font-family: var(--font-body);
   font-size: clamp(1.75rem, 2vw + 1rem, 2.5rem);
   font-weight: 700;
   color: #1A1A2E;
-  margin: 0;
+  margin: 0 0 20px;
+  text-align: center;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
-/* ── Barre de recherche ─────────────────────────────────────────────────── */
+/* ── Recherche + chips ───────────────────────────────────────────────────── */
 
-.plat-search-wrap {
+.plat-search-section {
   display: flex;
-  justify-content: center;
-  margin-bottom: 32px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 36px;
 }
 
 .plat-search-bar {
@@ -50,7 +35,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  max-width: 700px;
+  max-width: 680px;
   padding: 12px 20px;
   background: var(--color-surface);
   border: 2px solid var(--color-accent);
@@ -72,7 +57,44 @@
   color: var(--color-text-secondary);
 }
 
-/* ── Grille 5 catégories ─────────────────────────────────────────────────── */
+.plat-action-chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.plat-action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+              background var(--duration-fast) var(--ease-standard),
+              transform var(--duration-fast) var(--ease-standard);
+  white-space: nowrap;
+}
+
+.plat-action-chip:hover {
+  border-color: var(--color-accent);
+  background: #EDE8FF;
+  transform: translateY(-1px);
+}
+
+.plat-action-chip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ── Catégories ──────────────────────────────────────────────────────────── */
 
 .plat-categories-section {
   margin-bottom: 40px;
@@ -161,6 +183,166 @@
   border-radius: 2px;
 }
 
+/* ── Projets récents ─────────────────────────────────────────────────────── */
+
+.plat-recent-section {
+  margin-bottom: 40px;
+}
+
+.plat-project-row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.plat-project-row::-webkit-scrollbar {
+  height: 4px;
+}
+
+.plat-project-row::-webkit-scrollbar-thumb {
+  background: var(--color-border-subtle);
+  border-radius: 2px;
+}
+
+.plat-project-card {
+  flex-shrink: 0;
+  width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.plat-project-card:hover .plat-project-thumb {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.plat-project-thumb {
+  width: 160px;
+  height: 160px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+/* Portrait : fond damier */
+.plat-project-thumb--portrait {
+  background:
+    repeating-conic-gradient(#dde0e6 0% 25%, #fff 0% 50%)
+    0 0 / 14px 14px;
+}
+
+.plat-project-silhouette {
+  width: 70%;
+  height: 70%;
+  display: block;
+}
+
+/* CV */
+.plat-project-thumb--cv {
+  background: #fff;
+  align-items: flex-start;
+  padding: 0;
+}
+
+.plat-project-cv-mini {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.plat-project-cv-header {
+  background: #4F46E5;
+  height: 38%;
+  flex-shrink: 0;
+}
+
+.plat-project-cv-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.plat-project-cv-name {
+  height: 8px;
+  border-radius: 4px;
+  background: #2D3748;
+  width: 70%;
+  margin-bottom: 4px;
+}
+
+.plat-project-cv-line {
+  height: 5px;
+  border-radius: 3px;
+  background: #CBD5E0;
+}
+
+.plat-project-cv-sep {
+  height: 1px;
+  background: #E2E8F0;
+  margin: 4px 0;
+}
+
+/* Produit */
+.plat-project-thumb--product {
+  background: #F3F4F6;
+}
+
+/* Nuit Jazz */
+.plat-project-thumb--nuit-jazz {
+  background: #0F172A;
+}
+
+.plat-project-nuit-jazz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.plat-project-nj-text {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  text-align: center;
+  border: 2px solid #fff;
+  padding: 8px 14px;
+}
+
+.plat-project-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plat-project-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.plat-project-meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
 /* ── Démarrer vite ───────────────────────────────────────────────────────── */
 
 .plat-quick-section {
@@ -186,7 +368,7 @@
 
 .plat-quick-card {
   flex-shrink: 0;
-  width: 155px;
+  width: 150px;
   height: 155px;
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -195,9 +377,9 @@
   flex-direction: column;
   align-items: center;
   padding: 0 12px 16px;
-  position: relative;
   font-family: var(--font-body);
-  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+  transition: transform var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard);
   text-align: center;
   cursor: default;
 }
@@ -218,7 +400,7 @@ button.plat-quick-card:focus-visible {
 }
 
 div.plat-quick-card {
-  opacity: 0.85;
+  opacity: 0.75;
 }
 
 .plat-quick-icon {
@@ -246,35 +428,212 @@ div.plat-quick-card {
   margin-top: 2px;
 }
 
-.plat-quick-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: var(--color-border-subtle);
-  color: var(--color-text-secondary);
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
+/* ── Modèles sélectionnés ────────────────────────────────────────────────── */
+
+.plat-templates-section {
+  margin-bottom: 60px;
+}
+
+.plat-filter-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.plat-filter-tab {
+  padding: 6px 16px;
   border-radius: var(--radius-pill);
-  letter-spacing: 0.03em;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard),
+              color var(--duration-fast) var(--ease-standard),
+              border-color var(--duration-fast) var(--ease-standard);
 }
 
-/* ── Reprendre ───────────────────────────────────────────────────────────── */
-
-.plat-recent-section {
-  margin-bottom: 40px;
+.plat-filter-tab--active {
+  background: #1A1A2E;
+  color: #fff;
+  border-color: #1A1A2E;
 }
 
-.plat-recent-empty {
+.plat-filter-tab:hover:not(.plat-filter-tab--active) {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.plat-filter-tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.plat-tpl-row-label {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin: 0 0 12px;
+  letter-spacing: 0.01em;
+}
+
+.plat-tpl-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+  scrollbar-width: thin;
+}
+
+.plat-tpl-row::-webkit-scrollbar {
+  height: 4px;
+}
+
+.plat-tpl-row::-webkit-scrollbar-thumb {
+  background: var(--color-border-subtle);
+  border-radius: 2px;
+}
+
+/* ── Template card ───────────────────────────────────────────────────────── */
+
+.plat-tpl-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  cursor: default;
+}
+
+.plat-tpl-card:hover .plat-cv-mini,
+.plat-tpl-card:hover .plat-other-mini {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Mini CV (A4 proportion ~1:1.41) */
+.plat-cv-mini {
+  width: 108px;
+  height: 152px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.plat-cv-mini-header {
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 8px 6px;
+}
+
+.plat-cv-mini-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: 7px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 80px;
-  background: var(--color-surface);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.15);
+}
+
+.plat-cv-mini-body {
+  flex: 1;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plat-cv-mini-name {
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+  width: 65%;
+  margin-bottom: 2px;
+  opacity: 0.6;
+}
+
+.plat-cv-mini-line {
+  height: 4px;
+  border-radius: 2px;
+}
+
+.plat-cv-mini-sep {
+  height: 1px;
+  background: currentColor;
+  opacity: 0.1;
+  margin: 3px 0;
+}
+
+/* Mini autre template (carré) */
+.plat-other-mini {
+  width: 108px;
+  height: 108px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.plat-other-mini-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding: 0 8px;
+  line-height: 1.3;
+}
+
+/* Badge Bientôt sur template */
+.plat-tpl-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(0,0,0,0.55);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.plat-tpl-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.plat-tpl-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.plat-tpl-type {
+  font-size: 11px;
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
 }
 
 /* ── Drag & drop ─────────────────────────────────────────────────────────── */
@@ -289,7 +648,7 @@ div.plat-quick-card {
   z-index: 50;
 }
 
-/* ── Mobile header (logo "cutova") ───────────────────────────────────────── */
+/* ── Mobile header ───────────────────────────────────────────────────────── */
 
 .plat-mobile-logo {
   display: none;
@@ -320,16 +679,12 @@ div.plat-quick-card {
   .plat-home-title {
     font-size: 1.75rem;
     text-align: left;
-  }
-
-  .plat-home-header {
-    text-align: left;
     margin-bottom: 16px;
   }
 
-  .plat-search-wrap {
-    justify-content: flex-start;
-    margin-bottom: 20px;
+  .plat-search-section {
+    align-items: flex-start;
+    margin-bottom: 24px;
   }
 
   .plat-search-bar {
@@ -337,9 +692,25 @@ div.plat-quick-card {
     padding: 10px 16px;
   }
 
-  /* Sur mobile : catégories en colonne (rangées) */
+  .plat-action-chips {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .plat-action-chip span {
+    display: none;
+  }
+
+  .plat-action-chip {
+    padding: 8px;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+  }
+
   .plat-categories {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
 
@@ -347,13 +718,13 @@ div.plat-quick-card {
     flex-direction: row;
     align-items: center;
     min-height: 56px;
-    padding: 0 16px;
-    gap: 12px;
+    padding: 0 14px;
+    gap: 10px;
   }
 
   .plat-category-title {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .plat-category-subtitle {
@@ -366,7 +737,16 @@ div.plat-quick-card {
 
   .plat-quick-card {
     width: 130px;
-    height: 130px;
+    height: 135px;
+  }
+
+  .plat-project-card {
+    width: 140px;
+  }
+
+  .plat-project-thumb {
+    width: 140px;
+    height: 140px;
   }
 }
 

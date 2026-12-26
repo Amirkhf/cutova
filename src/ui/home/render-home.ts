@@ -105,6 +105,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     // Page "home" (et modèles/projets → renvoient sur home pour l'instant)
     return renderPlatformHome({
       onGoToTool: goToTool,
+      onGoToEditor: goToEditor,
       onNavigateToTools: () => goToPlatformPage("tools"),
       onDropFile: (file) => goToTool("remove-bg", file),
       onCreateClick: () => fileInput.click(),
