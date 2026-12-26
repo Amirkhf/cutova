@@ -5,7 +5,7 @@ import { renderEditor, type EditorHandle } from "../editor/editor.ts";
 import { renderTools, type ToolsHandle } from "../tools/tools.ts";
 import { renderSidebar, type SidebarHandle, type SidebarToolId } from "../shell/app-sidebar.ts";
 import { renderPlatformLayout, type PlatformLayoutHandle, type PlatformPage } from "../shell/platform-layout.ts";
-import { renderNewHomepage } from "./new-homepage.ts";
+import { buildHeader, renderNewHomepage } from "./new-homepage.ts";
 import { renderPlatformTools, type ToolCategory } from "./platform-tools.ts";
 import { renderEditorShell, type EditorShellType } from "../editors/editor-shell.ts";
 import { renderChartEditor } from "../tools/chart-editor/chart-editor.ts";
@@ -182,7 +182,7 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     resultPanel?.destroy();
     root.innerHTML = "";
     document.documentElement.lang = locale;
-    document.body.classList.toggle("theme-home", isHomepage || isAccountPage);
+    document.body.classList.toggle("theme-home", isHomepage || isAccountPage || !editorType);
     const dict = getDictionary(locale);
 
     const skipLink = document.createElement("a");
@@ -296,7 +296,12 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     // Retirer le bottom-nav du body s'il y était
     document.querySelector(".plat-bottom-nav")?.remove();
 
-    const header = renderHeader({ dict, locale, onLocaleChange });
+    // Même en-tête que l'accueil, avec en plus les menus Outils (mobile) et Langue.
+    const header = buildHeader({ onGoToEditor: goToEditor, onGoToTools: goToTools });
+    header.classList.add("home-header");
+    const menus = renderHeader({ dict, locale, onLocaleChange }).querySelector(".home-nav")!;
+    menus.setAttribute("aria-label", dict.header.menuButton);
+    header.querySelector(".nh-nav")!.after(menus);
 
     uploadCard = renderUploadCard({
       dict,
@@ -319,7 +324,10 @@ export function renderHome(root: HTMLElement, initialLocale: Locale): void {
     const main = document.createElement("main");
     main.id = "home-main";
     main.className = "home-main";
-    main.append(uploadCard.element, resultPanel.element);
+    const intro = document.createElement("div");
+    intro.className = "tool-intro";
+    intro.innerHTML = `<h1 class="nh-title">${dict.hero.title}</h1><p class="nh-subtitle">${dict.hero.subtitle}</p><p class="tool-intro-note">${dict.hero.reassurance}</p>`;
+    main.append(intro, uploadCard.element, resultPanel.element);
 
     const detourageSection = document.createElement("div");
     detourageSection.className = "app-detourage";

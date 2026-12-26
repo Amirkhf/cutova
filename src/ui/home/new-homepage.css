@@ -10,8 +10,14 @@ body.theme-home {
   --color-border-subtle: #d4cebc;
   --color-border-strong: #9b9080;
   --color-surface: #ffffff;
+  --font-body: "Schibsted Grotesk", "Inter Variable", system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --weight-heading: 800;
+  --weight-body-medium: 700;
+  --shadow-sm: none;
+  --shadow-md: none;
   background: var(--color-bg);
-  font-family: "Schibsted Grotesk", "Inter Variable", "Inter", system-ui, sans-serif;
+  font-family: var(--font-body);
 }
 
 /* ── Page d'accueil ─────────────────────────────────────────────────────── */

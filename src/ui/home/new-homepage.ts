@@ -210,7 +210,8 @@ const LOGO = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"
 
 const NAV_CATEGORIES: ToolCategory[] = ["Image", "Vidéo", "Design", "Documents", "Graphiques"];
 
-function buildHeader({ onGoToEditor, onGoToTools }: NewHomepageOptions): HTMLElement {
+/** En-tête commun à l'accueil et aux outils image. */
+export function buildHeader({ onGoToEditor, onGoToTools }: Pick<NewHomepageOptions, "onGoToEditor" | "onGoToTools">): HTMLElement {
   const header = document.createElement("header");
   header.className = "nh-header";
 

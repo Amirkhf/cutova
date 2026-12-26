@@ -1,0 +1,135 @@
+/* Outils image (détourage…) aux couleurs de l'accueil. Uniquement l'habillage : aucun calcul ne change. */
+
+.theme-home .home-header {
+  padding: 0 32px;
+  border-bottom: 2px solid #16204a;
+}
+
+.theme-home .btn {
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.theme-home .btn-secondary {
+  border: 2px solid #16204a;
+}
+
+/* Barre latérale : l'outil actif est plein, comme l'onglet actif de l'accueil */
+/* Texte des pastilles « IA » lisible sur le bleu */
+.theme-home .tools-card-badge {
+  color: #fff;
+}
+
+.theme-home .app-sidebar-item[aria-current="page"],
+.theme-home .app-sidebar-item[aria-current="page"] .app-sidebar-icon {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.theme-home .app-sidebar-item[aria-current="page"] .app-sidebar-badge {
+  background: #fff;
+  color: var(--color-accent);
+}
+
+/* Présentation, puis carte d'envoi avec le ruban jaune */
+.tool-intro {
+  align-self: center;
+}
+
+.tool-intro-note {
+  margin-top: var(--space-4);
+  font-family: "Caveat", cursive;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.theme-home .upload-card {
+  position: relative;
+  border: 2px dashed #16204a;
+  border-radius: 14px;
+}
+
+.theme-home .upload-card::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: calc(50% - 55px);
+  width: 110px;
+  height: 30px;
+  background: rgba(245, 179, 1, 0.75);
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+/* Le résultat remplace la présentation, et ne passe pas sous l'en-tête collant */
+.home-main:has(.result-panel:not([hidden])) .tool-intro {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.theme-home .tools-section--sidebar .tools-panel {
+  margin-top: 16px;
+}
+
+.theme-home .result-panel {
+  scroll-margin-top: calc(var(--header-h) + 16px);
+}
+
+/* Résultat : cadre photo blanc et onglets de l'accueil */
+.theme-home .compare-frame {
+  border: 8px solid #fff;
+  border-radius: 6px;
+}
+
+.theme-home .editor-tabs {
+  border-bottom: 3px solid var(--color-accent);
+}
+
+.theme-home .editor-tab {
+  border: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.theme-home .editor-tab[aria-selected="true"] {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.theme-home .editor-fieldset,
+.theme-home .result-fieldset {
+  border: 2px solid var(--color-border-subtle);
+  background: var(--color-surface);
+}
+
+@media (min-width: 1024px) {
+  .theme-home .home-header .dd-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .theme-home .app-sidebar {
+    height: auto;
+  }
+
+  .theme-home .app-sidebar-item {
+    width: auto;
+    min-height: 44px;
+  }
+
+  .tool-intro {
+    order: -2;
+  }
+
+  .theme-home .home-header {
+    padding: 8px 20px;
+  }
+
+  .theme-home .home-header .home-nav {
+    margin-left: auto;
+  }
+}

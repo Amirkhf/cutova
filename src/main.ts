@@ -13,6 +13,7 @@ import "./ui/result/result.css";
 import "./ui/editor/editor.css";
 import "./ui/tools/tools.css";
 import "./seo/seo.css";
+import "./ui/home/tool-theme.css";
 import { resolveLocale } from "./i18n/index.ts";
 import { renderHome } from "./ui/home/render-home.ts";
 import { initGallery } from "./ui/home/gallery.ts";

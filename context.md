@@ -839,7 +839,7 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
 
 - **(2026-12-26) Accueil beige** (branche `feat/accueil-beige`) : `src/ui/home/new-homepage.ts/.css` (maquette
   `maquette-cutova/`) remplace `platform-home.ts/.css` (violet, gardé mais plus importé). Page Outils inchangée
-  (barre latérale, connexion). Actions sans outil : « Bientôt disponible ». Bloc « Un mot de » absent (texte à fournir).
+  (barre latérale, connexion). Outils image (détourage) habillés pareil : `src/ui/home/tool-theme.css`. Actions sans outil : « Bientôt disponible ». Bloc « Un mot de » absent (texte à fournir).
 
 ## Prochaine étape
 1. **Phase 1 auditée + testée (branche `phase-1`)** : tester avec une vraie clé Resend puis ouvrir la PR. Commande locale ci-dessous.
