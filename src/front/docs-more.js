@@ -2,7 +2,7 @@
 import * as C from './core.js';
 const { t, lib } = C;
 const lines = s => String(s || '').split(/\n/).map(x => x.trim()).filter(Boolean), list = s => String(s || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
-const FACE = { Lora: 'Georgia', Playfair: 'Georgia' };
+const FACE = Object.fromEntries('Lora Playfair Garamond Cormorant SourceSerif DMSerif Instrument Fraunces Marcellus'.split(' ').map(f => [f, 'Georgia']));
 
 /** Le CV en Word : une seule colonne, de vrais titres et de vraies puces, pour rester facile à corriger et à lire par un logiciel de tri. */
 export async function cvWord(d, { col, font, title: headFont, photo }) {

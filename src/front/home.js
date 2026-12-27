@@ -21,8 +21,8 @@ requestAnimationFrame(tick);
 
 /* ---------- cartes dépliantes ---------- */
 let open=-1;const box=$('outils');
-const show=k=>{open=k;for(const b of box.querySelectorAll('.cat'))b.setAttribute('aria-expanded',+b.dataset.k===k);for(const f of box.querySelectorAll('.fold'))f.classList.toggle('on',+f.dataset.k===k)};
-box.onclick=e=>{const b=e.target.closest('.cat');if(!b)return;const k=+b.dataset.k;show(open===k?-1:k);if(open>=0)setTimeout(()=>{if(open===k)$('f'+k).scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})},480)};
+const show=k=>{open=k;for(const b of box.querySelectorAll('button.cat'))b.setAttribute('aria-expanded',+b.dataset.k===k);for(const f of box.querySelectorAll('.fold'))f.classList.toggle('on',+f.dataset.k===k)};
+box.onclick=e=>{const b=e.target.closest('button.cat');if(!b)return;const k=+b.dataset.k;show(open===k?-1:k);if(open>=0)setTimeout(()=>{if(open===k)$('f'+k).scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})},480)};
 
 
 /* ---------- labo ----------

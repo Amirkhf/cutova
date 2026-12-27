@@ -11,7 +11,7 @@ const words = (...l) => Object.fromEntries(l.map(k => [k, S])), full = shape => 
 
 const ENTRY = obj(words('role', 'place', 'dates', 'text')), CV_D = { ...words('name', 'title', 'email', 'phone', 'city', 'link', 'profile', 'skills', 'langs', 'hobbies', 'certs'), exp: list(ENTRY, 200), edu: list(ENTRY, 200) };
 const shapes = clean => ({
-  'resume-builder': full({ own: () => true, d: must({ ...CV_D, photo: IMG, round: IMG }, Object.keys(CV_D)), s: must({ tpl: N(0), photo: B, one: B, zoom: v => Math.min(1.2, Math.max(.8, N(1)(v))), col: HEX(null), ad: S }, ['tpl', 'photo', 'one']) }),
+  'resume-builder': full({ own: () => true, d: must({ ...CV_D, photo: IMG, round: IMG }, Object.keys(CV_D)), s: must({ tpl: v => typeof v === 'string' && /^[a-z]{2,20}$/.test(v) ? v : N(0)(v), photo: B, one: B, zoom: v => Math.min(1.2, Math.max(.8, N(1)(v))), col: HEX(null), ad: S }, ['tpl', 'photo', 'one']) }),
   'cover-letter': full({ ...words('name', 'title', 'email', 'phone', 'city', 'to', 'date', 'subj', 'body'), tpl: ONE('band', 'line', 'plain'), col: HEX('#5f6b51'), font: ONE('Schibsted', 'Poppins', 'Lora'), size: v => Math.min(13, Math.max(9, N(11)(v))), sig: IMG, one: v => v !== false }),
   'invoice-generator': must({ type: ONE('inv', 'quo'), ...words('no', 'date', 'due', 'from', 'to', 'note', 'iban', 'bic'), rows: list(full({ d: S, q: N(0), p: N(0), v: N(0) }), 500), vat: B, cur: ONE('EUR', 'CHF', 'GBP', 'USD', 'CAD'), disc: N(0), paid: N(0), col: HEX('#5f6b51'), logo: IMG }, ['type', 'no', 'date', 'due', 'from', 'to', 'note', 'rows', 'vat', 'cur', 'disc', 'col', 'logo']),
   'write-document': must({ html: v => clean(S(v)), ...words('title', 'sub', 'by', 'info'), col: HEX('#5f6b51'), logo: IMG }, ['html', 'title', 'sub', 'by', 'info']),

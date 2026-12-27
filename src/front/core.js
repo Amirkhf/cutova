@@ -122,6 +122,13 @@ export const lib = n => libs[n] ||= new Promise((r, j) => { const s = document.c
 const fonts = {};
 export const FONTS = { Schibsted: [400, 700, 900], Poppins: [400, 700], Playfair: [400, 700], Lora: [400, 700], Anton: [400], Pacifico: [400] };
 export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${n}.ttf`).then(r => r.arrayBuffer());
+/** Polices des modèles : chargées seulement quand un modèle, un projet ou la liste des polices les demande (needFonts). `i` : italique. */
+export const FONTS_PLUS = { Archivo: ['400', '800'], Barlow: ['400', '700', '900i'], Bebas: ['400'], Bowlby: ['400'], Bricolage: ['400', '700', '800'], Caveat: ['700'], Cormorant: ['400', '700', '400i'], DMMono: ['400', '700'], DMSans: ['400', '700', '400i'], DMSerif: ['400', '400i'], Fraunces: ['400', '700', '900', '400i'], Garamond: ['400', '700', '400i'], GreatVibes: ['400'], Instrument: ['400', '400i'], Jost: ['400', '700', '400i'], Lato: ['400', '700', '400i'], Limelight: ['400'], Manrope: ['400', '700'], Marcellus: ['400'], Monoton: ['400'], Montserrat: ['400', '700', '400i'], Oswald: ['400', '700'], Poiret: ['400'], Shrikhand: ['400'], SourceSerif: ['400', '700', '400i'], SpaceGrotesk: ['400', '700'], Syne: ['700', '800'], Unbounded: ['400', '800'] };
+export const FONT_NAMES = { Bowlby: 'Bowlby One', DMMono: 'DM Mono', DMSans: 'DM Sans', DMSerif: 'DM Serif', GreatVibes: 'Great Vibes', Instrument: 'Instrument Serif', Poiret: 'Poiret One', SourceSerif: 'Source Serif', SpaceGrotesk: 'Space Grotesk' };
+const plus = {}, plusOk = new Set(Object.keys(FONTS));
+export const hasFont = f => plusOk.has(f) || !FONTS_PLUS[f];
+/** Polices nommées, ou trouvées dans un dessin enregistré (texte JSON : « CuSyne »). */
+export const needFonts = l => Promise.all([...new Set(typeof l === 'string' ? [...l.matchAll(/"Cu(\w+)"/g)].map(m => m[1]) : l)].filter(f => FONTS_PLUS[f]).map(f => plus[f] ||= Promise.all(FONTS_PLUS[f].map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: w.replace('i', ''), style: w.endsWith('i') ? 'italic' : 'normal' }); await x.load(); document.fonts.add(x) })).then(() => { plusOk.add(f); globalThis.fabric?.cache?.clearFontCache?.('Cu' + f) }).catch(e => { delete plus[f]; throw e })));
 let faces; export const loadFaces = () => faces ||= Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: String(w) }); await x.load(); document.fonts.add(x) })));
 export const unzip = async f => { await lib('fflate.js'); return fflate.unzipSync(new Uint8Array(await f.arrayBuffer())) };
 export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
