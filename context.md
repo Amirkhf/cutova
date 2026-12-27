@@ -17,10 +17,10 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - `src/ui/editors/` : pièces communes des studios. `studio.ts/.css` (boutons, menus, panneaux), `icons.ts`, `sheet-stage.ts` (feuille A4, zoom, PDF), `sheet-editor.ts` (lettre, facture), `photo-search.ts`.
 - `src/ui/tools/design-maker/` : `scene.ts` (modèle et dessin, même code écran / export), `formats.ts` (27 formats), `templates.ts` + `social.ts` (modèles ; `social.ts` écrit une mise en page une fois pour toutes les hauteurs), `panels.ts`, `toolbar.ts`, `output.ts` (PNG, JPG, PDF, PPTX, GIF, MP4), `online.ts` (projet en ligne).
 - `src/ui/tools/design-maker/apps/` : galerie d'applis (`apps.ts`), dessin (`make.ts`), `barcode.ts`, `photo-effects.ts`, `series.ts`.
-- `src/ui/tools/cv-builder/` : `cv-model.ts`, `cv-templates.ts` (50), `cv-sheet.ts`, `cv-import.ts` (PDF, Word, texte), `cv-match.ts` (annonce), `cv-ad.ts` (IA).
+- `src/ui/tools/cv-builder/` : `cv-model.ts`, `cv-templates.ts` (50), `cv-sheet.ts`, `cv-import.ts` (PDF, Word, texte), `cv-scan.ts` (photo, couleurs, colonnes lues sur la page PDF dessinée), `cv-docx.ts` (idem pour Word), `cv-look.ts` (style relevé, modèle « import », `cleanLook`), `cv-store.ts` (« Mes CV », IndexedDB `cutova-cv`), `cv-match.ts` (annonce), `cv-ad.ts` (IA).
 - `src/ui/tools/document/` : Tiptap, vraies pages A4 (`pages.ts`), 13 modèles, export Word (`docx.ts`).
 - `src/ui/tools/montage/` : `model.ts`, `paint.ts` (image finale), `subtitles.ts`, `store.ts` (reprise automatique), `voice.ts` (micro), `video-templates.ts` (10), `export-video.ts`.
-- `src/ui/cloud/` : compte, barre de projet, partage, page « Mon compte ».
+- `src/ui/cloud/` : `local-projects.ts` (« Mes projets » de l'appareil : CV et designs, page compte et accueil), compte, barre de projet, partage, page « Mon compte ».
 - `src/core/` : `inference/` (détourage), `export/` (PDF avec vrai texte : `dom-to-pdf.ts`, `pdf-fonts.ts`), `pdf/` (`lock.ts` : mot de passe AES-256 par qpdf), `cloud/api.ts`.
 - `edge/` : logique serveur (testée avec une vraie base SQLite dans `tests/unit/edge-kit.ts`). `functions/api/` : points d'entrée.
 - Images du site : `scripts/tool-previews.mjs`, `template-shots.mjs`, `home-shots.mjs` (serveur de dev sur 5174). Musiques : `scripts/music/compose.py`.
@@ -64,6 +64,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 ## Décisions
 - Pied de page : le nom et les 3 pages légales, rien d'autre. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
+- Ancien CV importé : redessiné en vrai texte modifiable avec le style mesuré, pas copié en image. Polices : équivalent libre le plus proche (Arimo, Carlito, Tinos ont les largeurs d'Arial, Calibri, Times). Chaque import crée un CV de plus. Limite connue : dates écrites sur deux lignes, formes décoratives.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
 - Une seule couleur de marque (bleu) pour toutes les familles d'outils ; aperçus sur fond bleu clair.
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).

@@ -1,9 +1,30 @@
+import type { Look } from "./cv-look.ts";
 import type { Cv } from "./cv-model.ts";
 import type { Row } from "../../editors/sheet-editor.ts";
 
-/** Une ligne lue dans l'ancien CV ; `size` = taille du texte si elle est connue. */
-export interface Line { text: string; size?: number }
-export type Imported = Pick<Cv, "fields" | "exp" | "edu" | "projects"> & { /** Lignes qu'on n'a pas su ranger. */ rest: string[] };
+/** Une ligne lue dans l'ancien CV, avec ce que le fichier dit de sa mise en forme (longueurs en px, feuille de 794). */
+export interface Line {
+  text: string; size?: number; x?: number; y?: number; w?: number; font?: string; bold?: boolean; color?: string; bg?: string; col?: "side" | "main";
+  align?: string; border?: string; page?: number;
+  /** Deux lignes réunies (nom sur deux lignes). */
+  split?: boolean;
+  /** Distance entre le début de la ligne et son deuxième morceau (« dates | poste »). */
+  gap?: number;
+  /** Ce deuxième morceau est-il en gras ? */
+  gapBold?: boolean;
+  /** Une partie de la ligne est en gras, l'autre non. */
+  mixed?: boolean;
+  /** Écrite lettre par lettre. */
+  spaced?: boolean;
+}
+export type Imported = Pick<Cv, "fields" | "exp" | "edu" | "projects"> & {
+  /** Lignes qu'on n'a pas su ranger. */
+  rest: string[];
+  /** Lignes repères, pour relever le style. */
+  marks: { lines: Line[]; heads: [string, Line][]; name?: Line; job?: Line; contact?: Line };
+  /** Présentation des listes : « text » (virgules), « bullets » (puces), sinon une par ligne. */
+  lists: Record<string, string>;
+};
 
 export const plain = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’]/g, "'").trim();
 
@@ -21,10 +42,17 @@ const HEADINGS: [string, RegExp][] = [
 
 const headingOf = (text: string): string | null => {
   const t = plain(text).replace(/[:•|_\-–—]+$/g, "").replace(/^[^a-z]+/, "").trim();
-  // Titres écrits « C O N T A C T ».
-  const joined = /^(\S )+\S$/.test(t) ? t.replaceAll(" ", "") : t;
-  return joined.length > 40 ? null : (HEADINGS.find(([, re]) => re.test(joined))?.[0] ?? null);
+  return t.length > 40 ? null : (HEADINGS.find(([, re]) => re.test(t))?.[0] ?? null);
 };
+/** Titres écrits « C O N T A C T » : l'espace entre les mots est perdu, on le remet pour les titres courants. */
+const WORDS = ["centres d'interets", "centres d'interet", "centre d'interet", "experiences professionnelles", "experience professionnelle", "parcours professionnel", "a propos de moi", "a propos", "savoir faire", "savoir etre", "work experience", "about me"];
+function unspace(text: string): { text: string; spaced?: boolean } {
+  if (!/^(\S ){3,}\S$/.test(text)) return { text };
+  const joined = text.replaceAll(" ", "");
+  const words = WORDS.find((w) => w.replaceAll(" ", "") === plain(joined))?.split(" ") ?? [joined];
+  let at = 0;
+  return { text: words.map((w) => joined.slice(at, (at += w.length))).join(" "), spaced: true };
+}
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+\w/;
 const PHONE = /(?:\+\d{1,3}[\s.-]?)?(?:\(0\)\s?)?\(?\d{1,4}\)?(?:[\s.-]?\d{2,4}){3,5}/;
@@ -34,8 +62,8 @@ const CITY = /\b\d{5},?\s+(\p{Lu}[\p{L}' -]{2,40})/u;
 const MONTH = "(?:janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|december|[ée]t[ée]|summer)\\.?";
 const POINT = `(?:(?:\\d{1,2}[/.])?(?:\\d{1,2}[/.])?(?:${MONTH}\\s+)?(?:19|20)\\d{2})`;
 const NOW = "(?:aujourd['’]hui|ce jour|pr[ée]sent|actuel(?:lement)?|en cours|now|today|current)";
-const DATES = new RegExp(`(?:(?:depuis|since|de|du|from|from the)\\s+)?(?:${MONTH}\\s*)?${POINT}(?:\\s*(?:-|–|—|à|a|au|to|until|/|>|→)\\s*(?:${MONTH}\\s*)?(?:${POINT}|${NOW}))?`, "i");
-const BULLET = /^\s*[•●▪◦‣∙·*✓➢►–—-]\s+/;
+export const DATES = new RegExp(`(?:(?:depuis|since|de|du|from|from the)\\s+)?(?:${MONTH}\\s*)?${POINT}(?:\\s*(?:-|–|—|à|a|au|to|until|/|>|→)\\s*(?:${MONTH}\\s*)?(?:${POINT}|${NOW}))?`, "i");
+const BULLET = /^\s*[\ue000-\uf8ff•●▪◦‣∙·*✓➢►–—-]\s+/;
 
 const trimEdges = (s: string) => s.replace(/^[\s|,;:•·()–—-]+|[\s|,;:•·(–—-]+$/g, "").replace(/\s{2,}/g, " ");
 
@@ -64,7 +92,7 @@ export function entries(input: string[]): Row[] {
     const tasks: string[] = [];
     let bullet = false;
     block.forEach((l, i) => {
-      const text = trimEdges(i === at ? l.replace(date, " ") : l);
+      const text = trimEdges(i === at ? l.replace(date, " ") : l.replace(BULLET, ""));
       if (!text) return;
       if (BULLET.test(l)) { tasks.push(text); bullet = true; }
       // Suite d'une ligne trop longue.
@@ -83,9 +111,13 @@ export function entries(input: string[]): Row[] {
 /** Relit un ancien CV. Rien n'est inventé : ce qui n'est pas reconnu est rendu dans `rest`. */
 export function parseCv(lines: Line[]): Imported {
   let heading = false;
-  const clean = lines.map((l) => ({ ...l, text: l.text.slice(0, 2000).replace(/\s+/g, " ").trim() })).filter((l) => l.text)
+  const clean = lines.map((l) => ({ ...l, ...unspace(l.text.slice(0, 2000).replace(/\s+/g, " ").trim()) })).filter((l) => l.text)
     // En haut du CV, « Nom | e-mail | ville » sur une ligne sont des informations séparées.
     .flatMap((l) => { heading ||= !!headingOf(l.text); return heading ? [l] : l.text.split(" | ").map((text) => ({ ...l, text })); });
+  // « LINA » puis « MOREL » : le plus gros texte du CV, sur deux lignes, est le nom.
+  const max = Math.max(0, ...clean.map((l) => l.size ?? 0));
+  const at = clean.findIndex((l, i) => max > 0 && l.size === max && clean[i + 1]?.size === max && [l, clean[i + 1]].every((x) => /^\p{L}[\p{L}'’-]+$/u.test(x.text) && !headingOf(x.text)));
+  if (at >= 0) clean.splice(at, 2, { ...clean[at], text: `${clean[at].text} ${clean[at + 1].text}`, split: true });
   const all = clean.map((l) => l.text).join("\n");
   const fields: Row = {};
   const found = { email: EMAIL.exec(all)?.[0], lien: LINK.exec(all)?.[0], ville: CITY.exec(all)?.[1]?.trim() };
@@ -95,11 +127,24 @@ export function parseCv(lines: Line[]): Imported {
 
   const sections: Record<string, string[]> = { top: [] };
   const top: Line[] = [];
+  const heads: [string, Line][] = [];
   let current = "top";
+  // Deux colonnes : le nom peut arriver après la dernière rubrique de la première colonne. Il ouvre un nouvel en-tête.
+  const second = Math.max(0, ...clean.filter((l) => l.size !== max).map((l) => l.size ?? 0));
+  const big = max > second * 1.2 ? clean.find((l) => l.size === max && /^\p{L}[\p{L}'’.-]*(\s+\p{L}[\p{L}'’.-]*){1,3}$/u.test(l.text) && !headingOf(l.text)) : undefined;
+  // Puces dessinées et non écrites : on les reconnaît au retrait.
+  const startOf = (l: Line) => (l.gap && DATES.test(l.text.split(" | ")[0]) ? l.x! + l.gap : l.x!);
+  const indent = (section: string, line: Line): string => {
+    if (!/^(exp|edu|projects)$/.test(section) || line.x === undefined || BULLET.test(line.text) || DATES.test(line.text)) return line.text;
+    const near = clean.filter((l) => l.page === line.page && !headingOf(l.text) && Math.abs(startOf(l) - line.x!) < 40 && Math.abs(l.y! - line.y!) < 200);
+    const dx = line.x - Math.min(...near.map(startOf));
+    return dx > 6 && dx < 40 && !line.bold ? `• ${line.text}` : line.text;
+  };
   for (const line of clean) {
     const heading = headingOf(line.text);
-    if (heading) { current = heading; sections[current] ??= []; continue; }
-    (sections[current] ??= []).push(line.text);
+    if (line === big) current = "top";
+    if (heading) { if (!heads.some(([id]) => id === heading)) heads.push([heading, line]); current = heading; sections[current] ??= []; continue; }
+    (sections[current] ??= []).push(indent(current, line));
     if (current === "top" || current === "contact") top.push(line);
   }
 
@@ -107,7 +152,8 @@ export function parseCv(lines: Line[]): Imported {
   const isName = (t: string) => /^\p{L}[\p{L}'’.-]*(\s+\p{L}[\p{L}'’.-]*){1,3}$/u.test(t) && t.length < 45 && !contactLine(t);
   const candidates = [...top, ...clean].filter((l) => isName(l.text) && !headingOf(l.text));
   const biggest = Math.max(0, ...candidates.map((l) => l.size ?? 0));
-  const name = (biggest ? candidates.find((l) => l.size === biggest) : candidates[0])?.text;
+  const nameLine = (biggest ? candidates.find((l) => l.size === biggest) : candidates[0]);
+  const name = nameLine?.text;
   if (name) {
     const words = name.split(" ");
     // « Camille MARTIN » ou « MARTIN Camille » : le nom est souvent en majuscules.
@@ -121,7 +167,8 @@ export function parseCv(lines: Line[]): Imported {
   // Lignes libres du haut : un métier, parfois une ville. La ville est écrite près de l'e-mail ou du téléphone, avec
   // une majuscule à chaque mot ; le métier suit le nom.
   const near = [...sections.top, ...(sections.contact ?? [])];
-  const left = sections.top.filter((t) => t !== name && !contactLine(t));
+  // Un monogramme (« LM ») n'est pas un métier.
+  const left = sections.top.filter((t) => t !== name && !contactLine(t) && !/^\p{Lu}{1,3}$/u.test(t));
   const isPlace = (t: string) => /^\p{Lu}[\p{L}'-]+( \p{Lu}[\p{L}'-]+){0,2}$/u.test(t) && t !== name;
   const touches = (i: number) => [i - 2, i - 1, i + 1].some((j) => near[j] && (EMAIL.test(near[j]) || (!!phone && near[j].includes(phone))));
   if (!fields.ville) {
@@ -138,17 +185,23 @@ export function parseCv(lines: Line[]): Imported {
   const flat = (key: string) => (sections[key] ?? []).filter((t) => !contactLine(t) || key === "certs").flatMap((t) => t.split(" | ")).map((t) => trimEdges(t.replace(BULLET, ""))).filter(Boolean);
   if (sections.profil) fields.profil = sections.profil.filter((t) => !only(t)).join(" ");
   else if (left.length && left.join(" ").length > 60) fields.profil = left.splice(0).join(" ");
-  for (const key of ["skills", "langs", "certs", "hobbies"]) if (sections[key]) fields[key] = flat(key).join(", ").replace(/,\s*,/g, ",");
+  const lists: Record<string, string> = {};
+  for (const key of ["skills", "langs", "certs", "hobbies"]) if (sections[key]) {
+    fields[key] = flat(key).join(", ").replace(/,\s*,/g, ",");
+    lists[key] = sections[key].every((t) => BULLET.test(t)) ? "bullets" : sections[key].some((t) => t.includes(",")) ? "text" : "list";
+  }
   return {
     fields,
     exp: entries((sections.exp ?? []).filter((t) => !only(t))),
     edu: entries((sections.edu ?? []).filter((t) => !only(t))),
     projects: entries((sections.projects ?? []).filter((t) => !only(t))),
     rest: left,
+    lists,
+    marks: { lines: clean, heads, name: nameLine, job: fields.titre ? top.find((l) => l !== nameLine && l.text.includes(fields.titre)) : undefined, contact: clean.find((l) => EMAIL.test(l.text)) ?? clean.find((l) => !!phone && l.text.includes(phone)) },
   };
 }
 
-interface Piece { x: number; y: number; w: number; size: number; text: string }
+interface Piece { x: number; y: number; w: number; size: number; text: string; font?: string; bold?: boolean }
 
 /** Morceaux d'une même hauteur réunis en lignes ; un grand vide devient « | ». */
 function rowsOf(list: Piece[]): Line[] {
@@ -162,12 +215,15 @@ function rowsOf(list: Piece[]): Line[] {
     let text = "";
     let end = 0;
     for (const p of row) { const gap = p.x - end; text += !text ? "" : gap > p.size * 1.1 ? " | " : gap > p.size * 0.12 ? " " : ""; text += p.text; end = p.x + p.w; }
-    return { text: text.replace(/^([•●▪◦‣·–-])\s*\|\s*/, "$1 "), size: Math.round(Math.max(...row.map((p) => p.size)) * 10) / 10 };
+    // La mise en forme est celle du premier vrai mot (pas celle de la puce).
+    const lead = row.find((p) => /[\p{L}\d]/u.test(p.text)) ?? row[0];
+    const second = row.find((p, i) => i > 0 && p.x - row[i - 1].x - row[i - 1].w > p.size * 1.1 && /[\p{L}\d]/u.test(p.text));
+    return { text: text.replace(/^([\ue000-\uf8ff•●▪◦‣·–-])\s*(?:\|\s*)?/, "$1 "), size: Math.round(Math.max(...row.map((p) => p.size)) * 10) / 10, x: lead.x, y: lead.y, w: end - lead.x, font: lead.font, bold: lead.bold, gap: second && second.x - lead.x, gapBold: second?.bold, mixed: !lead.bold && row.some((p) => p.bold && p.text.length > 1) };
   });
 }
 
 /** Vide vertical que rien ne traverse, avec un vrai texte de chaque côté (pas seulement des dates ou des puces). */
-function gutter(items: Piece[]): number | null {
+export function gutter(items: Piece[]): number | null {
   const sorted = [...items].sort((a, b) => a.x - b.x);
   const size = sorted[Math.floor(sorted.length / 2)]?.size ?? 10;
   const top = Math.min(...items.map((p) => p.y));
@@ -180,6 +236,10 @@ function gutter(items: Piece[]): number | null {
     end = Math.max(end, p.x + p.w);
   });
   const x = (best as { x: number } | null)?.x ?? null;
+  // Des dates à droite, sans rien d'autre avant plus bas : ce n'est pas encore une colonne.
+  const right = x === null ? [] : items.filter((p) => p.x >= x && p.text.trim());
+  const text = Math.min(...right.filter((p) => !DATES.test(p.text)).map((p) => p.y));
+  if (right.some((p) => DATES.test(p.text) && p.y < text - 40)) return null;
   // Première ligne « titre … date » : elle est encore au-dessus des colonnes.
   const head = items.filter((p) => p.y - top < 3 && x !== null && p.x >= x);
   return head.length && head.every((p) => DATES.test(p.text) && p.text.length < 30) ? null : x;
@@ -199,29 +259,45 @@ export function toLines(pieces: Piece[]): Line[] {
   return rowsOf(items);
 }
 
-/** Lit un fichier PDF, DOCX ou texte sur l'appareil. Lance « scan » si le PDF ne contient que des images. */
-export async function readCvFile(file: File): Promise<Line[]> {
-  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-  const kind = String.fromCharCode(...head);
+/** Lit un fichier PDF, DOCX ou texte sur l'appareil : contenu, photo et style. Lance « scan » si le PDF ne contient que des images. */
+export async function readCvFile(file: File): Promise<{ found: Imported; look?: Look; photo?: Blob }> {
+  const kind = String.fromCharCode(...new Uint8Array(await file.slice(0, 4).arrayBuffer()));
   if (kind === "%PDF") {
-    const { openPdf } = await import("../../../core/pdf/open-pdf.ts");
-    const pdf = await openPdf(await file.arrayBuffer());
-    const lines: Line[] = [];
-    for (let i = 1; i <= Math.min(pdf.numPages, 8); i++) {
-      const page = await pdf.getPage(i);
-      const view = page.getViewport({ scale: 1 });
-      const { items } = await page.getTextContent();
-      lines.push(...toLines(items.flatMap((it) => ("str" in it ? [{ text: it.str, x: it.transform[4], y: view.height - it.transform[5], w: it.width, size: Math.hypot(it.transform[2], it.transform[3]) }] : []))));
-    }
-    await pdf.loadingTask.destroy();
-    if (!lines.length) throw new Error("scan");
-    return lines;
+    const [{ openPdf }, { fontLike, isBoldName }, { scanPage }] = await Promise.all([import("../../../core/pdf/open-pdf.ts"), import("./cv-look.ts"), import("./cv-scan.ts")]);
+    const pdf = await openPdf(await file.arrayBuffer(), undefined, true);
+    try {
+      const lines: Line[] = [];
+      for (let i = 1; i <= Math.min(pdf.numPages, 8); i++) {
+        const page = await pdf.getPage(i);
+        // Longueurs ramenées à la largeur de notre feuille.
+        const view = page.getViewport({ scale: 794 / page.getViewport({ scale: 1 }).width });
+        const { items, styles } = await page.getTextContent();
+        await page.getOperatorList();
+        const names = new Map<string, string>();
+        const nameOf = (id: string) => { if (!names.has(id)) names.set(id, page.commonObjs.has(id) ? String(page.commonObjs.get(id)?.name ?? "") : ""); return names.get(id)!; };
+        lines.push(...toLines(items.flatMap((it) => {
+          if (!("str" in it)) return [];
+          const [x, y] = view.convertToViewportPoint(it.transform[4], it.transform[5]);
+          const name = nameOf(it.fontName);
+          return [{ text: it.str, x, y, w: it.width * view.scale, size: Math.hypot(it.transform[2], it.transform[3]) * view.scale, font: fontLike(name, styles[it.fontName]?.fontFamily === "serif"), bold: isBoldName(name) }];
+        })).map((l) => ({ ...l, page: i })));
+      }
+      if (!lines.length) throw new Error("scan");
+      const found = parseCv(lines);
+      // Le style est un plus : s'il ne peut pas être lu, le contenu est importé quand même.
+      return { found, ...(await scanPage(await pdf.getPage(1), found).catch((error) => { console.error(error); return {}; })) };
+    } finally { await pdf.loadingTask.destroy(); }
   }
   if (kind.startsWith("PK")) {
+    try {
+      const { lines, look, photo } = await (await import("./cv-docx.ts")).readDocx(await file.arrayBuffer());
+      const found = parseCv(lines);
+      return { found, look: look(found), photo };
+    } catch (error) { console.error(error); }
     const { default: mammoth } = await import("mammoth");
     const { value } = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-    return value.split("\n").map((text) => ({ text }));
+    return { found: parseCv(value.split("\n").map((text) => ({ text }))) };
   }
-  if (/\.(txt|md|rtf)$/i.test(file.name) || file.type.startsWith("text/")) return (await file.text()).split("\n").map((text) => ({ text }));
+  if (/\.(txt|md|rtf)$/i.test(file.name) || file.type.startsWith("text/")) return { found: parseCv((await file.text()).split("\n").map((text) => ({ text }))) };
   throw new Error("format");
 }

@@ -35,6 +35,8 @@ Hugging Face.
 | docx (écriture de Word) | ^9.21 | MIT | champ `license` du paquet | 2026-12-27 |
 | @tiptap/core, pm, starter-kit, extension-image, extension-table, extension-placeholder (éditeur de documents ; ProseMirror) | ^3.35 | MIT | champ `license` des paquets | 2026-12-27 |
 | @fontsource : lato, merriweather, montserrat, raleway, roboto-condensed, source-serif-4, schibsted-grotesk, caveat, amatic-sc, archivo-black, bangers, cinzel, comfortaa, dm-serif-display, fredoka, great-vibes, josefin-sans, lobster, press-start-2p, righteous, rubik-mono-one, shadows-into-light, syne, unbounded | voir package-lock | OFL-1.1 | champ `license` de chaque paquet | 2026-12-27 |
+| @fontsource : open-sans, roboto, arimo, carlito, tinos (style des anciens CV importés) | ^5 | OFL-1.1 | champ `license` de chaque paquet | 2026-12-27 |
+| jszip (lecture des CV Word) | ^3.10 | double licence, MIT retenue | champ `license` du paquet | 2026-12-27 |
 | @fontsource : satisfy, permanent-marker | voir package-lock | Apache-2.0 | champ `license` de chaque paquet | 2026-12-27 |
 | Openverse (recherche de photos, API) | service en ligne | seules les photos CC0 et domaine public sont proposées | `edge/photos.ts` | 2026-12-27 |
 | Photos `public/photos/`, sons et musiques `public/sounds/` | sans version | licence Pexels ; bruitages CC0 ; musiques composées pour Cutova avec des sons CC0 | `SOURCES.md` de chaque dossier | 2026-12-27 |

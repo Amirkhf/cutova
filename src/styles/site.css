@@ -88,11 +88,15 @@
 .h-group-head > a { display: flex; align-items: center; flex: none; min-height: 44px; margin-left: auto; padding: 0 16px; border: 1px solid var(--color-border-strong); border-radius: 10px; font-weight: 700; text-decoration: none; }
 .h-group-head > a:hover { border-color: var(--g); color: var(--g); }
 .h-recent h2 { margin: 0 0 16px; font-size: 1.4rem; letter-spacing: -0.03em; }
-.h-recent ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.h-recent a { display: grid; text-decoration: none; }
-.h-recent img { width: 100%; height: 130px; margin-bottom: 8px; border-radius: 14px; background: var(--color-soft); object-fit: contain; }
-.h-recent a:hover img { box-shadow: 0 0 0 2px var(--color-accent); }
-.h-recent span { color: var(--color-text-secondary); font-size: 0.9rem; }
+.h-recent > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.h-recent > ul > li > a { display: grid; text-decoration: none; }
+.lp-shot { display: block; height: 150px; margin-bottom: 8px; overflow: hidden; border-radius: 14px; background: var(--color-soft); }
+.lp-shot > img { width: 100%; height: 100%; object-fit: contain; }
+.lp-page { display: block; width: 72%; margin: 14px auto 0; }
+.lp-page .cv-thumb { position: relative; display: block; aspect-ratio: 794 / 1123; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--shadow-sm); contain: strict; }
+.lp-page .cv { position: absolute; top: 0; left: 0; }
+.h-recent > ul > li > a:hover .lp-shot { box-shadow: 0 0 0 2px var(--color-accent); }
+.h-recent > ul > li > a > span:not(.lp-shot) { color: var(--color-text-secondary); font-size: 0.9rem; }
 .g-icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--color-fill); color: var(--color-accent-ink); }
 
 .t-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }

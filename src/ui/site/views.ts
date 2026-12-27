@@ -6,7 +6,7 @@ export const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `
 
 const STR = {
   fr: {
-    nav: "Principale", dark: "Mode sombre", account: "Mon compte", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
+    nav: "Principale", dark: "Mode sombre", account: "Mon compte", projects: "Mes projets", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
     h1: "Créez et retouchez, gratuitement", sub: `Photos, présentations, vidéos, CV et PDF : ${TOOLS.length} outils à utiliser tout de suite, sans créer de compte.`,
     search: "Que voulez-vous faire ?", popular: "Commencer tout de suite", models: "Partir d'un modèle", more: "Voir tout",
     toolsTitle: "Tous les outils",
@@ -18,7 +18,7 @@ const STR = {
     crumbs: "Fil d'Ariane",
   },
   en: {
-    nav: "Main", dark: "Dark mode", account: "My account", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
+    nav: "Main", dark: "Dark mode", account: "My account", projects: "My projects", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
     h1: "Create and edit, for free", sub: `Photos, presentations, videos, resumes and PDFs: ${TOOLS.length} tools you can use right away, with no account.`,
     search: "What do you want to do?", popular: "Start right away", models: "Start from a template", more: "See all",
     toolsTitle: "All tools",
@@ -55,8 +55,8 @@ export function headerHtml(lang: Lang, languages: DropdownLink[], current?: Grou
   const links = GROUP_IDS.map((id) => ({ href: `${INDEX[lang]}#${id}`, label: GROUPS[id][lang][0], id }));
   return `<header class="site-header"><a class="site-logo" href="${HOME[lang]}">${LOGO}<span>cutova</span></a>
 <nav class="site-nav" aria-label="${s.nav}"><ul>${links.map((l) => `<li><a class="g-${l.id}" href="${l.href}"${l.id === current ? ' aria-current="true"' : ""}>${l.label}</a></li>`).join("")}</ul></nav>
-<a class="site-all" href="${INDEX[lang]}">${s.all}</a><a class="site-account" href="${ACCOUNT[lang]}">${s.account}</a>${themeButton(s.dark)}${languageDropdown(s.language, lang.toUpperCase(), languages)}
-${dropdownHtml({ id: "dd-menu", variant: "dd-nav", buttonText: s.menu, buttonLabel: s.menu, mobileIcon: MENU_ICON, groups: [{ links: [...links, { href: INDEX[lang], label: s.all }, { href: ACCOUNT[lang], label: s.account }] }] })}</header>`;
+<a class="site-all" href="${INDEX[lang]}">${s.all}</a><a class="site-all site-projects" href="${ACCOUNT[lang]}#projets">${s.projects}</a><a class="site-account" href="${ACCOUNT[lang]}">${s.account}</a>${themeButton(s.dark)}${languageDropdown(s.language, lang.toUpperCase(), languages)}
+${dropdownHtml({ id: "dd-menu", variant: "dd-nav", buttonText: s.menu, buttonLabel: s.menu, mobileIcon: MENU_ICON, groups: [{ links: [...links, { href: INDEX[lang], label: s.all }, { href: `${ACCOUNT[lang]}#projets`, label: s.projects }, { href: ACCOUNT[lang], label: s.account }] }] })}</header>`;
 }
 
 export const card = (tool: Tool, lang: Lang, heading = "h3"): string =>

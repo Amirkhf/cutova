@@ -1,4 +1,4 @@
-import { INDEX, searchTools, toolPath, TOOLS, type Lang, type Tool } from "../../catalog.ts";
+import { ACCOUNT, INDEX, searchTools, toolPath, TOOLS, type Lang, type Tool } from "../../catalog.ts";
 import { h } from "../dom.ts";
 import { siteText } from "./views.ts";
 
@@ -21,17 +21,13 @@ function askTool(file: File, lang: Lang, open: OpenTool): void {
   dialog.showModal();
 }
 
-/** Projets de l'éditeur de design gardés sur cet appareil : on les reprend depuis l'accueil. */
+/** Projets gardés sur cet appareil (CV et designs) : on les reprend depuis l'accueil. */
 async function showRecent(lang: Lang): Promise<void> {
-  const { allDocs } = await import("../tools/design-maker/store.ts");
-  const docs = (await allDocs()).slice(0, 6);
-  if (!docs.length) return;
+  const { localCard, localProjects } = await import("../cloud/local-projects.ts");
+  const projects = await localProjects(lang);
+  if (!projects.length) return;
   const fr = lang === "fr";
-  const link = (d: (typeof docs)[number]) => {
-    const tool = TOOLS.find((x) => x.app === "design" && x.mode === d.pages[0]?.format) ?? TOOLS.find((x) => x.app === "design")!;
-    return h("li", {}, h("a", { href: `${toolPath(tool, lang)}?doc=${encodeURIComponent(d.id)}` }, h("img", { src: d.thumb ? URL.createObjectURL(d.thumb) : "", alt: "" }), h("strong", {}, d.name || (fr ? "Sans titre" : "Untitled")), h("span", {}, tool[lang].name)));
-  };
-  document.querySelector(".h-hero")?.after(h("section.h-group.h-recent", { aria: { labelledby: "recent-title" } }, h("h2", { id: "recent-title" }, fr ? "Reprendre un projet" : "Pick up where you left off"), h("ul", {}, ...docs.map(link))));
+  document.querySelector(".h-hero")?.after(h("section.h-group.h-recent", { aria: { labelledby: "recent-title" } }, h("h2", { id: "recent-title" }, fr ? "Reprendre un projet" : "Pick up where you left off"), h("ul", {}, ...projects.slice(0, 6).map((p) => localCard(p, lang))), projects.length > 6 ? h("a", { href: `${ACCOUNT[lang]}#projets` }, fr ? "Voir tous mes projets" : "See all my projects") : null));
 }
 
 export function initHome(lang: Lang, open: OpenTool): void {

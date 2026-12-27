@@ -66,3 +66,8 @@
 .cl-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .cl-text { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-accent); font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .cl-code { display: block; padding: 14px; border-radius: 12px; background: var(--color-tint); font: 700 18px/1.4 ui-monospace, monospace; text-align: center; overflow-wrap: anywhere; user-select: all; }
+.ac-local .lp-do small { white-space: nowrap; font-size: 12px; }
+.ac-local .lp-do { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-text-secondary); }
+.ac-local .lp-do button { min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ac-local .lp-do button:hover { color: var(--color-error); }
+.ac-in { border-top: 1px solid var(--color-border-subtle); }

@@ -3,6 +3,7 @@ import { api, me, type Account } from "../../core/cloud/api.ts";
 import { h, saveFile } from "../dom.ts";
 import { tr, isFrench } from "../../i18n/tr.ts";
 import { goToPayment, modal, plusBox, signInForm } from "./account.ts";
+import { localCard, localProjects } from "./local-projects.ts";
 import type { Kind } from "./project-bar.ts";
 import "./cloud.css";
 
@@ -15,6 +16,20 @@ const mb = (bytes: number) => (bytes > 1e9 ? `${(bytes / 1024 ** 3).toFixed(1)} 
 const day = (value: string | number) => new Date(value).toLocaleDateString(isFrench ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 const device = (ua: string) => `${/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : tr("Appareil inconnu", "Unknown device")}, ${/Firefox/.test(ua) ? "Firefox" : /Edg/.test(ua) ? "Edge" : /Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : tr("navigateur inconnu", "unknown browser")}`;
 
+/** « Mes projets » : ce qui est gardé sur cet appareil, avec ou sans compte. */
+function onDevice(): HTMLElement {
+  const zone = h("section.ac-local", { id: "projets" });
+  const draw = async () => {
+    const items = await localProjects(lang);
+    const card = (p: (typeof items)[number]) => localCard(p, lang, h("div.lp-do", {}, h("small", {}, day(p.updated)), h("button", { type: "button", aria: { label: `${tr("Supprimer", "Delete")} ${p.name}` }, onclick: () => { if (confirm(tr(`Supprimer « ${p.name} » de cet appareil ?`, `Delete “${p.name}” from this device?`))) void p.erase().then(draw); } }, tr("Supprimer", "Delete"))));
+    zone.replaceChildren(h("h2", {}, tr("Sur cet appareil", "On this device")),
+      items.length ? h("div.h-recent", {}, h("ul", {}, ...items.map(card))) : h("p", {}, tr("Rien pour l'instant. Vos CV et vos designs se rangent ici tout seuls. ", "Nothing yet. Your resumes and designs are kept here automatically. "), h("a", { href: toolPath(toolById("cv"), lang) }, tr("Créer ou importer un CV", "Create or import a resume"))));
+    if (location.hash === "#projets") zone.scrollIntoView();
+  };
+  void draw();
+  return zone;
+}
+
 export async function mountAccount(root: HTMLElement): Promise<void> {
   const account = await me();
   if (!account) { signedOut(root); return; }
@@ -23,7 +38,7 @@ export async function mountAccount(root: HTMLElement): Promise<void> {
 }
 
 function signedOut(root: HTMLElement): void {
-  root.replaceChildren(h("div.ac-in", {}, h("h1", {}, tr("Vos projets, partout", "Your projects, everywhere")), h("p", {}, tr("Gardez et partagez vos projets.", "Keep and share your projects.")), signInForm(() => location.reload())));
+  root.replaceChildren(h("div.ac", {}, h("h1", {}, tr("Mes projets", "My projects")), onDevice()), h("div.ac-in", {}, h("h2", {}, tr("Vos projets, partout", "Your projects, everywhere")), h("p", {}, tr("Avec un compte gratuit, retrouvez-les sur un autre appareil et partagez-les.", "With a free account, find them on another device and share them.")), signInForm(() => location.reload())));
 }
 
 function signedIn(root: HTMLElement, account: Account, projects: Project[], sessions: Session[]): void {
@@ -48,6 +63,7 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
     h("div.ac-head", {}, h("div", {}, h("h1", {}, account.name ? tr(`Bonjour ${account.name}`, `Hello ${account.name}`) : tr("Mon compte", "My account")), h("p.cl-note", {}, account.email)), h("button.btn.btn-secondary", { type: "button", onclick: () => void api("/auth/logout", { method: "POST", body: {} }).then(() => location.assign(isFrench ? "/fr/" : "/"), failed) }, tr("Se déconnecter", "Sign out"))),
     note,
     new URLSearchParams(location.search).get("plus") === "ok" ? h("p.cl-banner", {}, account.plan === "plus" ? tr("Merci ! Cutova Plus est actif.", "Thank you! Cutova Plus is active.") : tr("Paiement reçu. L'activation prend quelques secondes : rechargez la page.", "Payment received. Activation takes a few seconds: reload the page.")) : null,
+    onDevice(),
     h("section", {}, h("h2", {}, tr("Mes projets en ligne", "My online projects")), projects.length ? h("ul.ac-projects", {}, ...projects.map(card)) : h("p", {}, tr("Rien pour l'instant. Dans un outil, cliquez sur « Enregistrer en ligne ». ", "Nothing yet. In a tool, click “Save online”. "), h("a", { href: INDEX[lang] }, tr("Choisir un outil", "Pick a tool"))),
       h("div.ac-meter", { title: `${mb(account.used)} / ${mb(account.quota)}` }, (() => { const i = h("i" as "span"); i.style.width = `${Math.min(100, (account.used / account.quota) * 100)}%`; return i; })()), h("p.cl-note", {}, tr(`${mb(account.used)} utilisés sur ${mb(account.quota)}`, `${mb(account.used)} used of ${mb(account.quota)}`))),
     h("div.ac-cols", {},

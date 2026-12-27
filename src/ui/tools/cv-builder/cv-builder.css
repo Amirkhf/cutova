@@ -72,3 +72,14 @@
 .cv-example { display: none; margin: 14px auto 0; padding: 8px 16px; border-radius: 11px; background: var(--color-warn); font-size: 14px; font-weight: 600; }
 .is-example .cv-example { display: block; }
 .is-example .cv-view .cv { opacity: 0.6; }
+
+.cv-mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 18px 12px; margin: 0; padding: 0; list-style: none; }
+.cv-start .cv-mine { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 20px; margin-bottom: 34px; }
+.cv-start section h2 { margin: 0 0 14px; font-size: 1.4rem; }
+.cv-mine > li:not(.st-small) { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.cv-mine .st-small { grid-column: 1 / -1; }
+.cv-mine .cv-model { width: 100%; }
+.cv-mine input { width: 100%; min-height: 44px; padding: 4px 8px; border: 1px solid transparent; border-radius: 9px; background: none; font-size: 14px; font-weight: 700; text-overflow: ellipsis; }
+.cv-mine input:is(:hover, :focus) { border-color: var(--color-border-strong); background: var(--color-surface); }
+.cv-mine-do { display: flex; flex-wrap: wrap; align-items: center; }
+.cv-mine-do small { flex: 1 1 100%; padding: 0 8px; color: var(--color-text-secondary); font-size: 12px; }

@@ -144,3 +144,54 @@ test("Rapport : téléchargé en PDF protégé, avec le mot de passe proposé", 
   expect(await opens(data)).toBe(0);
   expect(await opens(data, password)).toBeGreaterThan(4);
 });
+
+test("CV : l'ancien CV garde sa photo, ses couleurs, sa police et ses colonnes ; « Mes CV » les retrouve tous", async ({ page }) => {
+  test.setTimeout(120_000);
+  page.on("dialog", (d) => void d.accept());
+  await page.goto("/fr/outils/creer-cv/");
+  const file = page.locator("#app input[type=file]").first();
+  const sheet = page.locator(".cv-view .cv");
+  await file.setInputFiles("tests/fixtures/ancien-cv.pdf");
+  await expect(sheet).toHaveClass(/lay-import/, { timeout: 20_000 });
+  await expect(sheet.locator(".cv-side .cv-photo")).toHaveAttribute("src", /^data:image\/png/);
+  await expect(sheet.locator(".cv-side")).toHaveCSS("background-color", "rgb(36, 72, 90)");
+  await expect(sheet.locator(".cv-main .cv-name")).toHaveText("Lina Morel");
+  await expect(sheet.locator(".cv-main .cv-name")).toHaveCSS("font-family", /Poppins/);
+  await expect(sheet.locator(".cv-main h3").first()).toHaveCSS("font-family", /Open Sans/);
+  await expect(sheet.locator(".sec-exp h2")).toHaveText("EXPÉRIENCES PROFESSIONNELLES");
+  expect((await saved(page, "Télécharger")).getPageCount()).toBe(1);
+
+  // Un modèle, puis retour au style d'origine.
+  await page.getByRole("button", { name: "Modèles", exact: true }).click();
+  await page.locator(".st-panel .cv-model").nth(3).click();
+  await expect(sheet).not.toHaveClass(/lay-import/);
+  await page.locator(".st-panel .cv-model").first().click();
+  await expect(sheet).toHaveClass(/lay-import/);
+
+  // Un deuxième import n'écrase pas le premier.
+  await page.getByRole("button", { name: "Mes CV", exact: true }).click();
+  await page.locator(".st-panel input[type=file]").first().setInputFiles("tests/fixtures/ancien-cv.docx");
+  await expect(sheet.locator(".cv-name")).toHaveText("Inès ROBERT", { timeout: 20_000 });
+  await expect(sheet.locator(".cv-side .cv-photo")).toBeVisible();
+  await expect(sheet.locator(".cv-side")).toHaveCSS("background-color", "rgb(227, 241, 234)");
+  await page.getByRole("button", { name: "Mes CV", exact: true }).click();
+  await expect(page.locator(".st-panel .cv-mine > li")).toHaveCount(2);
+  await page.locator(".st-panel").getByLabel("Nom du CV").first().fill("CV boutique");
+  await page.locator(".st-panel").getByLabel("Nom du CV").first().press("Enter");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Page « Mes projets », sans compte.
+  await page.goto("/fr/compte/#projets");
+  const cards = page.locator(".ac-local .h-recent > ul > li");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("CV boutique");
+  await expect(cards.first().locator(".cv")).toHaveClass(/lay-import/);
+  await cards.nth(1).getByRole("link").click();
+  await expect(page.locator(".cv-view .cv-name")).toHaveText("Lina Morel");
+  await page.goto("/fr/compte/");
+  await page.locator(".ac-local .h-recent > ul > li").first().getByRole("button").click();
+  await expect(cards).toHaveCount(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto("/fr/outils/creer-cv/");
+  await expect(page.locator(".cv-start .cv-mine > li")).toHaveCount(1);
+});

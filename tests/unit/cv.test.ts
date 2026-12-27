@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { entries, parseCv, toLines } from "../../src/ui/tools/cv-builder/cv-import.ts";
 import { adTitle, matchAd, review } from "../../src/ui/tools/cv-builder/cv-match.ts";
+import { cleanLook, fontLike } from "../../src/ui/tools/cv-builder/cv-look.ts";
 import type { Cv } from "../../src/ui/tools/cv-builder/cv-model.ts";
 
 const lines = (text: string) => text.split("\n").map((t) => ({ text: t }));
@@ -42,6 +43,23 @@ Course à pied`));
   });
   it("ne plante sur rien", () => {
     for (const t of ["", "???", "a\nb\nc", "2020", "Compétences", "|".repeat(500), "x".repeat(20_000)]) expect(() => parseCv(lines(t))).not.toThrow();
+  });
+  it("nom après la première colonne, titres espacés, puces dessinées", () => {
+    const at = (text: string, x: number, y: number, size = 13) => ({ text, x, y, w: text.length * 6, size, page: 1 });
+    const cv = parseCv([at("C O N T A C T", 30, 100, 18), at("a@b.fr", 30, 120), at("C E N T R E S D ' I N T É R Ê T", 30, 200, 18), at("Escalade", 30, 220), at("LINA", 300, 60, 40), at("MOREL", 300, 100, 40), at("Graphiste", 300, 130, 20), at("Expérience", 300, 180, 18), at("Graphiste, Agence Bleue", 300, 200), at("2021 - 2023", 300, 215), at("Affiches", 316, 230)]);
+    expect(cv.fields).toMatchObject({ prenom: "Lina", nom: "Morel", titre: "Graphiste", hobbies: "Escalade" });
+    expect(cv.exp).toEqual([{ a: "Graphiste", b: "Agence Bleue", c: "2021 - 2023", d: "Affiches" }]);
+    expect(cv.marks.heads.map(([, l]) => l.text)).toEqual(["CONTACT", "CENTRES D'INTÉRÊT", "Expérience"]);
+  });
+  it("le style importé ne garde que des valeurs sûres", () => {
+    expect(cleanLook("x")).toBeUndefined();
+    const look = cleanLook({ accent: "red;}", fonts: ["Comic", "Lato", 3], colors: { bg: "url(x)", h2: "#112233" }, px: { name: 9e9, text: "NaN" }, side: "haut", labels: { exp: "Parcours", pirate: "x" }, sideIds: ["skills", "skills", "x"] })!;
+    expect(look).toMatchObject({ accent: "#16204a", side: "none", sideIds: ["skills"], labels: { exp: "Parcours" } });
+    expect(look.fonts[1]).toBe("Lato");
+    expect([look.colors.bg, look.colors.h2, look.px.name, look.px.text]).toEqual(["#ffffff", "#112233", 90, 14]);
+    expect(fontLike("ABCDEF+ArialMT")).toBe("Arimo");
+    expect(fontLike("BCDEFG+Calibri-Bold")).toBe("Carlito");
+    expect(fontLike("Montserrat-SemiBold")).toBe("Montserrat");
   });
   it("deux colonnes d'un PDF se lisent l'une après l'autre", () => {
     const p = (text: string, x: number, y: number, w = text.length * 5, size = 10) => ({ text, x, y, w, size });
