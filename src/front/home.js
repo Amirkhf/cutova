@@ -34,7 +34,7 @@ let fam=-1,sel=0,gone=null,real=false;
 const famOf=d=>C.findIndex(c=>c.g.some(g=>g.slice(1).some(t=>t[3]===d.k)));
 const when=n=>{const lg=L?'en':'fr';if(n<2){const w=new Intl.RelativeTimeFormat(lg,{numeric:'auto'}).format(-n,'day');return w[0].toUpperCase()+w.slice(1)}const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString(lg,{day:'numeric',month:'long'})};
 const shown=()=>docs.filter(d=>fam<0||famOf(d)===fam);
-const pic=d=>d.th?`<img src="${d.th}" width="546" height="360" alt="">`:img(d.k,0), H=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const pic=d=>d.th?`<img src="${d.th}" width="546" height="360" alt="">`:img(d.k,L,0), H=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const drawView=()=>{const d=docs.find(d=>d.id===sel),t=d&&tool(d.k);
  $('view').innerHTML=d?`<div class="lens">${pic(d)}<span class="scan"></span></div><h3 aria-level="2">${H(d.n[L])}</h3><p>${nm(t,L)}, ${when(d.ago).toLowerCase()}</p><div class="act"><a class="pill" href="${url(t,L)}${real?`?open=${encodeURIComponent(d.id)}`:''}" id="redo">${L?'Pick up again':'Reprendre'}</a>${real?`<button class="pill alt" id="get">${L?'Download':'Télécharger'}</button>`:''}<button class="pill alt" id="del">${L?'Delete':'Supprimer'}</button></div>`:`<h3 aria-level="2">${L?'Nothing here yet.':'Rien ici pour l’instant.'}</h3><p>${L?'Your next creations will show up here.':'Vos prochaines créations apparaîtront ici.'}</p>`};
 const drawRack=()=>$('rack').innerHTML=[-1,0,1,2,3,4].map(i=>`<button data-f="${i}" aria-pressed="${fam===i}">${i<0?(L?'All':'Tout'):i===2?'Docs':C[i].n[L]}</button>`).join('');

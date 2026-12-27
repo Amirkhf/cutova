@@ -2,7 +2,10 @@
 export const HOME=['/fr/','/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
 const tt=(L,fr,en)=>L?en:fr;
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-export const img=(slug,lazy=1)=>`<img src="/app/img/${slug}.webp" width="546" height="360" alt=""${lazy?' loading="lazy"':''} decoding="async">`;
+/** Vignettes qui contiennent du texte : une version anglaise existe (scripts/english-thumbs.mjs). */
+export const EN_IMG=['poster-maker','flyer-maker','invitation-maker','pinterest-pin-maker','story-maker','tiktok-cover-maker','snapchat-story-maker','instagram-post-maker','facebook-post-maker','youtube-banner-maker','youtube-thumbnail-maker','linkedin-banner-maker','business-card-maker','certificate-maker','presentation-maker','chart-maker','resume-builder','cover-letter','invoice-generator','write-document','sign-pdf','edit-pdf','watermark-pdf','blur-photo','merge-pdf','split-pdf','organize-pdf','pdf-to-jpg','compress-image','compress-pdf','compress-video','add-subtitles','add-text-to-photo','video-editor'];
+export const imgSrc=(slug,L)=>`/app/img/${L&&EN_IMG.includes(slug)?'en/':''}${slug}.webp`;
+export const img=(slug,L,lazy=1)=>`<img src="${imgSrc(slug,L)}" width="546" height="360" alt=""${lazy?' loading="lazy"':''} decoding="async">`;
 
 /* ---------- outils : [fr, slug fr, en, slug en] ---------- */
 export const C=[
@@ -27,8 +30,8 @@ export const C=[
 export const TOOLS=C.flatMap(c=>c.g.flatMap(g=>g.slice(1)));
 export const url=(t,L)=>`${INDEX[L]}${t[L*2+1]}/`, nm=(t,L)=>t[L*2], tool=slug=>TOOLS.find(t=>t[3]===slug);
 export const menu=(c,L)=>{const b=c.g[c.best[0]][1+c.best[1]];
- return `<div class="menu" data-n="${c.g.length}">${c.g.map(g=>`<div class="g"><p>${g[0][L]}</p>${g.slice(1).map(t=>`<a href="${url(t,L)}" data-s="${t[3]}">${nm(t,L)}</a>`).join('')}</div>`).join('')}<a class="star" href="${url(b,L)}">${img(b[3],0)}<span>${nm(b,L)}</span></a></div>`};
-export const tiles=(c,L)=>`<div class="tiles" data-n="${c.cols}">${c.g.flatMap(g=>g.slice(1)).map(t=>`<a href="${url(t,L)}"><span class="im">${img(t[3])}</span>${nm(t,L)}</a>`).join('')}</div>`;
+ return `<div class="menu" data-n="${c.g.length}">${c.g.map(g=>`<div class="g"><p>${g[0][L]}</p>${g.slice(1).map(t=>`<a href="${url(t,L)}" data-s="${t[3]}">${nm(t,L)}</a>`).join('')}</div>`).join('')}<a class="star" href="${url(b,L)}">${img(b[3],L,0)}<span>${nm(b,L)}</span></a></div>`};
+export const tiles=(c,L)=>`<div class="tiles" data-n="${c.cols}">${c.g.flatMap(g=>g.slice(1)).map(t=>`<a href="${url(t,L)}"><span class="im">${img(t[3],L)}</span>${nm(t,L)}</a>`).join('')}</div>`;
 export const svg=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SUN=svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>'), MOON=svg('<path d="M20.500 14A8.500 8.500 0 1 1 10 3.500 7 7 0 0 0 20.500 14Z"/>'), USER=svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/>');
 
@@ -43,7 +46,7 @@ export const shotHtml=(slug,L)=>SHOTS[slug]?`<figure><img src="/examples/tools/$
 export const S=[['remove-background',360],['resume-builder',280],['youtube-thumbnail-maker',340],['sign-pdf',280],['video-editor',360],['poster-maker',300],['compress-image',340],['story-maker',280],['add-subtitles',340],['upscale-image',300],['business-card-maker',340],['jpg-to-pdf',280],['convert-image',360],['chart-maker',300]];
 
 // Trois tours, pour que la boucle ne se voie pas ; seul le premier est lu par les lecteurs d'écran.
-const rail=L=>[0,1,1].map(h=>S.map(([k,w])=>{const t=tool(k);return `<a href="${url(t,L)}" data-w="${w}" ${h?'aria-hidden="true" tabindex="-1"':''}><span class="im">${img(k,0)}</span>${nm(t,L)}</a>`}).join('')).join('');
+const rail=L=>[0,1,1].map(h=>S.map(([k,w])=>{const t=tool(k);return `<a href="${url(t,L)}" data-w="${w}" ${h?'aria-hidden="true" tabindex="-1"':''}><span class="im">${img(k,L,0)}</span>${nm(t,L)}</a>`}).join('')).join('');
 const ico=['<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.500" cy="8.500" r="1.600"/><path d="m21 15-4.500-4.500L6 21"/>','<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>','<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M9 9h2M9 13h6M9 17h6"/>','<path d="m14.500 5.500 4 4L8 20l-5 1 1-5Z"/><path d="m12.500 7.500 4 4"/>','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/>'];
 const cats=L=>C.map((c,k)=>`<button class="cat" data-k="${k}" aria-expanded="false" aria-controls="f${k}"><i>${svg(ico[k])}</i>${c.n[L]}<b>${c.g.reduce((a,g)=>a+g.length-1,0)}</b></button><div class="fold" id="f${k}" data-k="${k}"><div>${tiles(c,L)}</div></div>`).join('');
 

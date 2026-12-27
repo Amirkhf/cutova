@@ -45,6 +45,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 ## Pages SEO
 - Anglais à la racine, `/fr/`, `/es/`. Trois langues seulement (27/12/2026) : pt-br et id retirés, leurs adresses sont redirigées par `seo/redirects.txt`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
 - `/account/` et `/fr/compte/` : noindex.
+- Vignettes anglaises : `public/app/img/en/`, liste `EN_IMG` (`src/front/views.js`), refaites par `scripts/english-thumbs.mjs`.
 - Titre visible plus précis que le nom du menu : `HEADS` ; exemple dans l'aide : `SHOTS` (`src/front/views.js`), images par `scripts/tool-examples.mjs`. Titres Google : `src/catalog.ts`. Comparatif remove.bg : pages officielles lues le 27/12/2026, à revérifier de temps en temps.
 
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)
