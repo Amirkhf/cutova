@@ -55,6 +55,39 @@ async function image(address: URL, seconds: number): Promise<Response> {
   return new Response(capped(res.body), { headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}, immutable`, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Cross-Origin-Resource-Policy": "same-origin" } });
 }
 
+/**
+ * Source de secours quand Openverse refuse (quota sans clé) : Wikimedia Commons, fichiers CC0 seulement. L'identifiant porte le chemin du
+ * fichier, vérifié ici : le serveur ne va que sur upload.wikimedia.org.
+ */
+const COMMONS = "https://commons.wikimedia.org/w/api.php";
+const FILE = /^[01][\da-f]\/[\da-f]{2}\/[^/?#\\\s]{1,240}\.(?:jpe?g|png|webp)$/i;
+const encode = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export function commonsFile(id: string, small: boolean): URL | null {
+  if (!/^c[\w-]{8,400}$/.test(id)) return null;
+  let path: string;
+  try { path = atob(id.slice(1).replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
+  if (!FILE.test(path) || path.includes("..")) return null;
+  const file = path.slice(1), name = file.slice(5);
+  return allowedImage(`https://upload.wikimedia.org/wikipedia/commons/${small ? `thumb/${file}/330px-${name}` : path[0] === "1" ? `thumb/${file}/1920px-${name}` : file}`);
+}
+interface CommonsPage { title: string; index?: number; imageinfo?: { url: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value: string }> }[] }
+async function commons(q: string, page: number): Promise<{ id: string; title: string; by: string; w: number; h: number }[]> {
+  const query = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} haswbstatement:P275=Q6938433 filetype:bitmap`, gsrnamespace: "6", gsrlimit: "20", gsroffset: String((page - 1) * 20), prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiextmetadatafilter: "License|Artist" });
+  const res = await fetch(`${COMMONS}?${query}`, { headers: { "User-Agent": "Cutova (https://cutova.app)", Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
+  if (res.status === 429) throw new HttpError(429, "photos_busy");
+  if (!res.ok) throw new HttpError(502, "photos_unavailable");
+  const data = (await res.json()) as { error?: unknown; query?: { pages?: Record<string, CommonsPage> } };
+  if (data.error) throw new HttpError(429, "photos_busy");
+  return Object.values(data.query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).flatMap((p) => {
+    const i = p.imageinfo?.[0];
+    const path = i?.url.split("?")[0].replace("https://upload.wikimedia.org/wikipedia/commons/", "");
+    if (!i || !path || !TYPES.includes(i.mime) || i.width < 500 || !/^cc0$|^cc-zero$/i.test(i.extmetadata?.License?.value ?? "")) return [];
+    const raw = `${i.width > 1920 ? 1 : 0}${path}`;
+    if (!FILE.test(raw)) return [];
+    return [{ id: `c${encode(raw)}`, title: p.title.replace(/^[^:]+:/, "").replace(/\.\w+$/, "").slice(0, 120), by: (i.extmetadata?.Artist?.value ?? "").replace(/<[^>]*>/g, "").trim().slice(0, 80), w: i.width, h: i.height }];
+  });
+}
+
 const limiter = new RateLimiter(300, 60_000);
 interface EdgeCache { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void> }
 
@@ -76,11 +109,19 @@ export async function photos({ request, env, params }: PagesContext, now = Date.
     let out: Response;
     if (!kind) {
       if (q.length < 2) throw new HttpError(400, "empty");
-      const { results } = await openverse<{ results: Found[] }>(env, `images/?q=${encodeURIComponent(q)}&license=cc0,pdm&category=photograph&mature=false&page_size=20&page=${page}`, now);
-      out = json({ photos: results.filter((r) => !r.mature && UUID.test(r.id) && allowedImage(r.url)).map((r) => ({ id: r.id, title: (r.title ?? "").slice(0, 120), by: (r.creator ?? "").slice(0, 80), w: r.width ?? 0, h: r.height ?? 0 })) }, 200, { "Cache-Control": "public, max-age=86400" });
+      let list: { id: string; title: string; by: string; w: number; h: number }[];
+      try {
+        const { results } = await openverse<{ results: Found[] }>(env, `images/?q=${encodeURIComponent(q)}&license=cc0,pdm&category=photograph&mature=false&page_size=20&page=${page}`, now);
+        list = results.filter((r) => !r.mature && UUID.test(r.id) && allowedImage(r.url)).map((r) => ({ id: r.id, title: (r.title ?? "").slice(0, 120), by: (r.creator ?? "").slice(0, 80), w: r.width ?? 0, h: r.height ?? 0 }));
+      } catch (error) {
+        list = await commons(q, page).catch(() => { throw error; });
+      }
+      out = json({ photos: list }, 200, { "Cache-Control": "public, max-age=86400" });
     } else {
-      if ((kind !== "thumb" && kind !== "full") || !UUID.test(id ?? "")) throw new HttpError(404, "not_found");
-      if (kind === "thumb") {
+      const other = kind === "thumb" || kind === "full" ? commonsFile(id ?? "", kind === "thumb") : null;
+      if (!other && ((kind !== "thumb" && kind !== "full") || !UUID.test(id ?? ""))) throw new HttpError(404, "not_found");
+      if (other) out = await image(other, 2_592_000);
+      else if (kind === "thumb") {
         const res = await fetch(`${API}/images/${id}/thumb/`, { headers: { ...(await headers(env, now)), Accept: "image/*" }, signal: AbortSignal.timeout(12_000) });
         const type = (res.headers.get("Content-Type") ?? "").split(";")[0].trim();
         if (!res.ok || !TYPES.includes(type)) throw new HttpError(502, "photos_unavailable");
