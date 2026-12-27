@@ -1,5 +1,7 @@
 # Déployer Cutova — ce que TU dois faire, dans l'ordre
 
+**Mettre à jour le site :** double-cliquer sur `mettre-en-ligne.command` (ou `node scripts/deploy.mjs`). Le projet Pages reçoit les fichiers directement : un `git push` seul ne met rien en ligne.
+
 Le code est prêt et testé (rapport : `docs/QA.md`). Le site part sur **Cloudflare Pages** (gratuit) ; les
 modèles d'IA et les gros binaires WebAssembly sur **Cloudflare R2** (stockage, servi par un sous-domaine).
 Ce qui reste demande ton compte, ta carte, tes informations légales ou tes accès : voici tout, **dans
