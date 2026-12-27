@@ -43,7 +43,7 @@ Hugging Face.
 ## Données de test (non distribuées sur le site)
 | Contenu | Licence | Source | Vérifié le |
 |---|---|---|---|
-| 20 photos `tests/images/*.jpg` | Licence Pexels (usage gratuit, commercial inclus, sans attribution) | Pexels, via le miroir HF `ujin-song/pexels-image-60k` (rév. `714c2603`) ; détail par photo et réserve de revérification : `tests/images/SOURCES.md` | 2026-10-31 |
+| 11 photos `tests/images/*.jpg` | Licence Pexels (usage gratuit, commercial inclus, sans attribution) | Pexels, via le miroir HF `ujin-song/pexels-image-60k` (rév. `714c2603`) ; détail par photo et réserve de revérification : `tests/images/SOURCES.md` | 2026-10-31 |
 
 ## Interdits
 - **BRIA RMBG-1.4 / RMBG-2.0** — licence non commerciale (usage commercial soumis à accord payant avec BRIA AI). Interdit sans accord écrit.

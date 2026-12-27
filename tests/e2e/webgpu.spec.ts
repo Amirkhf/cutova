@@ -45,7 +45,7 @@ async function runExample(page: Page, path: string): Promise<{ logs: string[]; e
 }
 
 test("limites lues : maxStorageBuffersPerShaderStage=10 < 11 → WASM directement, sans tenter WebGPU", async ({ page }) => {
-  const { logs, engine, foreground } = await runExample(page, "/");
+  const { logs, engine, foreground } = await runExample(page, "/tools/remove-background/");
   expect(logs.some((l) => /^\[cutova\] GPU limits: maxStorageBuffersPerShaderStage=10, maxStorageBufferBindingSize=\d+, maxBufferSize=\d+, shader-f16=(oui|non)$/.test(l))).toBe(true);
   expect(logs).toContain("[cutova] WebGPU non tenté : maxStorageBuffersPerShaderStage=10 < 11 requis par le modèle WebGPU → WASM.");
   expect(logs.some((l) => l.includes("fournisseur d'exécution : webgpu"))).toBe(false);
@@ -56,7 +56,7 @@ test("limites lues : maxStorageBuffersPerShaderStage=10 < 11 → WASM directemen
 });
 
 test("?webgpu=force : WebGPU échoue → nouveau worker réellement WASM → vrai masque", async ({ page }) => {
-  const { logs, engine, foreground } = await runExample(page, "/?webgpu=force");
+  const { logs, engine, foreground } = await runExample(page, "/tools/remove-background/?webgpu=force");
   expect(logs.some((l) => l.includes("fournisseur d'exécution : webgpu"))).toBe(true);
   expect(logs.some((l) => l.includes("Too many storage buffers in shader"))).toBe(true);
   expect(logs.some((l) => l.startsWith("[cutova] WebGPU a échoué") && l.includes("nouveau worker en WASM"))).toBe(true);

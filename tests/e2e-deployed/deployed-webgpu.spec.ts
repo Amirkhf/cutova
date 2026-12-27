@@ -19,7 +19,7 @@ test("WebGPU (?webgpu=force) : 3 images → masque ou repli propre", async ({ pa
   const violations = trackNetwork(page, allowedHosts(baseURL!));
   const results: { image: string; engine: string | null; elapsedMs: number }[] = [];
   for (const image of IMAGES) {
-    await page.goto("/?webgpu=force");
+    await page.goto("/tools/remove-background/?webgpu=force");
     const r = await runCutout(page, image);
     results.push({ image: path.basename(image), ...r });
   }

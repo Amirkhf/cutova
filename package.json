@@ -13,8 +13,7 @@
     "check:licenses": "node scripts/check-licenses.mjs",
     "dev:edge": "wrangler d1 migrations apply cutova-stats --local && wrangler pages dev dist --port 8788",
     "seed:demo": "node scripts/seed-demo-stats.mjs",
-    "check:audit": "npm audit --audit-level=high",
-    "screenshots": "node tests/screenshots.mjs"
+    "check:audit": "npm audit --audit-level=high"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -25,8 +24,6 @@
     "wrangler": "^4.156.0"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/abril-fatface": "^6.0.0",
     "@fontsource/amatic-sc": "^5.3.1",
     "@fontsource/anton": "^6.0.0",

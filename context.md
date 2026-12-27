@@ -1,6 +1,6 @@
 # Cutova : mémoire technique
 
-Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au 27/12/2026) est dans `docs/history/context-jusquau-2026-12-27.md`.
+Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont été retirés du dépôt le 27/12/2026 ; ils restent dans Git (`git show f0c7cee:docs/history/context-jusquau-2026-12-27.md`).
 
 ## État actuel (27/12/2026)
 - En ligne sur https://cutova.app : commit `399a7c9`, puis la nouvelle icône bleue (`public/icon.svg`, `favicon.ico`, `apple-touch-icon.png`) de la branche `claude/project-thread-izlgw4` (27/12/2026, PR 3), sans import de CV. `feat/site-blanc` (`67d5243`) contient encore cet import : la mettre à jour avant tout envoi depuis le Mac (`mettre-en-ligne.command`).

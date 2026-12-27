@@ -23,7 +23,7 @@ const perf = (name: string, use: Record<string, unknown>) => ({
 /**
  * Projets de recette. Firefox et WebKit s'ajoutent avec `QA_ALL_BROWSERS=1` (navigateurs installés
  * par `npx playwright install firefox webkit` ; impossible dans le bac à sable de développement, où
- * cdn.playwright.dev est bloqué — voir docs/QA.md).
+ * cdn.playwright.dev est bloqué).
  */
 const QA_PROJECTS = [
   qa("desktop-light", { ...devices["Desktop Chrome"], colorScheme: "light" }),
