@@ -29,6 +29,7 @@ import {
   faqPageLd,
   headTags,
   footerHtml,
+  linkListHtml,
   galleryHtml,
   headerHtml,
   homeSectionsHtml,
@@ -108,25 +109,9 @@ async function main() {
     pages
       .filter((p) => types.includes(p.type ?? "article") && Boolean(p.tool) === tool && p.locales[locale])
       .map((p) => ({ path: p.locales[locale].path, label: p.locales[locale].h1 }));
-  /** Colonnes du pied de page (mêmes sur toutes les pages d'une langue). */
-  const columnsFor = (locale) => {
-    const chrome = site.locales[locale];
-    if (locale === "fr" || locale === "en") {
-      return [
-        ...Object.entries(GROUPS).map(([id, names]) => ({ title: names[locale][0], links: TOOLS.filter((tool) => tool.group === id).map((tool) => ({ path: toolPath(tool, locale), label: tool[locale].name })) })),
-        { title: chrome.footerGuides, links: [...linksOf(locale, ["howto"]), ...linksOf(locale, ["article"]), ...linksOf(locale, ["howto"], true)] },
-        { title: chrome.footerUses, links: pages.filter((p) => p.type === "segment" && p.locales[locale]).map((p) => ({ path: p.locales[locale].path, label: p.locales[locale].card.title })) },
-        { title: chrome.footerLegal, links: linksOf(locale, ["legal"]) },
-      ];
-    }
-    return [
-      { title: chrome.footerTools, links: [{ path: chrome.home, label: chrome.footerToolRemove }, ...linksOf(locale, ["howto"], true), ...linksOf(locale, ["article"])] },
-      { title: chrome.footerGuides, links: linksOf(locale, ["howto"]) },
-      { title: chrome.footerUses, links: pages.filter((p) => p.type === "segment" && p.locales[locale]).map((p) => ({ path: p.locales[locale].path, label: p.locales[locale].card.title })) },
-      { title: chrome.footerHelp, links: [{ path: `${chrome.home}#how`, label: chrome.footerHow }, { path: `${chrome.home}#faq-title`, label: chrome.footerFaq }] },
-      { title: chrome.footerLegal, links: linksOf(locale, ["legal"]) },
-    ];
-  };
+  /** Guides et usages : repliés en bas de la page « Tous les outils » (sinon Google ne les trouverait que par le sitemap). */
+  const guidesHtml = (locale) =>
+    helpHtml(site.locales[locale].footerGuides, linkListHtml([...linksOf(locale, ["howto", "article"]), ...linksOf(locale, ["howto"], true), ...linksOf(locale, ["segment"])], "seo-links"));
   // Galerie : dimensions réelles des images (attributs width/height → pas de décalage de mise en page).
   const GALLERY_IDS = ["people", "products", "animals", "cars", "graphics"];
   const galleryItems = [];
@@ -181,7 +166,7 @@ async function main() {
         toolPath: locale === "fr" || locale === "en" ? toolPath(toolById("remove-bg"), locale) : chrome.home,
         page: { ...page, trademark: doc.id === "remove-bg-alternative", noCta: doc.type === "legal" },
         breadcrumb,
-        columns: columnsFor(locale),
+        legal: linksOf(locale, ["legal"]),
         languages: languagesOf(doc, locale),
         tools: toolsGroups({ site, pages }, locale),
         labels: { toolsMenu: DICTS[locale].header.toolsMenu },
@@ -208,7 +193,7 @@ async function main() {
     const html = appHtml
       .replace(/<html lang="[^"]*">/, `<html lang="${locale}">`)
       .replace(/<title>[^<]*<\/title>/, () => `${head}\n    ${hints}`)
-      .replace('<div id="site"></div>', () => `<a class="skip-link" href="#main">${site.locales[locale].skipToContent}</a>\n${header}\n${main}\n${footerHtml({ chrome: site.locales[locale], brand: site.brand, columns: columnsFor(locale), languages })}`);
+      .replace('<div id="site"></div>', () => `<a class="skip-link" href="#main">${site.locales[locale].skipToContent}</a>\n${header}\n${main}\n${footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) })}`);
     if (html.includes('id="site"') || !html.includes('rel="canonical"')) throw new Error("[seo] dist/index.html n'a pas la structure attendue (#site / title).");
     await writePage(urlPath, html);
   };
@@ -236,7 +221,7 @@ async function main() {
       title: locale === "fr" ? "Cutova : outils photo, PDF, vidéo et design gratuits" : "Cutova: Free Photo, PDF, Video and Design Tools",
       description: locale === "fr" ? `Créer un CV, une affiche ou un montage vidéo, supprimer un fond, signer un PDF : ${TOOLS.length} outils gratuits, sans compte.` : `Make a resume, a poster or a video, remove a background, sign a PDF: ${TOOLS.length} free tools, no account.`,
       jsonLd: [webSiteLd({ name: site.brand, url: url(HOME[locale]), inLanguage: locale }), app(locale, site.brand, url(HOME[locale]), s.sub), faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
-    await publish({ paths: INDEX, locale, main: indexHtml(locale),
+    await publish({ paths: INDEX, locale, main: indexHtml(locale).replace("</main>", () => `${guidesHtml(locale)}</main>`),
       title: locale === "fr" ? "Tous les outils gratuits : photo, PDF, design, vidéo | Cutova" : "All Free Tools: Photo, PDF, Design, Video | Cutova",
       description: `${s.indexDesc} ${free}`,
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }] });

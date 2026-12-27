@@ -203,20 +203,15 @@
   font-size: var(--text-sm);
 }
 
-.seo-footer-brand,
+.seo-footer,
 .seo-footer-legal {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 24px;
-  padding: 0;
-  list-style: none;
 }
+.seo-footer-legal { padding: 0; list-style: none; }
 .seo-footer-legal a { display: inline-flex; align-items: center; min-height: 44px; }
-.seo-footer-more summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
-.seo-footer-more summary::after { content: "+"; margin-left: 8px; }
-.seo-footer-more[open] summary::after { content: "−"; }
-.seo-footer-more .seo-footer-cols { padding-top: 12px; }
 
 .seo-footer-name {
   font-family: var(--font-heading);
@@ -227,22 +222,7 @@
   color: var(--color-text);
 }
 
-.seo-footer-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-6);
-}
-
-.seo-footer-title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-body-medium);
-  font-family: var(--font-body);
-  letter-spacing: 0;
-  color: var(--color-text);
-  margin-bottom: var(--space-2);
-}
-
-.seo-footer-links {
+.seo-links {
   list-style: none;
   padding: 0;
   display: grid;
@@ -259,7 +239,7 @@
   text-decoration: underline;
 }
 
-.seo-footer-links a {
+.seo-links a {
   line-height: 1.3;
   display: inline-flex;
   min-height: 32px;
@@ -372,26 +352,6 @@
 .seo-uses a {
   color: var(--color-text);
   text-decoration-color: var(--color-accent);
-}
-
-.seo-footer-lang {
-  margin-top: var(--space-4);
-}
-.seo-footer-lang-list {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-}
-.seo-footer-lang-list a {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-}
-.seo-footer-lang-list a[aria-current="page"] {
-  font-weight: var(--weight-body-medium);
-  text-decoration: none;
 }
 
 /* Réponse directe en tête de page (pages fond blanc / fond photo) */

@@ -25,7 +25,6 @@ test("6 pages : réponse directe juste sous le h1, CTA vers l'outil avec le fond
     const ld = (await page.$$eval('script[type="application/ld+json"]', (els) => els.map((e) => e.textContent ?? ""))).join("");
     expect(ld).toContain('"HowTo"');
     expect(ld).toContain('"FAQPage"');
-    await expect(page.locator(".seo-footer-cols")).toContainText(await page.locator("h1").innerText());
   }
 });
 

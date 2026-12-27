@@ -62,7 +62,8 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
-- Texte au strict minimum : explications, questions et plan du site repliés (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
+- Pied de page : le nom et les 3 pages légales, rien d'autre. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
+- Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
 - Une seule couleur de marque (bleu) pour toutes les familles d'outils ; aperçus sur fond bleu clair.
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).

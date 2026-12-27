@@ -132,7 +132,6 @@ test("anciennes adresses de l'application : elles mènent à la page de l'outil"
 test("détourage : galerie à onglets (clic, flèches), images chargées, pied de page", async ({ page }) => {
   await page.goto(toolPath(BG, "en"));
   await page.locator(".s-help > summary").click();
-  await page.locator(".seo-footer-more > summary").click();
   const tabs = page.locator(".gallery-tabs [role=tab]");
   await expect(tabs).toHaveCount(5);
   await page.getByRole("tab", { name: "Cars" }).click();
@@ -147,9 +146,13 @@ test("détourage : galerie à onglets (clic, flèches), images chargées, pied d
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
-  for (const href of ["/for/ecommerce/", "/legal/", "/privacy/", "/terms/"]) {
-    await expect(page.locator(`footer a[href="${href}"]`).first()).toBeVisible();
+  for (const href of ["/legal/", "/privacy/", "/terms/"]) {
+    await expect(page.locator(`footer a[href="${href}"]`)).toBeVisible();
   }
+  await expect(page.locator("footer a")).toHaveCount(3);
+  await page.goto("/tools/");
+  await page.locator(".s-help > summary").click();
+  await expect(page.locator('.seo-links a[href="/for/ecommerce/"]')).toBeVisible();
 });
 
 test("exemples et démo : vraies photos optimisées (≤ 150 Ko) avec leurs sources", async ({ page, request }) => {
@@ -196,7 +199,6 @@ test("menu langue (pages statiques) : 3 langues dans leur propre langue, langue 
   await expect(page.locator('#dd-lang-panel a[aria-current="page"]')).toHaveAttribute("href", "/es/para/fotografos/");
   await links.filter({ hasText: "Français" }).click();
   await page.waitForURL((u) => u.pathname === "/fr/pour/photographes/");
-  await expect(page.locator(".seo-footer-lang-list a")).toHaveCount(3);
 });
 
 test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, panneau dans l'écran à 360 px", async ({ page }) => {
@@ -273,7 +275,7 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
         bg: getComputedStyle(document.body).backgroundColor,
         headerDisplay: cs?.display,
         headerHeight: rect?.height ?? 0,
-        footerList: document.querySelector(".seo-footer-links") ? getComputedStyle(document.querySelector(".seo-footer-links")!).listStyleType : "none",
+        footerList: document.querySelector(".seo-footer-legal") ? getComputedStyle(document.querySelector(".seo-footer-legal")!).listStyleType : "none",
       };
     });
     expect(style.font, url).toContain("Schibsted Grotesk");

@@ -194,39 +194,19 @@ export function headerHtml({ lang, brand, chrome, homePath, languages = [], tool
 </header>`;
 }
 
-/**
- * Pied de page en colonnes (outils, guides, usages, aide, légal) + choix de langue.
- * `columns` = [{ title, links: [{ path, label }] }] calculées par seo/build.mjs pour chaque langue.
- */
-export function footerHtml({ chrome, brand, columns, languages = [] }) {
-  // Les mentions légales restent toujours visibles ; le plan du site s'ouvre d'un clic.
-  const legal = columns.find((c) => c.title === chrome.footerLegal)?.links ?? [];
-  const cols = columns
-    .filter((c) => c.links.length && c.title !== chrome.footerLegal)
-    .map(
-      (c) =>
-        `<div class="seo-footer-col"><h2 class="seo-footer-title">${esc(c.title)}</h2><ul class="seo-footer-links">${c.links
-          .map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`)
-          .join("")}</ul></div>`,
-    )
-    .join("\n  ");
-  const lang =
-    languages.length > 1
-      ? `<div class="seo-footer-lang"><p class="seo-footer-title">${esc(chrome.footerLanguageTitle)}</p><ul class="seo-footer-lang-list">${languageLinks(languages)}</ul></div>`
-      : "";
-  return `<footer class="seo-footer">
-  <div class="seo-footer-brand"><p class="seo-footer-name">${esc(brand)}</p><ul class="seo-footer-legal">${legal.map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`).join("")}</ul></div>
-  <details class="seo-footer-more"><summary>${esc(chrome.footerNav)}</summary><nav class="seo-footer-cols" aria-label="${esc(chrome.footerNav)}">
-  ${cols}
-  ${lang}</nav></details>
-</footer>`;
+/** Pied de page : le nom et les pages légales, rien d'autre. `legal` = [{ path, label }]. */
+export function footerHtml({ brand, legal }) {
+  return `<footer class="seo-footer"><p class="seo-footer-name">${esc(brand)}</p>${linkListHtml(legal, "seo-footer-legal")}</footer>`;
 }
+
+export const linkListHtml = (links, className) =>
+  `<ul class="${className}">${links.map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`).join("")}</ul>`;
 
 /**
  * Page statique complète (article / tutoriel). `assets` = { css: [href], js: [href] } venant du
  * manifeste Vite (même CSS que l'application : jetons, polices, boutons).
  */
-export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPath = homePath, page, breadcrumb, columns, languages, tools, labels, assets }) {
+export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPath = homePath, page, breadcrumb, legal, languages, tools, labels, assets }) {
   const crumbs = breadcrumb
     .map((c, i) => (i < breadcrumb.length - 1 ? `<li><a href="${esc(c.path)}">${esc(c.name)}</a></li>` : `<li aria-current="page">${esc(c.name)}</li>`))
     .join("");
@@ -260,7 +240,7 @@ export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPat
     <main id="main" class="seo-main">
 ${parts.join("\n")}
     </main>
-    ${footerHtml({ chrome, brand, columns, languages })}
+    ${footerHtml({ brand, legal })}
   </body>
 </html>
 `;
