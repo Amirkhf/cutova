@@ -8,8 +8,10 @@ import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import { EN_IMG, S as HOME, tool, url } from "../src/front/views.js";
 
-const SITE = "http://localhost:5174", OUT = "public/app/img/en", W = 546, H = 360;
+// `FR=1` : la même scène avec nos outils en français (vignette de base d'un outil ajouté).
+const FR = !!process.env.FR, SITE = "http://localhost:5174", OUT = FR ? "public/app/img" : "public/app/img/en", W = 546, H = 360;
 const only = process.argv.slice(2);
+if (FR && !only.length) throw new Error("FR=1 : nommer l'outil, les autres vignettes françaises viennent d'ailleurs.");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
 const data = (buffer, type = "image/png") => `data:${type};base64,${buffer.toString("base64")}`;
 const made = new Map();
@@ -17,7 +19,7 @@ const once = (key, make) => made.get(key) ?? made.set(key, make()).get(key);
 
 async function open(slug) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, acceptDownloads: true });
-  await page.goto(SITE + url(tool(slug), 1));
+  await page.goto(SITE + url(tool(slug), FR ? 0 : 1));
   await page.locator(`#tool[data-ready="${slug}"]`).waitFor();
   return page;
 }
@@ -90,6 +92,7 @@ const SCENES = {
   "merge-pdf": async () => card(await letter(), 34, 52, 214, { r: -6 }) + card(await invoice(), 172, 46, 208, { r: 3 }) + arrow(392, 182, RED) + box(438, 124, 84, 112, "background:#fff;border-radius:10px;box-shadow:0 6px 22px #13111322;display:grid;place-items:center;font:900 24px Schibsted;color:#c8261b", "PDF"),
   "split-pdf": async () => (await Promise.all([resume(), letter(), invoice()])).map((p, i) => card(p, 24 + i * 172, 72, 154)).join("") + [186, 358].map((x) => `<div class="b" style="left:${x}px;top:40px;height:280px;border-left:4px dashed ${RED}"></div>`).join(""),
   "organize-pdf": async () => (await Promise.all([resume(), invoice(), letter()])).map((p, i) => card(p, 46 + i * 160, 62, 134, { r: i === 1 ? 90 : 0 }) + tag(i + 1, 96 + i * 160, 276, i === 1 ? RED : NAVY)).join(""),
+  "pdf-to-word": async () => card(await letter(), 40, 46, 200, { r: -4 }) + tag("PDF", 58, 262, RED) + arrow(260, 176, NAVY) + card(await letter(), 304, 40, 206) + box(322, 150, 132, 13, "background:#2546eb;opacity:.32") + box(454, 145, 3, 23, "background:#2546eb") + tag("Word", 416, 268, BLUE),
   "pdf-to-jpg": async () => card(await invoice(), 56, 46, 194) + tag("PDF", 74, 262, RED) + arrow(268, 176, RED) + card(await invoice(), 314, 56, 186, { r: 4 }) + tag("JPG", 340, 274, NAVY),
   "compress-pdf": async () => box(78, 46, 194, 270, "background:#fff;border-radius:6px;box-shadow:0 6px 22px #13111322") + card(await photo("person"), 96, 66, 158, { h: 158, radius: 2 }) + tag("1.6 MB", 306, 100, NAVY) + arrow(332, 158, RED, 90) + tag("174 KB", 306, 206, RED),
   "compress-video": async () => card(await photo("animal"), 52, 36, 442, { h: 246, radius: 10 }) + tag("Lighter", 52, 296, VIOLET) + tag("MP4", 428, 296, NAVY),

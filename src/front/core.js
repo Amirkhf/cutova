@@ -1,4 +1,5 @@
 // Socle commun des outils : interface, fichiers, téléchargement, mémoire du labo.
+import { tool as toolOf, url as toolUrl, nm as toolName } from './views.js';
 export const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
 export const t = (fr, en) => lang() ? en : fr;
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -88,6 +89,13 @@ export function dropzone(o, on) {
   z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take([...e.dataTransfer.files]) };
   z.take = take; return z;
 }
+/* Coller une image (Ctrl+V) ou lâcher un fichier n'importe où : il va dans la zone de dépôt, ou s'ajoute à l'outil ouvert (`ws.take`).
+   Sans cela, un fichier lâché à côté remplace la page et le travail en cours est perdu. */
+const taker = () => document.querySelector('#tool .drop')?.take || document.querySelector('#tool .ws')?.take;
+const carries = e => [...e.dataTransfer?.types || []].includes('Files');
+addEventListener('dragover', e => { if (carries(e)) e.preventDefault() });
+addEventListener('drop', e => { if (e.defaultPrevented || !carries(e)) return; e.preventDefault(); taker()?.([...e.dataTransfer.files]) });
+addEventListener('paste', e => { if (e.defaultPrevented || e.target.closest?.('input,textarea,[contenteditable]')) return; const fs = [...e.clipboardData?.files || []]; if (fs.length && taker()) { e.preventDefault(); taker()(fs) } });
 export const sample = n => async () => [new File([await (await fetch('/app/samples/' + n)).blob()], n)].map(f => new File([f], n, { type: n.endsWith('webp') ? 'image/webp' : n.endsWith('mp4') ? 'video/mp4' : f.type }));
 export const base = n => n.replace(/\.[^.]+$/, '');
 export const size = n => { const u = lang() ? ['B', 'KB', 'MB'] : ['o', 'Ko', 'Mo']; let i = 0; while (n >= 1024 && i < 2) { n /= 1024; i++ } return n.toLocaleString(lang() ? 'en' : 'fr', { maximumFractionDigits: i > 1 || n < 10 ? 1 : 0 }) + ' ' + u[i] };
@@ -97,7 +105,7 @@ export const canvas = (w, hh) => { const c = document.createElement('canvas'); c
 const MAXPX = matchMedia('(pointer:coarse)').matches ? 12e6 : 40e6;
 export async function toCanvas(src, maxSide) {
   let b; try { b = await createImageBitmap(src, { imageOrientation: 'from-image' }) } catch { // SVG et formats que createImageBitmap refuse
-    const u = URL.createObjectURL(src), im = new Image(); im.src = u; try { await im.decode() } catch { URL.revokeObjectURL(u); throw Error(t('Image illisible par ce navigateur. Essayez en JPG ou PNG.', 'This browser cannot read this image. Try JPG or PNG.')) } b = im; b.w = im.naturalWidth || 1000; b.h2 = im.naturalHeight || 1000; URL.revokeObjectURL(u)
+    const u = URL.createObjectURL(src), im = new Image(); im.src = u; try { await im.decode() } catch { URL.revokeObjectURL(u); if (/hei[cf]/i.test(src.type + src.name)) throw Error(t('Les photos HEIC ne s’ouvrent que dans Safari. Sur iPhone : Réglages, Appareil photo, Formats, « Le plus compatible ».', 'HEIC photos only open in Safari. On iPhone: Settings, Camera, Formats, “Most Compatible”.')); throw Error(t('Image illisible par ce navigateur. Essayez en JPG ou PNG.', 'This browser cannot read this image. Try JPG or PNG.')) } b = im; b.w = im.naturalWidth || 1000; b.h2 = im.naturalHeight || 1000; URL.revokeObjectURL(u)
   }
   const w = b.w || b.width, hh = b.h2 || b.height; let k = Math.min(1, Math.sqrt(MAXPX / (w * hh))); if (maxSide) k = Math.min(k, maxSide / Math.max(w, hh));
   const c = canvas(w * k, hh * k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close?.(); return c;
@@ -121,7 +129,13 @@ export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
 };
 
 /* ---- messages ---- */
-export function toast(m, bad) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m); document.body.append(e); setTimeout(() => e.remove(), bad ? 6500 : 3500) }
+export function toast(m, bad, more) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m, more); document.body.append(e); setTimeout(() => e.remove(), more ? 12e3 : bad ? 6500 : 3500) }
+/* après un téléchargement : la suite logique, avec le même fichier (rouvert depuis le Labo) */
+const NEXT = [[/^image\//, ['remove-background', 'compress-image', 'jpg-to-pdf']], [/pdf$/, ['sign-pdf', 'compress-pdf', 'protect-pdf']], [/^video\//, ['compress-video', 'video-to-gif', 'add-subtitles']]];
+function suggest(id, type, from) {
+  const next = type !== 'image/gif' && type !== 'image/svg+xml' && NEXT.find(([r]) => r.test(type))?.[1].filter(s => s !== from).slice(0, 2);
+  if (next?.length && document.querySelector('.toast:not(.bad)')) toast(t('Téléchargé. Et ensuite ?', 'Downloaded. What next?'), false, h('div.next', ...next.map(s => h('a', { href: `${toolUrl(toolOf(s), lang())}?open=${encodeURIComponent(id)}` }, toolName(toolOf(s), lang()))), ibtn(I.x, t('Fermer', 'Close'), () => document.querySelector('.toast')?.remove())));
+}
 export const fail = e => { console.error(e); if (e?.code === 'declined' || e?.name === 'AbortError') return; toast(e?.message || t('Une erreur est survenue.', 'Something went wrong.'), true) };
 export function busy(host, label) {
   const bar = h('i'), txt = h('span', label), ab = new AbortController();
@@ -138,6 +152,10 @@ export const lab = {
   all: () => tx('readonly', s => s.getAll()).then(a => a.sort((x, y) => y.date - x.date)).catch(() => []),
   put: d => tx('readwrite', s => s.put(d)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
 };
+/* brouillons : en base locale, car une création avec photos dépasse vite les 5 Mo de localStorage */
+let kvp; const kvdb = () => kvp ||= new Promise((r, j) => { const q = indexedDB.open('cutova-kv', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
+const kvx = async (m, f) => { const s = (await kvdb()).transaction('kv', m).objectStore('kv'); return new Promise((r, j) => { const q = f(s); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) }) };
+export const kv = { get: k => kvx('readonly', s => s.get(k)).catch(() => undefined), put: (k, v) => kvx('readwrite', s => s.put(v, k)).catch(e => console.warn('brouillon', e)), del: k => kvx('readwrite', s => s.delete(k)).catch(() => { }) };
 async function thumbOf(blob, src) {
   try {
     let c = src; if (!c && blob.type.startsWith('image/')) c = await toCanvas(blob, 900);
@@ -155,7 +173,7 @@ export async function save(blob, name, o = {}) {
 }
 export async function remember(blob, name, o) {
   if (blob.size > 150e6) return; const id = o.id || crypto.randomUUID?.() || String(Date.now() + Math.random());
-  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')) } catch (e) { console.warn('labo', e) }
+  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')); if (!o.quiet) suggest(id, blob.type, o.tool) } catch (e) { console.warn('labo', e) }
 }
 
 /* ---- PDF ---- */
@@ -226,6 +244,31 @@ export const crop = (c, b) => { const o = canvas(b.w, b.h); o.getContext('2d').d
 /* appui, glissé, relâché */
 export function drag(el, down) {
   el.addEventListener('pointerdown', e => { if (e.button) return; const m = down(e); if (!m) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const mv = x => m.move?.(x), up = x => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); m.up?.(x) }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) });
+}
+/* cadre de recadrage posé sur l'image ; renvoie l'image coupée, ou null */
+export const RATIOS = () => [['0', t('Libre', 'Free')], ['1', '1:1'], ['0.8', '4:5'], ['1.5', '3:2'], [String(16 / 9), '16:9'], ['0.5625', '9:16']];
+export function cropper(stage, src) {
+  return new Promise(done => {
+    const pv = canvas(1, 1), small = fit(src, 1600); pv.width = small.width; pv.height = small.height; pv.getContext('2d').drawImage(small, 0, 0);
+    const sf = h('div', pv), W = src.width, H = src.height, box = new Boxes(sf, { onchange: () => say() }), out = h('b'); let b;
+    const lay = r => { b?.node.remove(); box.items = []; let w = .8, hh = .8; if (r) { const k = Math.min(.92 * W / r, .92 * H); hh = k / H; w = k * r / W } b = { x: (1 - w) / 2, y: (1 - hh) / 2, w, h: hh, el: h('div', { style: { position: 'absolute', inset: 0 } }), ratio: r || null }; box.add(b); b.node.classList.add('cropbox') };
+    const rect = () => { const x = clamp(b.x, 0, 1), y = clamp(b.y, 0, 1); return { x: x * W, y: y * H, w: Math.max(1, (Math.min(1, b.x + b.w) - x) * W), h: Math.max(1, (Math.min(1, b.y + b.h) - y) * H) } }, say = () => { if (!b) return; const r = rect(); out.textContent = `${Math.round(r.w)} × ${Math.round(r.h)} px` };
+    const end = v => { e.remove(); done(v) }, e = h('div.busy.crop', h('div', h('div.view', sf), seg(t('Proportions', 'Ratio'), RATIOS(), '0', v => { lay(+v); say() }), out, h('div.row', btn(t('Annuler', 'Cancel'), () => end(null), '.alt'), btn(t('Recadrer', 'Crop'), () => end(crop(src, rect()))))));
+    stage.append(e); lay(0); say();
+  });
+}
+/* quart de tour et miroir */
+export function turn(c, deg, flip) { const q = deg % 180, o = canvas(q ? c.height : c.width, q ? c.width : c.height), x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); if (flip) x.scale(-1, 1); x.rotate(deg * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2); return o }
+/* polices manuscrites, pour une signature tapée au clavier */
+const HANDS = { 'Great Vibes': () => import('@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff2?url'), 'Dancing Script': () => import('@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff2?url'), Caveat: () => import('@fontsource/caveat/files/caveat-latin-400-normal.woff2?url'), Satisfy: () => import('@fontsource/satisfy/files/satisfy-latin-400-normal.woff2?url') };
+let hands; const loadHands = () => hands ||= Promise.all(Object.entries(HANDS).map(async ([n, f]) => { const x = new FontFace('Cu' + n, `url(${(await f()).default})`); await x.load(); document.fonts.add(x) })).catch(e => { hands = null; throw e });
+/** Signature tapée : `on` reçoit une image transparente à chaque changement. */
+export function typed(on, col = '#1b2a8a') {
+  let font = 'Great Vibes', s = '';
+  const draw = async () => { await loadHands(); if (!s.trim()) return on(null); const m = canvas(1, 1).getContext('2d'), f = `160px "Cu${font}"`; m.font = f; const c = canvas(m.measureText(s).width + 160, 340), x = c.getContext('2d'); x.font = f; x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, 80, 170); const b = alphaBox(c); on(crop(c, { x: Math.max(0, b.x - 8), y: Math.max(0, b.y - 8), w: b.w + 16, h: b.h + 16 })) };
+  const pick = h('div.seg', ...Object.keys(HANDS).map(n => h('button', { type: 'button', 'aria-pressed': n === font, 'aria-label': n, style: { fontFamily: `"Cu${n}"`, fontSize: '20px' }, onclick: e => { font = n; [...pick.children].forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); draw().catch(fail) } }, 'Abc')));
+  loadHands().catch(() => { });
+  return { nodes: [text(t('Votre nom', 'Your name'), '', v => { s = v; draw().catch(fail) }), pick], color(v) { col = v; draw().catch(fail) } };
 }
 /* mise en page standard d'un outil : grande scène + panneau */
 export function layout(root) { const stage = h('div.stg'), side = h('aside.side'); const ws = h('div.ws', stage, side); root.replaceChildren(ws); return { stage, side, ws } }

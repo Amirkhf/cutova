@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { TOOLS, toolById, toolPath } from "../../src/catalog.ts";
 
-/** Nouvelles pages (src/front) : accueil, puis chacun des 49 outils, avec la CSP de production. */
+/** Nouvelles pages (src/front) : accueil, puis chacun des 50 outils, avec la CSP de production. */
 const watch = (page: Page) => {
   const errors: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

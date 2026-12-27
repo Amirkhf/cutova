@@ -3,7 +3,7 @@ export const HOME=['/fr/','/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/c
 const tt=(L,fr,en)=>L?en:fr;
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 /** Vignettes qui contiennent du texte : une version anglaise existe (scripts/home-thumbs.mjs pour le carrousel, english-thumbs.mjs pour les autres). `?2` : à augmenter quand elles changent, sinon les navigateurs gardent les anciennes 4 heures. */
-export const EN_IMG=['poster-maker','flyer-maker','invitation-maker','pinterest-pin-maker','story-maker','tiktok-cover-maker','snapchat-story-maker','instagram-post-maker','facebook-post-maker','youtube-banner-maker','youtube-thumbnail-maker','linkedin-banner-maker','business-card-maker','certificate-maker','presentation-maker','chart-maker','resume-builder','cover-letter','invoice-generator','write-document','sign-pdf','edit-pdf','watermark-pdf','blur-photo','merge-pdf','split-pdf','organize-pdf','pdf-to-jpg','compress-image','compress-pdf','compress-video','add-subtitles','add-text-to-photo','video-editor'];
+export const EN_IMG=['poster-maker','flyer-maker','invitation-maker','pinterest-pin-maker','story-maker','tiktok-cover-maker','snapchat-story-maker','instagram-post-maker','facebook-post-maker','youtube-banner-maker','youtube-thumbnail-maker','linkedin-banner-maker','business-card-maker','certificate-maker','presentation-maker','chart-maker','resume-builder','cover-letter','invoice-generator','write-document','sign-pdf','edit-pdf','watermark-pdf','blur-photo','merge-pdf','split-pdf','organize-pdf','pdf-to-jpg','pdf-to-word','compress-image','compress-pdf','compress-video','add-subtitles','add-text-to-photo','video-editor'];
 export const imgSrc=(slug,L)=>`/app/img/${L&&EN_IMG.includes(slug)?'en/':''}${slug}.webp?2`;
 export const img=(slug,L,lazy=1)=>`<img src="${imgSrc(slug,L)}" width="546" height="360" alt=""${lazy?' loading="lazy"':''} decoding="async">`;
 
@@ -16,7 +16,7 @@ export const C=[
 {cols:6,n:['PDF','PDF'],best:[1,0],g:[
  [['Assembler','Arrange'],['Fusionner des PDF','fusionner-pdf','Merge PDFs','merge-pdf'],['Diviser un PDF','diviser-pdf','Split a PDF','split-pdf'],['Tourner et trier un PDF','organiser-pdf','Rotate and sort a PDF','organize-pdf'],['Filigrane et numéros','filigrane-pdf','Watermark and numbers','watermark-pdf']],
  [['Compléter','Complete'],['Signer un PDF','signer-pdf','Sign a PDF','sign-pdf'],['Écrire sur un PDF','ecrire-sur-pdf','Write on a PDF','edit-pdf'],['Protéger un PDF','proteger-pdf','Protect a PDF','protect-pdf'],['Déverrouiller un PDF','deverrouiller-pdf','Unlock a PDF','unlock-pdf']],
- [['Convertir','Convert'],['Compresser un PDF','compresser-pdf','Compress a PDF','compress-pdf'],['PDF en JPG','pdf-en-jpg','PDF to JPG','pdf-to-jpg'],['JPG en PDF','jpg-en-pdf','JPG to PDF','jpg-to-pdf']]]},
+ [['Convertir','Convert'],['Compresser un PDF','compresser-pdf','Compress a PDF','compress-pdf'],['PDF en Word','pdf-en-word','PDF to Word','pdf-to-word'],['PDF en JPG','pdf-en-jpg','PDF to JPG','pdf-to-jpg'],['JPG en PDF','jpg-en-pdf','JPG to PDF','jpg-to-pdf']]]},
 {cols:6,n:['Documents','Documents'],best:[0,0],g:[
  [['Candidater','Apply'],['Créer un CV','creer-cv','Create a resume','resume-builder'],['Lettre de motivation','lettre-de-motivation','Cover letter','cover-letter'],['Photo de CV ou LinkedIn','photo-cv-linkedin','Resume or LinkedIn photo','profile-photo']],
  [['Travailler','Work'],['Rapport de stage et document','rapport-document','Report and document','write-document'],['Facture et devis','facture-devis','Invoice and quote','invoice-generator'],['Signature transparente','signature-transparente','Transparent signature','transparent-signature']]]},
@@ -71,7 +71,7 @@ export const footerHtml=L=>`<footer class="foot"><div class="w">
 export const homeHtml=L=>`<main id="top">
 <section class="hero w">
  <h1><span>Cutova</span><span aria-hidden="true">Cutova</span></h1>
- <p><b>${tt(L,"Tout pour créer et retoucher, gratuitement.","Everything to create and edit, for free.")}</b><span>${tt(L,"49 outils photo, PDF, documents, design et vidéo. Sans compte.","49 photo, PDF, document, design and video tools. No account.")}</span></p>
+ <p><b>${tt(L,"Tout pour créer et retoucher, gratuitement.","Everything to create and edit, for free.")}</b><span>${tt(L,"50 outils photo, PDF, documents, design et vidéo. Sans compte.","50 photo, PDF, document, design and video tools. No account.")}</span></p>
 </section>
 
 <section class="stage" aria-label="${tt(L,"Aperçu des outils","Tool preview")}"><div id="rail">${rail(L)}</div>
