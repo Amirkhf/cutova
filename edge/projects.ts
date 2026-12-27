@@ -1,7 +1,7 @@
 /** Projets en ligne : enregistrer, ouvrir, partager, commenter. Chaque accès repasse par `access()`. */
 import { generateToken, hashToken } from "./auth.ts";
 import { all, content, currentUser, files, first, HttpError, json, readBody, readJson, run, signedIn, text, type Ctx, type UserCtx } from "./http.ts";
-import { RateLimiter } from "./ratelimit.ts";
+import { clientKey, RateLimiter } from "./ratelimit.ts";
 import type { D1Database, EdgeEnv } from "./types.ts";
 
 const KINDS = ["design", "cv", "letter", "invoice", "doc", "video"];
@@ -58,7 +58,9 @@ async function readContent(ctx: UserCtx, owner: { id: string; plus: boolean }, a
 const titleOf = (request: Request): string => { try { return text(decodeURIComponent(request.headers.get("X-Title") ?? ""), 120); } catch { return ""; } };
 const newBlob = (id: string) => `p/${id}/${crypto.randomUUID()}`;
 
+const createLimiter = new RateLimiter(120, 3_600_000);
 async function create(ctx: UserCtx): Promise<Response> {
+  if (!createLimiter.allow(ctx.user.id, ctx.now)) throw new HttpError(429, "too_many");
   const kind = ctx.url.searchParams.get("kind") ?? "";
   if (!KINDS.includes(kind)) throw new HttpError(400, "invalid_kind");
   const { n } = (await first<{ n: number }>(ctx.db, "SELECT COUNT(*) AS n FROM projects WHERE owner_id = ?", ctx.user.id))!;
@@ -67,7 +69,10 @@ async function create(ctx: UserCtx): Promise<Response> {
   const id = crypto.randomUUID();
   const blob = newBlob(id);
   await files(ctx.env).put(blob, body);
-  await run(ctx.db, "INSERT INTO projects (id, owner_id, kind, title, blob, size, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", id, ctx.user.id, kind, titleOf(ctx.request), blob, body.byteLength, ctx.now, ctx.now, ctx.user.id);
+  // La place est revérifiée dans la même écriture : des envois lancés ensemble ne peuvent pas la dépasser.
+  const made = await first(ctx.db, "INSERT INTO projects (id, owner_id, kind, title, blob, size, created_at, updated_at, updated_by) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(size), 0) FROM projects WHERE owner_id = ?) + ? <= ? RETURNING id",
+    id, ctx.user.id, kind, titleOf(ctx.request), blob, body.byteLength, ctx.now, ctx.now, ctx.user.id, ctx.user.id, body.byteLength, LIMITS[ctx.plus ? "plus" : "free"].total);
+  if (!made) { await files(ctx.env).delete(blob); throw new HttpError(413, "storage_full"); }
   await run(ctx.db, "INSERT INTO project_versions (project_id, version, blob, size, user_id, created_at) VALUES (?, 1, ?, ?, ?, ?)", id, blob, body.byteLength, ctx.user.id, ctx.now);
   return json({ id, version: 1 }, 201);
 }
@@ -90,8 +95,8 @@ async function save(ctx: UserCtx, id: string): Promise<Response> {
   const store = files(ctx.env);
   await store.put(blob, body);
   // Une seule écriture gagne si deux arrivent ensemble : la version et la main sont revérifiées dans la même requête.
-  const done = await first<{ version: number }>(ctx.db, "UPDATE projects SET version = version + 1, title = ?, blob = ?, updated_at = ?, updated_by = ?, editor_id = ?, editor_until = ? WHERE id = ? AND version = ? AND (editor_id IS NULL OR editor_id = ? OR editor_until <= ?) RETURNING version",
-    titleOf(ctx.request) || project.title, blob, ctx.now, ctx.user.id, ctx.user.id, ctx.now + EDITING, id, known, ctx.user.id, ctx.now);
+  const done = await first<{ version: number }>(ctx.db, "UPDATE projects SET version = version + 1, size = size + ?, title = ?, blob = ?, updated_at = ?, updated_by = ?, editor_id = ?, editor_until = ? WHERE id = ? AND version = ? AND (editor_id IS NULL OR editor_id = ? OR editor_until <= ?) AND (SELECT COALESCE(SUM(p.size), 0) FROM projects p WHERE p.owner_id = projects.owner_id) + ? <= ? RETURNING version",
+    body.byteLength, titleOf(ctx.request) || project.title, blob, ctx.now, ctx.user.id, ctx.user.id, ctx.now + EDITING, id, known, ctx.user.id, ctx.now, body.byteLength - (replace ? last.size : 0), LIMITS[ownerPlus ? "plus" : "free"].total);
   if (!done) { await store.delete(blob); throw new HttpError(409, "newer_version"); }
 
   await run(ctx.db, "INSERT INTO project_versions (project_id, version, blob, size, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?)", id, done.version, blob, body.byteLength, ctx.user.id, ctx.now);
@@ -184,7 +189,9 @@ export async function projects(base: Ctx): Promise<Response> {
   if (part === "comments") return comments(ctx, id, extra);
   if (part === "content" && method === "GET") return read(ctx, (await access(ctx, id)).project.blob);
   if (part === "versions" && method === "GET") {
-    const { project } = await access(ctx, id);
+    const { project, role } = await access(ctx, id);
+    // Une personne en lecture ne voit que la version partagée : les anciennes peuvent contenir ce qui a été retiré avant le partage.
+    if (role === "view") throw new HttpError(403, "read_only");
     if (extra) {
       const v = await first<{ blob: string }>(ctx.db, "SELECT blob FROM project_versions WHERE project_id = ? AND version = ?", project.id, Number(extra));
       if (!v) throw new HttpError(404, "not_found");
@@ -211,7 +218,7 @@ const tokenLimiter = new RateLimiter(240, 60_000);
 /** /api/shared et /api/shared/content : ouvre un lien de partage, avec ou sans compte. Le jeton arrive dans le corps, jamais dans l'adresse. */
 export async function shared(base: Ctx): Promise<Response> {
   if (base.request.method !== "POST") throw new HttpError(405, "method_not_allowed");
-  if (!tokenLimiter.allow(base.request.headers.get("CF-Connecting-IP") ?? "?", base.now)) throw new HttpError(429, "too_many");
+  if (!tokenLimiter.allow(clientKey(base.request), base.now)) throw new HttpError(429, "too_many");
   const token = text((await readJson(base.request, 1000)).token, 100);
   const share = token ? await first<{ id: string; project_id: string; role: "view" | "edit"; email: string | null }>(base.db, "SELECT id, project_id, role, email FROM shares WHERE token_hash = ? AND (expires_at IS NULL OR expires_at > ?)", await hashToken(token), base.now) : undefined;
   if (!share) throw new HttpError(404, "not_found");

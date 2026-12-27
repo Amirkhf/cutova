@@ -76,6 +76,8 @@ export async function aiCv(base: Ctx): Promise<Response> {
 
   const cv = { ...input, exp: input.exp.map((e, i) => ({ i, poste: e.a, entreprise: e.b, dates: e.c, missions: e.d })) };
   const safe = (s: string) => s.replace(/<\/?(annonce|cv)>/gi, "");
+  // Une réponse reçue a été payée : elle compte, même si elle est inutilisable.
+  let answered = false;
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -84,12 +86,13 @@ export async function aiCv(base: Ctx): Promise<Response> {
       signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) throw new Error(`ai ${res.status}`);
+    answered = true;
     const answer = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
     const out = answer.content?.find((c) => c.type === "tool_use")?.input;
     if (!out) throw new Error("ai empty");
     return json(check(input, out));
   } catch (error) {
-    await refund();
+    if (!answered) await refund();
     // Jamais le contenu du CV dans le journal.
     console.error((error as Error).message);
     throw new HttpError(502, "ai_failed");

@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { openPdf } from "../../../core/pdf/open-pdf.ts";
 import { createZip } from "../../../core/export/zip.ts";
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { tr } from "../../../i18n/tr.ts";
 import { dropZone, editorBar, filePicker, h, saveFile } from "../../dom.ts";
 import { choices } from "../../editors/sheet-editor.ts";

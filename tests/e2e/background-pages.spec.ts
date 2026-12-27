@@ -31,7 +31,7 @@ test("6 pages : réponse directe juste sous le h1, CTA vers l'outil avec le fond
 test.describe("présélection du fond depuis l'URL", () => {
   test.setTimeout(400_000);
   test("?bg=white : onglet Arrière-plan ouvert, export JPG à fond blanc pur", async ({ page }) => {
-    await page.goto("/?bg=white");
+    await page.goto("/classic/tools/remove-background/?bg=white");
     await page.setInputFiles('.upload-card input[type="file"]', [PHOTO]);
     await expect(page.locator(".result-panel")).toHaveAttribute("data-state", "done", { timeout: 300_000 });
     await expect(page.getByRole("tab", { name: "Background" })).toHaveAttribute("aria-selected", "true");
@@ -46,7 +46,7 @@ test.describe("présélection du fond depuis l'URL", () => {
   });
 
   test("?bg=photo : onglet Arrière-plan ouvert, première photo de fond choisie", async ({ page }) => {
-    await page.goto("/fr/?bg=photo");
+    await page.goto("/classic/fr/outils/supprimer-fond-image/?bg=photo");
     await page.setInputFiles('.upload-card input[type="file"]', [PHOTO]);
     await expect(page.locator(".result-panel")).toHaveAttribute("data-state", "done", { timeout: 300_000 });
     await expect(page.getByRole("tab", { name: "Arrière-plan" })).toHaveAttribute("aria-selected", "true");

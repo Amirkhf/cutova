@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("choix via le bouton principal émet image:selected", async ({ page }) => {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.locator("#app[data-ready]").waitFor();
   await page.setInputFiles('.upload-card input[type="file"]', {
     name: "photo.png",
@@ -42,7 +42,7 @@ test("choix via le bouton principal émet image:selected", async ({ page }) => {
 });
 
 test("glisser-déposer sur la page émet image:selected", async ({ page }) => {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.locator("#app[data-ready]").waitFor();
   const base64 = TINY_PNG_BASE64;
   await page.evaluate(async (b64) => {
@@ -61,7 +61,7 @@ test("glisser-déposer sur la page émet image:selected", async ({ page }) => {
 });
 
 test("collage (Ctrl+V) émet image:selected", async ({ page }) => {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.locator("#app[data-ready]").waitFor();
   const base64 = TINY_PNG_BASE64;
   await page.evaluate(async (b64) => {
@@ -77,7 +77,7 @@ test("collage (Ctrl+V) émet image:selected", async ({ page }) => {
 });
 
 test("clic sur un exemple émet image:selected", async ({ page }) => {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.locator("#app[data-ready]").waitFor();
   await page.getByRole("button", { name: "Example image 1" }).click();
   await expect(page.locator(".upload-selected-name")).toBeVisible({ timeout: 10_000 });
@@ -86,7 +86,7 @@ test("clic sur un exemple émet image:selected", async ({ page }) => {
 });
 
 test("fichier invalide affiche un message d'erreur", async ({ page }) => {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.locator("#app[data-ready]").waitFor();
   await page.setInputFiles('.upload-card input[type="file"]', {
     name: "notes.png",
@@ -97,7 +97,7 @@ test("fichier invalide affiche un message d'erreur", async ({ page }) => {
 });
 
 test("l'accueil ne présente aucune violation axe", async ({ page }) => {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.locator("#app[data-ready]").waitFor();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
@@ -105,19 +105,19 @@ test("l'accueil ne présente aucune violation axe", async ({ page }) => {
 
 test("mode sombre : suit l'appareil, se change d'un clic, reste choisi, et les feuilles restent blanches", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/fr/");
+  await page.goto("/fr/compte/");
   const html = page.locator("html");
-  const button = page.getByRole("button", { name: "Mode sombre" });
+  const button = page.locator(".site-theme");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(page.locator(".ed-file--main, .btn-primary, .ask label").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(254, 254, 251)");
+  await expect(page.locator(".btn-primary").first()).toHaveCSS("color", "rgb(255, 255, 255)");
   await button.click();
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
   await button.click();
-  await page.goto("/fr/outils/facture-devis/");
+  await page.goto("/classic/fr/outils/facture-devis/");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".inv")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(page.locator(".inv")).toHaveCSS("color", "rgb(34, 34, 34)");

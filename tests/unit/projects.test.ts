@@ -87,6 +87,14 @@ describe("partage", () => {
     expect((await k.read(k.lea.cookie)).data.texte).toBe("corrigé par Paul");
     expect((await k.call(projects, "GET", `/api/projects/${k.id}`, { cookie: k.lea.cookie })).data).toMatchObject({ version: 2, by: "paul", editor: "paul", role: "owner" });
   });
+  it("une personne en lecture ne voit pas les anciennes versions", async () => {
+    const k = await setup();
+    await k.save(k.lea.cookie, 1, '{"texte":"sans le secret"}');
+    await k.open((await k.share({ role: "view" })).token, k.paul.cookie);
+    expect((await k.read(k.paul.cookie)).data.texte).toBe("sans le secret");
+    for (const path of ["/versions", "/versions/1"]) expect((await k.call(projects, "GET", `/api/projects/${k.id}${path}`, { cookie: k.paul.cookie })).status).toBe(403);
+    expect((await k.call(projects, "GET", `/api/projects/${k.id}/versions/1`, { cookie: k.lea.cookie })).data.texte).toBe("v1");
+  });
   it("un abonnement terminé ne permet plus de modifier", async () => {
     const k = await setup();
     await k.open((await k.share({ role: "edit" })).token, k.paul.cookie);
@@ -180,6 +188,13 @@ describe("limites", () => {
     const big = `{"x":"${"a".repeat(15 * 1024 * 1024)}"}`;
     expect((await k.save(k.lea.cookie, 1, big)).status).toBe(413);
     expect((await k.call(projects, "PUT", `/api/projects/${k.id}?version=1`, { cookie: k.lea.cookie, raw: big, headers: { "Content-Length": "10" } })).status).toBe(413);
+  });
+  it("des envois lancés ensemble ne dépassent pas la place", async () => {
+    const k = await setup();
+    k.sql.prepare("UPDATE projects SET size = ?").run(100 * 1024 * 1024 - 25);
+    const made = await Promise.all(Array.from({ length: 10 }, () => k.call(projects, "POST", "/api/projects?kind=doc", { cookie: k.lea.cookie, raw: '{"a":"bcdef"}' })));
+    expect(made.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(k.store.size).toBe(2);
   });
   it("refuse au-delà de la place gratuite, et un contenu qui n'est pas du JSON", async () => {
     const k = await setup();

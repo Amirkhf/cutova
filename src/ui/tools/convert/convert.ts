@@ -1,4 +1,4 @@
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { createZip } from "../../../core/export/zip.ts";
 import { tr } from "../../../i18n/tr.ts";
 import { dropZone, editorBar, filePicker, h, saveFile } from "../../dom.ts";

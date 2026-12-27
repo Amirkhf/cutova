@@ -74,4 +74,6 @@ export interface PagesContext {
   request: Request;
   env: EdgeEnv;
   params?: Record<string, string | string[]>;
+  /** Fonction suivante (dans `_middleware.ts` seulement). */
+  next?: () => Promise<Response>;
 }

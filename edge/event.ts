@@ -4,7 +4,8 @@
  * par jour et par combinaison de dimensions, jamais une ligne par visiteur). Tout le reste est rejeté.
  */
 import { MAX_BODY_BYTES, validateEvent, type AnalyticsEvent } from "../src/core/analytics/schema.ts";
-import { RateLimiter } from "./ratelimit.ts";
+import { HttpError, readBody } from "./http.ts";
+import { clientKey, RateLimiter } from "./ratelimit.ts";
 import type { D1Database, EdgeEnv } from "./types.ts";
 
 const limiter = new RateLimiter(60, 60_000);
@@ -33,19 +34,15 @@ export async function recordEvent(db: D1Database, event: AnalyticsEvent, now: nu
 
 export async function handleEvent(request: Request, env: EdgeEnv, now = Date.now(), rate: RateLimiter = limiter): Promise<Response> {
   if (request.method !== "POST") return reply(405);
-  const declared = Number(request.headers.get("Content-Length") ?? "0");
-  if (declared > MAX_BODY_BYTES) return reply(413);
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return reply(413);
   let body: unknown;
   try {
-    body = JSON.parse(text);
-  } catch {
-    return reply(400, "invalid json");
+    body = JSON.parse(new TextDecoder().decode(await readBody(request, MAX_BODY_BYTES)));
+  } catch (error) {
+    return error instanceof HttpError ? reply(error.status) : reply(400, "invalid json");
   }
   const event = validateEvent(body);
   if (!event) return reply(400, "rejected");
-  if (!rate.allow(request.headers.get("CF-Connecting-IP") ?? "unknown", now)) return reply(429);
+  if (!rate.allow(clientKey(request), now)) return reply(429);
   if (!env.DB) return reply(503, "storage not configured");
   await recordEvent(env.DB, event, now);
   return reply(204);

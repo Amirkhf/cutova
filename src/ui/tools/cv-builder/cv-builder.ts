@@ -1,5 +1,5 @@
 import { isFrench, tr } from "../../../i18n/tr.ts";
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { projectBar } from "../../cloud/project-bar.ts";
 import { filePicker, h } from "../../dom.ts";
 import { sheetStage } from "../../editors/sheet-stage.ts";

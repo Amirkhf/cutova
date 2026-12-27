@@ -28,3 +28,17 @@ export class RateLimiter {
     return entry.count <= this.limit;
   }
 }
+
+/**
+ * Réseau d'où vient la requête. En IPv6, une seule personne dispose de tout un bloc /64 : on compte donc par bloc, sinon
+ * il suffirait de changer d'adresse à chaque essai.
+ */
+export function clientKey(request: Request): string {
+  const ip = request.headers.get("CF-Connecting-IP") ?? "?";
+  if (!ip.includes(":")) return ip;
+  const [left = "", right] = ip.toLowerCase().split("::");
+  const head = left ? left.split(":") : [];
+  const tail = right ? right.split(":") : [];
+  const groups = right === undefined ? head : [...head, ...Array<string>(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail];
+  return `${groups.slice(0, 4).join(":")}::/64`;
+}

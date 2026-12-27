@@ -34,7 +34,7 @@ const share = async (page: Page, role: "view" | "edit") => {
 test("rapport de stage : partagé, commenté, modifié à deux", async ({ browser }) => {
   test.setTimeout(120_000);
   const lea = await person(browser, "Léa");
-  await lea.goto(`${BASE}/fr/outils/rapport-document/?template=stage`);
+  await lea.goto(`${BASE}/classic/fr/outils/rapport-document/?template=stage`);
   await expect(lea.locator(".dc-plan button")).not.toHaveCount(0);
   const link = await share(lea, "edit");
   expect(link).toContain("#s=");
@@ -81,7 +81,7 @@ test("rapport de stage : partagé, commenté, modifié à deux", async ({ browse
 test("CV et design gardés dans le compte, retrouvés puis supprimés", async ({ browser }) => {
   test.setTimeout(90_000);
   const page = await person(browser, "Amir");
-  await page.goto(`${BASE}/fr/outils/creer-cv/`);
+  await page.goto(`${BASE}/classic/fr/outils/creer-cv/`);
   await page.locator(".cv-start .cv-model").nth(2).click();
   await page.getByLabel("Prénom").fill("Amir");
   await page.getByRole("button", { name: "Enregistrer en ligne" }).click();
@@ -89,7 +89,7 @@ test("CV et design gardés dans le compte, retrouvés puis supprimés", async ({
   await page.getByLabel("Nom", { exact: true }).fill("Essai");
   await expect(page.getByRole("button", { name: "Enregistré en ligne" })).toBeVisible({ timeout: 10_000 });
 
-  await page.goto(`${BASE}/fr/outils/creer-affiche/`);
+  await page.goto(`${BASE}/classic/fr/outils/creer-affiche/`);
   await page.locator(".dz[data-ready]").waitFor();
   await page.getByLabel("Nom du projet").fill("Ma grande affiche");
   await page.getByLabel("Nom du projet").press("Enter");
@@ -131,6 +131,8 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   const code = await page.locator(".cl-code").textContent();
   await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page).toHaveURL(`${BASE}/fr/#lab`);
+  await page.goto(`${BASE}/fr/compte/`);
   await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -143,6 +145,8 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await expect(note).toContainText("incorrect");
   await field(/^Mot de passe/).fill("tramway citron bleu");
   await page.getByRole("button", { name: "Me connecter" }).click();
+  await expect(page).toHaveURL(`${BASE}/fr/#lab`);
+  await page.goto(`${BASE}/fr/compte/`);
   await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -156,6 +160,8 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
   await expect(page.locator(".cl-code")).not.toHaveText(code!);
   await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page).toHaveURL(`${BASE}/fr/#lab`);
+  await page.goto(`${BASE}/fr/compte/`);
   await expect(page.getByText(email)).toBeVisible();
   // Le mot de passe ne quitte jamais le navigateur.
   expect(bodies.length).toBeGreaterThan(3);

@@ -21,11 +21,14 @@ import { fr } from "../src/i18n/locales/fr.ts";
 import { es } from "../src/i18n/locales/es.ts";
 import { resolveSiteUrl } from "./site-url.mjs";
 import { toolsGroups } from "./nav.mjs";
-import { ACCOUNT, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
-import { accountHtml, headerHtml as siteHeader, helpHtml, homeHtml, indexHtml, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
+import { ACCOUNT, classicPath, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
+import { headerHtml as siteHeader, helpHtml, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
+import * as front from "../src/front/views.js";
+import { LEADS } from "../src/front/leads.js";
 import {
   absoluteUrl,
   breadcrumbLd,
+  esc,
   faqPageLd,
   headTags,
   footerHtml,
@@ -59,6 +62,10 @@ try {
   process.exit(1);
 }
 
+/** Français et anglais : nouvelles pages (src/front, langue 0 ou 1). L'espagnol garde l'ancien gabarit. */
+const isFront = (locale) => locale === "fr" || locale === "en";
+const L = (locale) => (locale === "fr" ? 0 : 1);
+
 const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 
 async function writePage(urlPath, html) {
@@ -67,25 +74,24 @@ async function writePage(urlPath, html) {
   await writeFile(file, html);
 }
 
-function seoAssets(manifest) {
-  const entry = manifest["src/seo/seo-page.ts"];
-  if (!entry) throw new Error("[seo] entrée src/seo/seo-page.ts absente du manifeste Vite (vite.config.ts > build.rollupOptions.input).");
-  // Le CSS peut se trouver dans des chunks partagés (ex. seo.css est aussi importé par l'application, Vite
-  // le range alors dans un chunk commun) : on suit les imports récursivement, sans doublon. Ordre : le CSS
-  // de l'entrée d'abord (base.css : reset, jetons, boutons), puis celui des chunks importés (seo.css), pour
-  // que les règles des pages (ex. bouton d'en-tête masqué sur mobile) passent après `.btn`.
-  const css = [];
+/**
+ * CSS et JS d'une entrée du manifeste Vite, chunks importés compris, sans doublon. `depsFirst` : le CSS commun
+ * passe avant celui de l'entrée (pages du site) ; sinon après (pages de texte : base.css puis l'en-tête commun).
+ */
+function assetsOf(manifest, name, depsFirst = false) {
+  if (!manifest[name]) throw new Error(`[seo] ${name} absent du manifeste Vite (vite.config.ts > build.rollupOptions.input).`);
+  const css = new Set();
   const seen = new Set();
   const collect = (key) => {
-    if (seen.has(key)) return;
+    if (seen.has(key) || !manifest[key]) return;
     seen.add(key);
-    const chunk = manifest[key];
-    if (!chunk) return;
-    for (const file of chunk.css ?? []) if (!css.includes(`/${file}`)) css.push(`/${file}`);
-    for (const imported of chunk.imports ?? []) collect(imported);
+    const own = () => (manifest[key].css ?? []).forEach((file) => css.add(`/${file}`));
+    if (!depsFirst) own();
+    (manifest[key].imports ?? []).forEach(collect);
+    if (depsFirst) own();
   };
-  collect("src/seo/seo-page.ts");
-  return { css, js: entry.file?.endsWith(".js") ? [`/${entry.file}`] : [] };
+  collect(name);
+  return { css: [...css], js: [`/${manifest[name].file}`] };
 }
 
 async function main() {
@@ -96,7 +102,10 @@ async function main() {
     pages.push(await readJson(path.join(CONTENT, file)));
   }
   const manifest = await readJson(path.join(DIST, ".vite/manifest.json"));
-  const assets = seoAssets(manifest);
+  const assets = assetsOf(manifest, "src/seo/seo-page.ts");
+  const pageAssets = assetsOf(manifest, "src/front/pages.js");
+  const frontAssets = assetsOf(manifest, "src/front/front.js", true);
+  const classicAssets = assetsOf(manifest, "src/app.ts");
   const locales = Object.keys(site.locales);
   const url = (p) => absoluteUrl(SITE_URL, p);
   const alternatesOf = (doc) => locales.filter((l) => doc.locales[l]).map((l) => ({ hreflang: site.locales[l].hreflang, href: url(doc.locales[l].path) }));
@@ -111,7 +120,7 @@ async function main() {
       .map((p) => ({ path: p.locales[locale].path, label: p.locales[locale].h1 }));
   /** Guides et usages : repliés en bas de la page « Tous les outils » (sinon Google ne les trouverait que par le sitemap). */
   const guidesHtml = (locale) =>
-    helpHtml(site.locales[locale].footerGuides, linkListHtml([...linksOf(locale, ["howto", "article"]), ...linksOf(locale, ["howto"], true), ...linksOf(locale, ["segment"])], "seo-links"));
+    front.moreHtml(site.locales[locale].footerGuides, linkListHtml([...linksOf(locale, ["howto", "article"]), ...linksOf(locale, ["howto"], true), ...linksOf(locale, ["segment"])], "links"));
   // Galerie : dimensions réelles des images (attributs width/height → pas de décalage de mise en page).
   const GALLERY_IDS = ["people", "products", "animals", "cars", "graphics"];
   const galleryItems = [];
@@ -160,17 +169,14 @@ async function main() {
       const html = renderArticlePage({
         lang: locale,
         head,
-        brand: site.brand,
         chrome,
         homePath: chrome.home,
         toolPath: locale === "fr" || locale === "en" ? toolPath(toolById("remove-bg"), locale) : chrome.home,
         page: { ...page, trademark: doc.id === "remove-bg-alternative", noCta: doc.type === "legal" },
         breadcrumb,
-        legal: linksOf(locale, ["legal"]),
-        languages: languagesOf(doc, locale),
-        tools: toolsGroups({ site, pages }, locale),
-        labels: { toolsMenu: DICTS[locale].header.toolsMenu },
-        assets,
+        header: isFront(locale) ? front.headerHtml(L(locale), { other: doc.locales[locale === "fr" ? "en" : "fr"]?.path }) : headerHtml({ lang: locale, brand: site.brand, chrome, homePath: chrome.home, languages: languagesOf(doc, locale), tools: toolsGroups({ site, pages }, locale), labels: { toolsMenu: DICTS[locale].header.toolsMenu } }),
+        footer: isFront(locale) ? front.footerHtml(L(locale)) : footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) }),
+        assets: isFront(locale) ? pageAssets : assets,
       });
       await writePage(page.path, html);
       sitemap.push({ locale, loc: canonical, alternates: alternatesOf(doc), xDefault: url(doc.locales[DEFAULT_LOCALE]?.path ?? page.path) });
@@ -187,65 +193,94 @@ async function main() {
     return html;
   });
   /** Une page de l'application : gabarit Vite + balises SEO + HTML complet, lisible sans JavaScript. */
-  const writeApp = async ({ locale, path: urlPath, head, header, main, languages, preload }) => {
-    const chunk = preload && manifest[preload];
-    const hints = chunk ? [`<link rel="modulepreload" href="/${chunk.file}" />`, ...(chunk.css ?? []).map((href) => `<link rel="stylesheet" href="/${href}" />`)].join("\n    ") : "";
+  const writeApp = async ({ locale, path: urlPath, head, header, main, footer, assets: files, bodyClass, skip = "#main" }) => {
+    const hints = [...files.js.map((href) => `<link rel="modulepreload" href="${href}" />`), ...files.css.map((href) => `<link rel="stylesheet" href="${href}" />`)].join("\n    ");
     const html = appHtml
       .replace(/<html lang="[^"]*">/, `<html lang="${locale}">`)
+      .replace("<body>", bodyClass ? `<body class="${bodyClass}">` : "<body>")
       .replace(/<title>[^<]*<\/title>/, () => `${head}\n    ${hints}`)
-      .replace('<div id="site"></div>', () => `<a class="skip-link" href="#main">${site.locales[locale].skipToContent}</a>\n${header}\n${main}\n${footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) })}`);
+      .replace('<div id="site"></div>', () => `<a class="skip-link" href="${skip}">${site.locales[locale].skipToContent}</a>\n${header}\n${main}\n${footer}`);
     if (html.includes('id="site"') || !html.includes('rel="canonical"')) throw new Error("[seo] dist/index.html n'a pas la structure attendue (#site / title).");
     await writePage(urlPath, html);
   };
   /** Adresses d'une page fr/en (et, pour le détourage, de l'accueil espagnol). */
   const pathsOf = (pick, others = false) => ({ en: pick("en"), fr: pick("fr"), ...(others ? { es: site.locales.es.home } : {}) });
-  const publish = async ({ paths, locale, title, description, jsonLd, main, group, preload, image, first, hidden }) => {
+  const publish = async ({ paths, locale, title, description, jsonLd, image, first, hidden, header, footer = front.footerHtml(L(locale)), assets: files = frontAssets, ...page }) => {
     const canonical = url(paths[locale]);
     const alternates = Object.entries(paths).map(([l, p]) => ({ hreflang: site.locales[l].hreflang, href: url(p) }));
     const xDefault = url(paths.en);
-    const languages = Object.entries(paths).map(([l, p]) => ({ href: p, hreflang: site.locales[l].hreflang, lang: site.locales[l].hreflang, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
-    const chrome = site.locales[locale];
-    const header = locale === "fr" || locale === "en" ? siteHeader(locale, languages, group) : headerHtml({ lang: locale, brand: site.brand, chrome, homePath: chrome.home, languages, tools: toolsGroups({ site, pages }, locale), labels: { toolsMenu: DICTS[locale].header.toolsMenu } });
-    const head = headTags({ title, description, canonical, alternates, xDefault, ogLocale: chrome.ogLocale, siteName: site.brand, jsonLd, image });
-    await writeApp({ locale, path: paths[locale], head: hidden ? `${head}\n    <meta name="robots" content="noindex,nofollow" />` : head, header, main, languages, preload });
+    const head = headTags({ title, description, canonical, alternates, xDefault, ogLocale: site.locales[locale].ogLocale, siteName: site.brand, jsonLd, image });
+    await writeApp({ ...page, locale, path: paths[locale], assets: files, footer, head: hidden ? head.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex,nofollow" />') : head, header: header ?? front.headerHtml(L(locale), { home: first, other: paths[locale === "fr" ? "en" : "fr"] }) });
     if (!hidden) (first ? homeEntries : sitemap).push({ locale, loc: canonical, alternates, xDefault });
   };
-  const PRELOAD = { "remove-bg": "src/ui/home/remove-bg.ts", image: "src/ui/tools/tools.ts", convert: "src/ui/tools/convert/convert.ts", pdf: "src/ui/tools/pdf-editor/pdf-editor.ts", "pdf-lock": "src/ui/tools/pdf-lock/pdf-lock.ts", cv: "src/ui/tools/cv-builder/cv-builder.ts", letter: "src/ui/tools/letter/letter.ts", invoice: "src/ui/tools/invoice/invoice.ts", design: "src/ui/tools/design-maker/design-maker.ts", document: "src/ui/tools/document/document.ts", qr: "src/ui/tools/qr/qr.ts", chart: "src/ui/tools/chart-editor/chart-editor.ts", video: "src/ui/tools/video-trimmer/video-trimmer.ts", montage: "src/ui/tools/montage/montage.ts" };
-  for (const key of Object.values(PRELOAD)) if (!manifest[key]) throw new Error(`[seo] ${key} absent du manifeste Vite`);
   const app = (locale, name, address, description) => webApplicationLd({ name, url: address, description, inLanguage: locale });
+  const questions = (faq) => `<div class="q">${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</div>`;
 
   for (const locale of ["en", "fr"]) {
     const s = siteText(locale);
+    const n = L(locale);
     const free = locale === "fr" ? "Gratuit et sans compte." : "Free, no account.";
-    await publish({ paths: HOME, locale, first: true, main: homeHtml(locale),
+    await publish({ paths: HOME, locale, first: true, skip: "#top", main: front.homeHtml(n),
       title: locale === "fr" ? "Cutova : outils photo, PDF, vidéo et design gratuits" : "Cutova: Free Photo, PDF, Video and Design Tools",
       description: locale === "fr" ? `Créer un CV, une affiche ou un montage vidéo, supprimer un fond, signer un PDF : ${TOOLS.length} outils gratuits, sans compte.` : `Make a resume, a poster or a video, remove a background, sign a PDF: ${TOOLS.length} free tools, no account.`,
-      jsonLd: [webSiteLd({ name: site.brand, url: url(HOME[locale]), inLanguage: locale }), app(locale, site.brand, url(HOME[locale]), s.sub), faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
-    await publish({ paths: INDEX, locale, main: indexHtml(locale).replace("</main>", () => `${guidesHtml(locale)}</main>`),
+      jsonLd: [webSiteLd({ name: site.brand, url: url(HOME[locale]), inLanguage: locale }), app(locale, site.brand, url(HOME[locale]), s.indexDesc)] });
+    await publish({ paths: INDEX, locale, main: front.indexHtml(n, s.indexTitle, `${guidesHtml(locale)}${front.moreHtml(s.faqTitle, questions(s.faq))}`),
       title: locale === "fr" ? "Tous les outils gratuits : photo, PDF, design, vidéo | Cutova" : "All Free Tools: Photo, PDF, Design, Video | Cutova",
       description: `${s.indexDesc} ${free}`,
-      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }] });
+      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }, faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
     // Page personnelle : hors des moteurs de recherche et du plan du site.
-    await publish({ paths: ACCOUNT, locale, main: accountHtml(locale), title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
+    await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const tool of TOOLS) {
       const text = tool[locale];
+      const slug = tool.en.slug;
       const address = url(toolPath(tool, locale));
       const description = `${text.desc} ${free}`;
-      await publish({ paths: pathsOf((l) => toolPath(tool, l), tool.id === "remove-bg"), locale, group: tool.group, preload: PRELOAD[tool.app], image: `/previews/${locale}/${tool.id}.webp`,
-        main: toolPageHtml(tool, locale, tool.id === "remove-bg" && galleryItems.length ? galleryHtml(home.locales[locale].gallery, galleryItems) : ""),
+      const faq = toolFaq(tool, locale);
+      const name = front.nm(front.tool(slug), n);
+      const related = [...TOOLS.filter((o) => o.group === tool.group && o !== tool), ...TOOLS.filter((o) => o.group !== tool.group && o.popular)].slice(0, 4).map((o) => front.tool(o.en.slug));
+      const help = `${front.shotHtml(slug, n)}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div><a class="all" href="${INDEX[locale]}">${s.all}</a>`;
+      await publish({ paths: pathsOf((l) => toolPath(tool, l), tool.id === "remove-bg"), locale, skip: "#tool", bodyClass: "in-tool", image: front.imgSrc(slug, n),
+        main: front.toolHtml(front.head(slug, n), LEADS(slug)[n], front.moreHtml(s.help, help)),
         title: `${text.title} | Cutova`, description,
-        jsonLd: [app(locale, `${text.name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name: text.name, url: address }]), faqPageLd(toolFaq(tool, locale).map(([q, a]) => ({ q, a })))] });
+        jsonLd: [app(locale, `${name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name, url: address }]), faqPageLd(faq.map(([q, a]) => ({ q, a })))] });
+      // Archive de l'ancien éditeur : ouvre les projets et les liens de partage déjà créés.
+      const old = pathsOf((l) => classicPath(tool, l));
+      const languages = ["en", "fr"].map((l) => ({ href: old[l], hreflang: l, lang: l, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
+      await publish({ paths: old, locale, hidden: true, header: siteHeader(locale, languages, tool.group), footer: footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) }), assets: classicAssets, main: toolPageHtml(tool, locale), title: `${text.name} | Cutova`, description: text.desc, jsonLd: [] });
     }
   }
   // es : l'accueil est l'outil de détourage, avec ses textes traduits.
   for (const locale of ["es"]) {
     const content = home.locales[locale];
     const dict = DICTS[locale];
+    const chrome = site.locales[locale];
+    const paths = pathsOf((l) => toolPath(toolById("remove-bg"), l), true);
+    const languages = Object.entries(paths).map(([l, p]) => ({ href: p, hreflang: site.locales[l].hreflang, lang: site.locales[l].hreflang, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
     const uses = pages.filter((p) => p.type === "segment" && p.locales[locale]).map((p) => ({ path: p.locales[locale].path, ...p.locales[locale].card }));
-    await publish({ paths: pathsOf((l) => toolPath(toolById("remove-bg"), l), true), locale, first: true, title: content.title, description: content.description, preload: PRELOAD["remove-bg"],
-      main: `<main id="main" class="tool g-image"><div class="tool-head"><h1>${dict.hero.title}</h1><p>${dict.hero.subtitle}</p></div>\n<div id="app" class="tool-app"></div>\n<div class="tool-more">${helpHtml(site.locales[locale].footerHelp, homeSectionsHtml({ chrome: site.locales[locale], home: content, uses, galleryItems }))}</div></main>`,
+    await publish({ paths, locale, first: true, title: content.title, description: content.description, assets: classicAssets,
+      header: headerHtml({ lang: locale, brand: site.brand, chrome, homePath: chrome.home, languages, tools: toolsGroups({ site, pages }, locale), labels: { toolsMenu: dict.header.toolsMenu } }),
+      footer: footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) }),
+      main: `<main id="main" class="tool g-image"><div class="tool-head"><h1>${dict.hero.title}</h1><p>${dict.hero.subtitle}</p></div>\n<div id="app" class="tool-app"></div>\n<div class="tool-more">${helpHtml(chrome.footerHelp, homeSectionsHtml({ chrome, home: content, uses, galleryItems }))}</div></main>`,
       jsonLd: [webSiteLd({ name: site.brand, url: url(content.path), inLanguage: locale }), app(locale, site.brand, url(content.path), content.description), faqPageLd(content.faq)] });
   }
+  // Adresse inconnue : Cloudflare Pages renvoie ce fichier avec le code 404.
+  await writeFile(path.join(DIST, "404.html"), `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="/theme.js"></script>
+    <link rel="icon" href="/cutova-icon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/cutova-icon.svg" />
+    ${pageAssets.css.map((href) => `<link rel="stylesheet" href="${href}" />`).join("\n    ")}
+    <title>404 | Cutova</title>
+    <meta name="robots" content="noindex" />
+  </head>
+  <body class="seo-page">
+    <main class="e404 w"><h1>Page introuvable</h1><p lang="en">This page does not exist.</p><div><a class="btn btn-primary" href="/fr/">Accueil</a><a class="btn btn-secondary" href="/" lang="en" hreflang="en">Home</a></div></main>
+  </body>
+</html>
+`);
   // Anciennes adresses (pages remplacées, langues retirées).
   await copyFile(path.join(import.meta.dirname, "redirects.txt"), path.join(DIST, "_redirects"));
 
@@ -260,12 +295,11 @@ async function main() {
     path.join(DIST, "llms.txt"),
     llmsTxt({
       siteUrl: SITE_URL,
-      summary: `Cutova is a free website with ${TOOLS.length} tools for photos, PDFs, documents, design and video. Files are processed in the browser, no account is required and there is no watermark. Projects are stored online only when the user chooses to save or share them.`,
+      summary: `Cutova is a free website with ${TOOLS.length} tools for photos, PDFs, documents, design and video. Files are processed in the browser, no account is required and there is no watermark. Recent creations are kept on the device.`,
       details: [
         "Background removal: free, no account, full-resolution download (up to about 50 megapixels on desktop), input PNG/JPEG/WebP/AVIF/GIF up to 50 MB, output transparent PNG, WebP or JPG.",
-        "Resume builder: 50 templates, photo, comparison with a job ad, PDF export with selectable text. Document editor: real A4 pages, automatic outline, export to PDF and Word, sharing by link with view, comment or edit rights.",
-        "Design editor: 27 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), about 90 templates, export to PNG, JPG, PDF, PowerPoint, GIF and MP4. Video editor: several clips, titles, captions, music, voice recording, transitions, MP4 export.",
-        "Cutova Plus (optional subscription): edit projects shared by other people, tailor a resume to a job ad with AI. Everything else is free.",
+        "Resume builder: 15 templates, photo, comparison with a job ad on the device, PDF export with selectable text. Report writer: cover page, automatic outline, page numbers, export to PDF and Word.",
+        "Design editor: 15 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), templates, export to PNG, JPG and PDF. Video editor: several clips and photos, titles, music, voice recording, transitions, MP4 export.",
         "Models: BiRefNet_lite (MIT) on WebGPU, ormbg (Apache-2.0) on CPU/WebAssembly. All tools are available in English and French; background removal also in Spanish.",
       ],
       sections: [

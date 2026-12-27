@@ -11,7 +11,7 @@ const SITE = JSON.parse(readFileSync(path.join(CONTENT, "site.json"), "utf8")) a
 const LOCALES = Object.keys(SITE.locales);
 const BG = toolById("remove-bg");
 const PAGES = [
-  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === INDEX[lang], count: p === toolPath(BG, lang) ? 3 : 2 }))),
+  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: p === toolPath(BG, lang) ? 3 : 2 }))),
   ...["es"].map((lang) => ({ path: SITE.locales[lang]!.home, lang, hreflang: SITE.locales[lang]!.hreflang, legal: false, index: false, count: 3 })),
   ...readdirSync(CONTENT)
   .filter((f) => f.endsWith(".json") && f !== "site.json" && f !== "home.json")
@@ -43,7 +43,8 @@ for (const { path, lang, hreflang, legal, index, count } of PAGES) {
     expect(description!.length).toBeLessThanOrEqual(200);
     const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
     expect(new URL(canonical!).pathname).toBe(path);
-    await expect(page.locator("h1")).toHaveCount(1);
+    // Compté dans la page publiée : l'éditeur de rapport ajoute ensuite les titres du document.
+    expect((await response!.text()).match(/<h1[ >]/g)).toHaveLength(1);
 
     // hreflang : la page se cite elle-même, et chaque alternative renvoie vers elle (réciprocité).
     const alts = await hreflangs(page);
@@ -61,7 +62,7 @@ for (const { path, lang, hreflang, legal, index, count } of PAGES) {
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => JSON.parse(block)).not.toThrow();
     // FAQ sur toutes les pages sauf légales (fil d'Ariane pour celles-ci).
-    expect(blocks.some((b) => b.includes(legal || index ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
+    expect(blocks.some((b) => b.includes(index ? '"WebApplication"' : legal ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
 
     expect(external).toEqual([]);
   });
@@ -105,21 +106,11 @@ test("fichiers racine : robots.txt (robots IA autorisés), sitemap.xml (toutes l
 
 test("pages guides : aucune violation axe (3 langues)", async ({ page }) => {
   test.setTimeout(120_000);
-  for (const url of ["/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/es/", "/es/guias/quitar-fondo-de-una-foto/"]) {
+  for (const url of ["/", "/tools/", "/fr/outils/signer-pdf/", "/fr/compte/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/es/", "/es/guias/quitar-fondo-de-una-foto/"]) {
     await page.goto(url);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => `${url}: ${v.id}`)).toEqual([]);
   }
-});
-
-test("accueil : recherche, suggestion de clavier, fichier déposé vers le bon outil, changement de langue", async ({ page }) => {
-  await page.goto("/fr/");
-  await page.getByRole("searchbox").or(page.locator(".h-search input")).first().fill("signature");
-  await expect(page.getByRole("link", { name: /Signer un PDF/ }).first()).toBeVisible();
-  await page.getByRole("button", { name: /^Langue/ }).click();
-  await page.locator("#dd-lang-panel").getByRole("link", { name: "English" }).click();
-  await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.locator("h1")).toContainText("Create");
 });
 
 test("anciennes adresses de l'application : elles mènent à la page de l'outil", async ({ page }) => {
@@ -129,34 +120,25 @@ test("anciennes adresses de l'application : elles mènent à la page de l'outil"
   await page.waitForURL((url) => url.pathname === toolPath(BG, "en") && url.search === "?bg=white");
 });
 
-test("détourage : galerie à onglets (clic, flèches), images chargées, pied de page", async ({ page }) => {
-  await page.goto(toolPath(BG, "en"));
-  await page.locator(".s-help > summary").click();
-  const tabs = page.locator(".gallery-tabs [role=tab]");
-  await expect(tabs).toHaveCount(5);
-  await page.getByRole("tab", { name: "Cars" }).click();
-  await expect(page.locator("#gallery-panel-cars")).toBeVisible();
-  await expect(page.locator("#gallery-panel-people")).toBeHidden();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Graphics" })).toBeFocused();
-  await expect(page.locator("#gallery-panel-graphics")).toBeVisible();
-  const imgs = page.locator("#gallery-panel-graphics img");
-  await expect(imgs).toHaveCount(4);
-  for (const img of await imgs.all()) {
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  }
-  for (const href of ["/legal/", "/privacy/", "/terms/"]) {
-    await expect(page.locator(`footer a[href="${href}"]`)).toBeVisible();
-  }
-  await expect(page.locator("footer a")).toHaveCount(3);
-  await page.goto("/tools/");
-  await page.locator(".s-help > summary").click();
-  await expect(page.locator('.seo-links a[href="/for/ecommerce/"]')).toBeVisible();
+test("liens : l'aide des outils, la liste et les guides se rejoignent sans JavaScript", async ({ request }) => {
+  const tool = await (await request.get(toolPath(BG, "en"))).text();
+  expect(tool).toContain('href="/tools/"');
+  expect(tool).toContain("<details");
+  const index = await (await request.get("/tools/")).text();
+  for (const t of TOOLS) expect(index).toContain(`href="${toolPath(t, "en")}"`);
+  expect(index).toContain('href="/for/ecommerce/"');
+  const home = await (await request.get("/")).text();
+  for (const t of TOOLS) expect(home).toContain(`href="${toolPath(t, "en")}"`);
+});
+
+test("archives des anciens éditeurs : ouvertes, mais hors des moteurs et du plan du site", async ({ request }) => {
+  const old = await (await request.get("/classic/fr/outils/creer-cv/")).text();
+  expect(old).toContain('content="noindex,nofollow"');
+  expect(await (await request.get("/sitemap-fr.xml")).text()).not.toContain("/classic/");
 });
 
 test("exemples et démo : vraies photos optimisées (≤ 150 Ko) avec leurs sources", async ({ page, request }) => {
-  await page.goto(toolPath(BG, "en"));
+  await page.goto("/es/");
   const thumbs = page.locator(".upload-example img");
   await expect(thumbs).toHaveCount(4);
   for (const t of await thumbs.all()) await expect.poll(() => t.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -203,7 +185,7 @@ test("menu langue (pages statiques) : 3 langues dans leur propre langue, langue 
 
 test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, panneau dans l'écran à 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/fr/tutoriels/creer-png-transparent/", "/fr/"]) {
+  for (const url of ["/es/guias/crear-png-transparente/", "/es/"]) {
     await page.goto(url);
     // Aucun débordement horizontal à 360 px (le bouton d'appel de l'en-tête est masqué sur mobile).
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
@@ -267,7 +249,7 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
   for (const url of urls) {
     await page.goto(url);
     const style = await page.evaluate(() => {
-      const header = document.querySelector<HTMLElement>(".site-header");
+      const header = document.querySelector<HTMLElement>("#head .bar, .site-header");
       const cs = header ? getComputedStyle(header) : null;
       const rect = header?.getBoundingClientRect();
       return {
@@ -279,7 +261,7 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
       };
     });
     expect(style.font, url).toContain("Schibsted Grotesk");
-    expect(style.bg, url).toBe("rgb(255, 255, 255)");
+    expect(style.bg, url).toBe("rgb(254, 254, 251)");
     expect(style.headerDisplay, url).toBe("flex");
     expect(style.headerHeight, url).toBeGreaterThan(40);
     expect(style.footerList, url).toBe("none");
@@ -293,8 +275,8 @@ test("mode sombre sur toutes les sortes de pages quand le système est en sombre
   for (const url of ["/", "/es/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
     await page.goto(url);
     const { bg, color } = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, color: getComputedStyle(document.body).color }));
-    expect(bg, url).toBe("rgb(15, 20, 36)");
-    expect(color, url).toBe("rgb(255, 255, 255)");
+    expect(bg, url).toBe("rgb(19, 17, 19)");
+    expect(color, url).toBe("rgb(254, 254, 251)");
   }
   await context.close();
 });

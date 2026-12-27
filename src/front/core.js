@@ -1,0 +1,242 @@
+// Socle commun des outils : interface, fichiers, téléchargement, mémoire du labo.
+export const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
+export const t = (fr, en) => lang() ? en : fr;
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* h('div.class', {props}, ...enfants) : petit constructeur DOM */
+export function h(tag, props, ...kids) {
+  if (props && (props.nodeType || typeof props !== 'object' || Array.isArray(props))) { kids.unshift(props); props = null }
+  const [name, ...cls] = tag.split('.');
+  // La CSP bloque les <style> posés par script : les règles passent par une feuille construite.
+  if (name === 'style') { const s = new CSSStyleSheet(); s.replaceSync(kids.join('')); document.adoptedStyleSheets.push(s); return document.createComment('style') }
+  const e = document.createElement(name || 'div');
+  if (cls.length) e.className = cls.join(' ');
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null) continue;
+    if (k === 'style' && typeof v === 'object') for (const [a, b] of Object.entries(v)) a.startsWith('--') ? e.style.setProperty(a, b) : e.style[a] = b;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on') || k in e && !k.startsWith('aria') && k !== 'list') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat(9).filter(x => x != null && x !== false));
+  return e;
+}
+export const icon = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const I = {
+  u: '<path d="M12 19V5M6 11l6-6 6 6"/>', d: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  up: '<path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', down: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', rot: '<path d="M20 11a8 8 0 1 0-2.300 6M20 5v6h-6"/>',
+  undo: '<path d="M4 10h10a6 6 0 0 1 0 12h-3M4 10l5-5M4 10l5 5"/>', redo: '<path d="M20 10H10a6 6 0 0 0 0 12h3M20 10l-5-5M20 10l-5 5"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  play: '<path d="M7 4v16l13-8Z"/>', pause: '<path d="M8 5v14M16 5v14"/>', plus: '<path d="M12 5v14M5 12h14"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.500 15.500M20 20 8.500 8.500"/>'
+};
+export const ibtn = (d, label, onclick, cls = '') => h('button.ib' + cls, { type: 'button', html: icon(d), title: label, 'aria-label': label, onclick });
+export const btn = (label, onclick, cls = '') => h('button.pill' + cls, { type: 'button', onclick }, label);
+
+/* ---- champs ---- */
+let uid = 0;
+const field = (label, input, extra) => { input.id ||= 'f' + ++uid; return h('div.fld', h('label', { htmlFor: input.id }, label, extra), input) };
+export function range(label, o, on) {
+  const out = h('output'), show = () => out.textContent = o.fmt ? o.fmt(+i.value) : i.value + (o.unit || '');
+  const i = h('input', { type: 'range', min: o.min, max: o.max, step: o.step || 1 }); i.value = o.value; show();
+  i.oninput = () => { show(); on?.(+i.value, false) }; i.onchange = () => on?.(+i.value, true);
+  const f = field(label, i, out); f.input = i; f.set = v => { i.value = v; show() }; return f;
+}
+export function select(label, opts, value, on) {
+  const i = h('select', opts.map(([v, l]) => h('option', { value: v }, l))); i.value = value; i.onchange = () => on?.(i.value);
+  const f = field(label, i); f.input = i; return f;
+}
+export function text(label, value, on, o = {}) {
+  const i = h(o.rows ? 'textarea' : 'input', { placeholder: o.ph || '', rows: o.rows, autocomplete: o.type === 'password' ? 'new-password' : 'off', spellcheck: false });
+  if (!o.rows) i.type = o.type || 'text'; if (o.min != null) i.min = o.min; if (o.step) i.step = o.step; if (o.mode) i.inputMode = o.mode;
+  i.value = value ?? ''; i.oninput = () => on?.(o.type === 'number' ? +i.value : i.value);
+  const f = field(label, i); f.input = i; return f;
+}
+export function seg(label, opts, value, on) {
+  const row = h('div.seg', { role: 'group', 'aria-label': label });
+  const set = v => { value = v; for (const b of row.children) b.setAttribute('aria-pressed', b.dataset.v === String(v)) };
+  row.append(...opts.map(([v, l]) => h('button', { type: 'button', onclick: () => { set(v); on?.(v) }, 'data-v': v }, l))); set(value);
+  const f = h('div.fld', h('span.lb', label), row); f.set = set; return f;
+}
+export const PAL = ['#131113', '#fefefb', '#8f9b7e', '#e7eacb', '#2545f0', '#c8261b', '#f2b632', '#0b6b4f'];
+export function color(label, value, on, list = PAL, none) {
+  const row = h('div.sw'), set = v => { value = v; for (const b of row.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v) };
+  const pick = h('input', { type: 'color', title: t('Autre couleur', 'Other colour'), 'aria-label': t('Autre couleur', 'Other colour') }); pick.value = /^#[0-9a-f]{6}$/i.test(value) ? value : '#8f9b7e';
+  pick.oninput = () => { set(pick.value); on?.(pick.value) };
+  if (none) row.append(h('button.none', { type: 'button', 'data-v': none, title: t('Transparent', 'Transparent'), 'aria-label': t('Transparent', 'Transparent'), onclick: () => { set(none); on?.(none) } }));
+  row.append(...list.map(c => h('button', { type: 'button', 'data-v': c, 'aria-label': c, style: { background: c }, onclick: () => { set(c); on?.(c) } })), pick); set(value);
+  const f = h('div.fld', h('span.lb', label), row); f.set = v => { set(v); if (/^#[0-9a-f]{6}$/i.test(v)) pick.value = v }; return f;
+}
+export function check(label, value, on) {
+  const i = h('input', { type: 'checkbox' }); i.checked = value; i.onchange = () => on?.(i.checked); const f = h('label.chkb', i, h('span', label)); f.input = i; return f;
+}
+export const group = (title, ...kids) => h('section.grp', title && h('h3', title), ...kids);
+
+/* ---- fichiers ---- */
+export function pick(accept, multiple) {
+  return new Promise(r => { const i = h('input', { type: 'file', accept, multiple: !!multiple }); i.style.display = 'none'; document.body.append(i); i.onchange = () => { r([...i.files]); i.remove() }; i.oncancel = () => { r([]); i.remove() }; i.click() });
+}
+export const okType = (f, accept) => !accept || accept.split(',').some(a => (a = a.trim().toLowerCase()).startsWith('.') ? f.name.toLowerCase().endsWith(a) : a.endsWith('/*') ? f.type.startsWith(a.slice(0, -1)) : f.type === a);
+export function dropzone(o, on) {
+  const take = fs => { const ok = fs.filter(f => okType(f, o.accept)); if (!ok.length) { if (fs.length) toast(t('Ce type de fichier ne va pas ici.', 'This file type does not fit here.')); return } on(o.multiple ? ok : ok.slice(0, 1)) };
+  const z = h('div.drop', h('div.dropin', h('span', { html: icon(I.up).replace(/22/g, '44') }), h('h2', o.title || t('Déposez votre fichier', 'Drop your file')),
+    h('div.row', btn(o.multiple ? t('Choisir des fichiers', 'Choose files') : t('Choisir un fichier', 'Choose a file'), async () => take(await pick(o.accept, o.multiple))),
+      o.sample && btn(t('Essayer un exemple', 'Try an example'), async e => { e.target.disabled = true; try { on(await o.sample()) } catch (x) { fail(x) } e.target.disabled = false }, '.alt'))));
+  z.ondragover = e => { e.preventDefault(); z.classList.add('over') }; z.ondragleave = () => z.classList.remove('over');
+  z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take([...e.dataTransfer.files]) };
+  z.take = take; return z;
+}
+export const sample = n => async () => [new File([await (await fetch('/app/samples/' + n)).blob()], n)].map(f => new File([f], n, { type: n.endsWith('webp') ? 'image/webp' : n.endsWith('mp4') ? 'video/mp4' : f.type }));
+export const base = n => n.replace(/\.[^.]+$/, '');
+export const size = n => { const u = lang() ? ['B', 'KB', 'MB'] : ['o', 'Ko', 'Mo']; let i = 0; while (n >= 1024 && i < 2) { n /= 1024; i++ } return n.toLocaleString(lang() ? 'en' : 'fr', { maximumFractionDigits: i > 1 || n < 10 ? 1 : 0 }) + ' ' + u[i] };
+
+/* ---- images ---- */
+export const canvas = (w, hh) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(hh)); return c };
+const MAXPX = matchMedia('(pointer:coarse)').matches ? 12e6 : 40e6;
+export async function toCanvas(src, maxSide) {
+  let b; try { b = await createImageBitmap(src, { imageOrientation: 'from-image' }) } catch { // SVG et formats que createImageBitmap refuse
+    const u = URL.createObjectURL(src), im = new Image(); im.src = u; try { await im.decode() } catch { URL.revokeObjectURL(u); throw Error(t('Image illisible par ce navigateur. Essayez en JPG ou PNG.', 'This browser cannot read this image. Try JPG or PNG.')) } b = im; b.w = im.naturalWidth || 1000; b.h2 = im.naturalHeight || 1000; URL.revokeObjectURL(u)
+  }
+  const w = b.w || b.width, hh = b.h2 || b.height; let k = Math.min(1, Math.sqrt(MAXPX / (w * hh))); if (maxSide) k = Math.min(k, maxSide / Math.max(w, hh));
+  const c = canvas(w * k, hh * k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close?.(); return c;
+}
+export const scaled = (c, w, hh) => { const o = canvas(w, hh); const x = o.getContext('2d'); let s = c; while (s.width > w * 2.2 && s.height > hh * 2.2) { const m = canvas(s.width / 2, s.height / 2); const y = m.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(s, 0, 0, m.width, m.height); s = m } x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, o.width, o.height); return o };
+export const fit = (c, m) => { const k = Math.min(1, m / Math.max(c.width, c.height)); return k === 1 ? c : scaled(c, c.width * k, c.height * k) };
+export const flat = (c, bg = '#fff') => { const o = canvas(c.width, c.height), x = o.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); return o };
+export const toBlob = (c, type = 'image/png', q) => new Promise((r, j) => (type === 'image/jpeg' ? flat(c) : c).toBlob(b => b ? r(b) : j(Error(t('Image trop grande pour ce navigateur.', 'Image too large for this browser.'))), type, q));
+export const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+
+/* ---- bibliothèques à la demande ---- */
+const libs = {};
+export const lib = n => libs[n] ||= new Promise((r, j) => { const s = document.createElement('script'); s.src = '/app/lib/' + n; s.onload = r; s.onerror = () => { delete libs[n]; j(Error(t('Chargement impossible. Vérifiez la connexion.', 'Loading failed. Check your connection.'))) }; document.head.append(s) });
+const fonts = {};
+export const FONTS = { Schibsted: [400, 700, 900], Poppins: [400, 700], Playfair: [400, 700], Lora: [400, 700], Anton: [400], Pacifico: [400] };
+export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${n}.ttf`).then(r => r.arrayBuffer());
+let faces; export const loadFaces = () => faces ||= Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: String(w) }); await x.load(); document.fonts.add(x) })));
+export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
+  await lib('fflate.js'); const o = {}; for (const [n, b] of files) { let m = n, i = 2; while (o[m]) m = n.replace(/(\.[^.]+)?$/, ` ${i++}$1`); o[m] = [new Uint8Array(await b.arrayBuffer()), { level: 0 }] }
+  return new Blob([fflate.zipSync(o)], { type: 'application/zip' });
+};
+
+/* ---- messages ---- */
+export function toast(m, bad) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m); document.body.append(e); setTimeout(() => e.remove(), bad ? 6500 : 3500) }
+export const fail = e => { console.error(e); if (e?.code === 'declined' || e?.name === 'AbortError') return; toast(e?.message || t('Une erreur est survenue.', 'Something went wrong.'), true) };
+export function busy(host, label) {
+  const bar = h('i'), txt = h('span', label), ab = new AbortController();
+  const e = h('div.busy', h('div', txt, h("div.pbar", bar), btn(t('Annuler', 'Cancel'), () => { ab.abort(); e.remove() }, '.alt'))); host.append(e);
+  return { set(p, l) { bar.style.width = clamp(p * 100, 2, 100) + '%'; if (l) txt.textContent = l }, done() { e.remove() }, signal: ab.signal, check() { if (ab.signal.aborted) throw new DOMException('', 'AbortError') } };
+}
+/* bouton qui travaille : bloqué pendant l'action, erreurs affichées */
+export const work = (label, fn, cls = '') => { const b = btn(label, async () => { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { await fn(b) } catch (e) { fail(e) } b.disabled = false; b.classList.remove('wait') }, cls); return b };
+
+/* ---- labo : mémoire locale des créations ---- */
+let dbp; const db = () => dbp ||= new Promise((r, j) => { const q = indexedDB.open('cutova', 1); q.onupgradeneeded = () => q.result.createObjectStore('docs', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
+const tx = async (m, f) => { const s = (await db()).transaction('docs', m).objectStore('docs'); return new Promise((r, j) => { const q = f(s); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) }) };
+export const lab = {
+  all: () => tx('readonly', s => s.getAll()).then(a => a.sort((x, y) => y.date - x.date)).catch(() => []),
+  put: d => tx('readwrite', s => s.put(d)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
+};
+async function thumbOf(blob, src) {
+  try {
+    let c = src; if (!c && blob.type.startsWith('image/')) c = await toCanvas(blob, 900);
+    if (!c && blob.type === 'application/pdf') { const p = await openPdf(await blob.arrayBuffer()); c = await pageCanvas(await p.getPage(1), 500); p.destroy() }
+    if (!c) return null; const o = canvas(546, 360), x = o.getContext('2d'); x.fillStyle = '#e7eacb'; x.fillRect(0, 0, 546, 360);
+    const k = Math.min(490 / c.width, 316 / c.height), w = c.width * k, hh = c.height * k; x.shadowColor = '#13111338'; x.shadowBlur = 18; x.shadowOffsetY = 6; x.imageSmoothingQuality = 'high'; x.drawImage(scaled(c, w, hh), (546 - w) / 2, (360 - hh) / 2); return o.toDataURL('image/webp', .85);
+  } catch { return null }
+}
+export async function save(blob, name, o = {}) {
+  name = name.replace(/\u2011/g, '-').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  try {
+    const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+    toast(t('Téléchargé.', 'Downloaded.'));
+  } finally { if (o.tool) remember(blob, name, o) }
+}
+export async function remember(blob, name, o) {
+  if (blob.size > 150e6) return; const id = o.id || crypto.randomUUID?.() || String(Date.now() + Math.random());
+  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')) } catch (e) { console.warn('labo', e) }
+}
+
+/* ---- PDF ---- */
+export async function openPdf(data, password) {
+  await lib('pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = '/app/lib/pdf.worker.min.js';
+  return pdfjsLib.getDocument({ data: new Uint8Array(data.slice(0)), password, isEvalSupported: false }).promise;
+}
+export async function pageCanvas(page, side, rotate = 0) {
+  const v0 = page.getViewport({ scale: 1, rotation: (page.rotate + rotate) % 360 }), v = page.getViewport({ scale: side / Math.max(v0.width, v0.height), rotation: (page.rotate + rotate) % 360 });
+  const c = canvas(v.width, v.height), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: x, viewport: v }).promise; return c;
+}
+
+/* ---- comparaison avant / après ---- */
+export function compare(a, b) {
+  const top = h('div.cmp-a', a), knob = h('input', { type: 'range', min: 0, max: 1000, value: 500, 'aria-label': t('Comparer avant et après', 'Compare before and after') }), e = h('div.cmp', b, top, knob);
+  knob.oninput = () => e.style.setProperty('--p', knob.value / 10 + '%'); knob.oninput(); return e;
+}
+
+/* ---- cadres déplaçables posés sur une surface (coordonnées 0 à 1) ---- */
+export class Boxes {
+  constructor(surface, { onchange, onselect, ratio } = {}) {
+    this.s = surface; this.items = []; this.on = onchange || (() => { }); this.sel = null; this.onselect = onselect || (() => { });
+    surface.classList.add('surface');
+    surface.addEventListener('keydown', e => { const b = this.sel; if (!b || e.target.isContentEditable || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); const k = e.shiftKey ? .03 : .004; b.x += d[0] * k; b.y += d[1] * k; this.place(b); this.on(b, true) } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.remove(b) } });
+  }
+  add(b) { // {x,y,w,h, el, ratio, auto}
+    b.node = h('div.box', { tabIndex: 0 }, b.el, ibtn(I.x, t('Supprimer', 'Delete'), () => this.remove(b), '.bx'), h('i.grip'));
+    b.node.onpointerdown = e => {
+      if (e.target.closest('.bx')) return; e.stopPropagation(); const editing = e.target.isContentEditable && document.activeElement === e.target; this.select(b); if (editing) return;
+      const R = this.s.getBoundingClientRect(), grip = e.target.classList.contains('grip'), o = { ...b }, x0 = e.clientX, y0 = e.clientY; let moved = false; b.node.setPointerCapture(e.pointerId);
+      b.node.onpointermove = m => {
+        const dx = (m.clientX - x0) / R.width, dy = (m.clientY - y0) / R.height; if (!moved && Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return; moved = true;
+        if (grip) { b.w = clamp(o.w + dx, .02, 1.5); b.h = b.ratio ? b.w * R.width / R.height / b.ratio : clamp(o.h + dy, .015, 1.5) } else { b.x = clamp(o.x + dx, -o.w + .03, .97); b.y = clamp(o.y + dy, -o.h + .02, .98) }
+        this.place(b); this.on(b, false);
+      };
+      b.node.onpointerup = b.node.onpointercancel = () => { b.node.onpointermove = b.node.onpointerup = null; if (moved) this.on(b, true); else if (b.edit && !grip) b.edit() };
+    };
+    this.items.push(b); this.s.append(b.node); this.place(b); this.select(b); this.on(b, true); return b;
+  }
+  place(b) { Object.assign(b.node.style, { left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.auto ? 'auto' : b.w * 100 + '%', height: b.auto ? 'auto' : b.h * 100 + '%' }); b.onplace?.(b) }
+  select(b) { this.sel?.node.classList.remove('sel'); this.sel = b; b?.node.classList.add('sel'); this.onselect(b) }
+  remove(b) { b.node.remove(); this.items = this.items.filter(i => i !== b); if (this.sel === b) { this.sel = null; this.onselect(null) } this.on(null, true) }
+  clear() { [...this.items].forEach(b => { b.node.remove() }); this.items = []; this.sel = null; this.onselect(null) }
+}
+
+/* ---- IA : les moteurs du site (src/core), chargés à la demande ---- */
+const engines = () => import('./engines.ts');
+export const stopAi = kind => { engines().then(m => m.stop(kind)) };
+export const upscale = async (c, prog) => (await engines()).upscale(c, prog);
+let edges; const askEdges = (msg, transfer) => new Promise((ok, no) => { edges ||= new Worker(new URL('./edges-worker.js', import.meta.url), { type: 'module' }); edges.onmessage = e => ok(e.data); edges.onerror = e => { edges = null; no(Error(e.message)) }; edges.postMessage(msg, transfer) });
+/* détourage : renvoie {cut: canvas détouré, mask: canvas alpha, fg: couleurs des bords, box} */
+export async function cutout(c, prog) {
+  const W = fit(c, 1280), { width: w, height: H } = W, alpha = await (await engines()).matte(W, prog);
+  const mask = canvas(w, H); mask.getContext('2d').drawImage(alpha, 0, 0, w, H);
+  const px = W.getContext('2d').getImageData(0, 0, w, H).data.buffer, a = mask.getContext('2d').getImageData(0, 0, w, H).data.buffer, r = await askEdges({ w, h: H, px, a }, [px, a]);
+  const fg = canvas(w, H); fg.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.fg), w, H), 0, 0);
+  return { mask, fg, box: r.box, cut: compose(c, mask, fg) };
+}
+/* data: → Blob, sans fetch : la CSP ne laisse pas passer ces adresses */
+export const unData = u => { const [m, b] = u.split(','), s = atob(b); return new Blob([Uint8Array.from(s, x => x.charCodeAt(0))], { type: m.slice(5).split(';')[0] }) };
+/* sujet = image pleine taille, bords recolorés par fg, découpés par le masque */
+export function compose(c, mask, fg) {
+  const o = canvas(c.width, c.height), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0); if (fg) x.drawImage(fg, 0, 0, o.width, o.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0, o.width, o.height); return o;
+}
+export const alphaBox = (c, th = 12) => { const { width: w, height: H } = c, d = c.getContext('2d').getImageData(0, 0, w, H).data; let a = w, b = H, e = 0, f = 0; for (let y = 0; y < H; y++)for (let x = 0; x < w; x++)if (d[(y * w + x) * 4 + 3] > th) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y } return e < a ? { x: 0, y: 0, w, h: H } : { x: a, y: b, w: e - a + 1, h: f - b + 1 } };
+export const crop = (c, b) => { const o = canvas(b.w, b.h); o.getContext('2d').drawImage(c, -Math.round(b.x), -Math.round(b.y)); return o };
+/* appui, glissé, relâché */
+export function drag(el, down) {
+  el.addEventListener('pointerdown', e => { if (e.button) return; const m = down(e); if (!m) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const mv = x => m.move?.(x), up = x => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); m.up?.(x) }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) });
+}
+/* mise en page standard d'un outil : grande scène + panneau */
+export function layout(root) { const stage = h('div.stg'), side = h('aside.side'); const ws = h('div.ws', stage, side); root.replaceChildren(ws); return { stage, side, ws } }
+export const debounce = (f, ms) => { let i; const g = (...a) => { clearTimeout(i); i = setTimeout(() => f(...a), ms) }; g.stop = () => clearTimeout(i); return g };
+/* liste réordonnable : poignée au doigt, à la souris ou au clavier */
+export function sortable(list, onmove) {
+  list.addEventListener('pointerdown', e => {
+    const it = e.target.closest('[data-i]'); if (!it || e.target.closest('button,input,select,textarea,[contenteditable]')) return; if (e.pointerType !== 'mouse' && !e.target.closest('.hdl')) return; e.preventDefault(); it.classList.add('lift'); let to = null;
+    const mv = m => { const o = document.elementFromPoint(m.clientX, m.clientY)?.closest('[data-i]'); $$('.tgt', list).forEach(x => x.classList.remove('tgt')); to = o && o !== it && list.contains(o) ? o : null; to?.classList.add('tgt') };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); it.classList.remove('lift'); $$('.tgt', list).forEach(x => x.classList.remove('tgt')); if (to) onmove(+it.dataset.i, +to.dataset.i) };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
+export const move = (a, i, j) => { if (j < 0 || j >= a.length) return; a.splice(j, 0, a.splice(i, 1)[0]) };

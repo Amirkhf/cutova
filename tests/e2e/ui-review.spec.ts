@@ -32,7 +32,7 @@ test.describe("progression du détourage", () => {
   test("étapes nommées envoyées par le worker, aria-live, barre, balayage, puis Terminé", async ({ page }) => {
     await recordStages(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/fr/outils/supprimer-fond-image/");
+    await page.goto("/classic/fr/outils/supprimer-fond-image/");
     await page.setInputFiles('.upload-card input[type="file"]', [PHOTO]);
     const progress = page.locator(".editor-progress");
     await expect(progress).toBeVisible({ timeout: 60_000 });
@@ -50,7 +50,7 @@ test.describe("progression du détourage", () => {
   test("lot : « Image 1 / 2 » puis « Image 2 / 2 » et barre globale ; captures 360 et 1440 px", async ({ page }) => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: width === 360 ? 780 : 900 });
-      await page.goto("/fr/outils/supprimer-fond-image/");
+      await page.goto("/classic/fr/outils/supprimer-fond-image/");
       await page.setInputFiles('.upload-card input[type="file"]', [PHOTO, PHOTO_2]);
       await expect(page.locator(".editor-progress-batch")).toHaveText("Image 1 / 2", { timeout: 60_000 });
       await expect(page.locator(".editor-progress-bar-global")).toBeVisible();
@@ -63,7 +63,7 @@ test.describe("progression du détourage", () => {
 
   test("animations réduites : pas de balayage animé", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/tools/remove-background/");
+    await page.goto("/classic/tools/remove-background/");
     await page.setInputFiles('.upload-card input[type="file"]', [PHOTO]);
     await expect(page.locator(".editor-stage[data-busy]")).toBeVisible({ timeout: 60_000 });
     const animation = await page.evaluate(() => getComputedStyle(document.querySelector(".editor-stage .compare-frame")!, "::after").animationName);
@@ -74,7 +74,7 @@ test.describe("progression du détourage", () => {
 test("captures des menus et des pages statiques (360 et 1440 px)", async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/tools/remove-background/");
+    await page.goto("/classic/tools/remove-background/");
     await page.locator(".dd-lang .dd-trigger").click();
     await page.waitForTimeout(300); // fin de la rotation du chevron
     await page.screenshot({ path: path.join(SHOTS, `menu-lang-${width}.png`) });
