@@ -21,3 +21,5 @@ photo issus de `public/backgrounds/` (voir son SOURCES.md). Optimisées en WebP/
 | `showcase/animals-*.webp` | `tests/images/fur-12162.jpg` | 12162 | https://www.pexels.com/photo/12162/ | Close-up of a cute sleeping puppy resting on a human hand. |
 | `showcase/cars-*.webp` | `tests/images/car-4314.jpg` | 4314 | https://www.pexels.com/photo/4314/ | Red Car on Brown Pavement |
 | `showcase/graphics-*.webp` | `tests/images/logo-109998.jpg` | 109998 | https://www.pexels.com/photo/109998/ | Brightly lit 'Open' neon sign against a dark background, creating a vibrant and inviting atmosphere. |
+
+`examples/tools/{fr,en}/*.webp` : faits avec les outils du site par `scripts/tool-examples.mjs`. Photo : `car.webp` ci-dessus ; voiture et plaque « EX-000-PL » dessinées pour Cutova.

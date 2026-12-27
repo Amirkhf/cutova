@@ -238,9 +238,9 @@ async function main() {
       const faq = toolFaq(tool, locale);
       const name = front.nm(front.tool(slug), n);
       const related = [...TOOLS.filter((o) => o.group === tool.group && o !== tool), ...TOOLS.filter((o) => o.group !== tool.group && o.popular)].slice(0, 4).map((o) => front.tool(o.en.slug));
-      const help = `<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3])}</span>${front.nm(o, n)}</a>`).join("")}</div><a class="all" href="${INDEX[locale]}">${s.all}</a>`;
+      const help = `${front.shotHtml(slug, n)}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3])}</span>${front.nm(o, n)}</a>`).join("")}</div><a class="all" href="${INDEX[locale]}">${s.all}</a>`;
       await publish({ paths: pathsOf((l) => toolPath(tool, l), tool.id === "remove-bg"), locale, skip: "#tool", bodyClass: "in-tool", image: `/app/img/${slug}.webp`,
-        main: front.toolHtml(name, LEADS(slug)[n], front.moreHtml(s.help, help)),
+        main: front.toolHtml(front.head(slug, n), LEADS(slug)[n], front.moreHtml(s.help, help)),
         title: `${text.title} | Cutova`, description,
         jsonLd: [app(locale, `${name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name, url: address }]), faqPageLd(faq.map(([q, a]) => ({ q, a })))] });
       // Archive de l'ancien éditeur : ouvre les projets et les liens de partage déjà créés.
