@@ -17,6 +17,7 @@ Tout ce dossier vient de `Cutova (1).zip`, fourni par le propriétaire le 27/12/
 | `bg-dusk.webp` | 114979 | https://www.pexels.com/photo/114979/ |
 | `bg-sky.webp` | 1726 | https://www.pexels.com/photo/1726/ |
 
+- `img/`, les 14 vignettes du carrousel (`scripts/home-thumbs.mjs`, 27/12/2026) : photos ci-dessus et photos Pexels de `tests/images/` (même licence, pages dans son `SOURCES.md`) : 1484, 1591, 3584, 5568, 5670, 6346, 7406, 17773, 51159, 53000, 109998, 175045. CV, lettre, graphique, image compressée et image agrandie : faits avec les outils du site.
 - `samples/video.mp4` : image faite avec la photo du chat (17767). **Son : origine non confirmée**, aucun son de `public/sounds/` ne correspond.
 - `fonts/` : polices sous OFL-1.1. `lib/` : bibliothèques, détail dans `LICENSES.md`.
 - `silueta.onnx` (détourage du zip) n'a pas été repris : aucune licence écrite. Le site garde ses propres modèles.

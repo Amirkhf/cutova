@@ -3,7 +3,7 @@
 Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont été retirés du dépôt le 27/12/2026 ; ils restent dans Git (`git show f0c7cee:docs/history/context-jusquau-2026-12-27.md`).
 
 ## État actuel (27/12/2026)
-- En ligne sur https://cutova.app : commit `572502b` (27/12/2026), branche `claude/project-thread-2rup4s` (PR 7) : nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
+- En ligne sur https://cutova.app : commit `809f8e3` (27/12/2026), branche `claude/project-thread-tlhwfw` (PR 8, vers `claude/project-thread-2rup4s`, PR 7) : images du carrousel, nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `15e01c7f` (`572502b`, anciennes images), `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
 - Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
@@ -45,7 +45,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Pages SEO
 - Anglais à la racine, `/fr/`, `/es/`. Trois langues seulement (27/12/2026) : pt-br et id retirés, leurs adresses sont redirigées par `seo/redirects.txt`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
 - `/account/` et `/fr/compte/` : noindex.
-- Vignettes anglaises : `public/app/img/en/`, liste `EN_IMG` (`src/front/views.js`), refaites par `scripts/english-thumbs.mjs`.
+- Vignettes anglaises : `public/app/img/en/`, liste `EN_IMG` (`src/front/views.js`), refaites par `scripts/english-thumbs.mjs`. Les 14 du carrousel, en français et en anglais : `scripts/home-thumbs.mjs`, une photo différente par outil, sans cartes penchées ni couleurs vives. Après un changement, augmenter `?2` dans `imgSrc`.
 - Titre visible plus précis que le nom du menu : `HEADS` ; exemple dans l'aide : `SHOTS` (`src/front/views.js`), images par `scripts/tool-examples.mjs`. Titres Google : `src/catalog.ts`. Comparatif remove.bg : pages officielles lues le 27/12/2026, à revérifier de temps en temps.
 
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)
