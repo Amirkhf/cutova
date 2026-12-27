@@ -32,6 +32,13 @@ export const tiles=(c,L)=>`<div class="tiles" data-n="${c.cols}">${c.g.flatMap(g
 export const svg=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SUN=svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>'), MOON=svg('<path d="M20.500 14A8.500 8.500 0 1 1 10 3.500 7 7 0 0 0 20.500 14Z"/>'), USER=svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/>');
 
+/** Titre de la page quand il dit plus que le nom du menu : les mots que les gens cherchent. */
+const HEADS={'compress-image':['Compresser une photo à 200 Ko','Compress a photo to 200 KB'],'blur-photo':['Flouter une plaque ou un visage','Blur a license plate or a face'],'write-document':['Rapport de stage, modèle à remplir','Internship report template'],'qr-code-generator':['Code QR gratuit','Free QR code'],'invoice-generator':['Facture et devis gratuits','Free invoice and quote']};
+export const head=(slug,L)=>HEADS[slug]?.[L]??nm(tool(slug),L);
+/** Exemple dans l'aide de l'outil : public/examples/tools/{fr,en}/{slug}.webp, faits par scripts/tool-examples.mjs. */
+const SHOTS={'compress-image':['La même photo, avant et après le bouton 200 Ko.','The same photo, before and after the 200 KB button.'],'blur-photo':['Une plaque inventée, avant et après le flou.','A made-up plate, before and after the blur.'],'invoice-generator':['Une facture sans TVA.','An invoice without VAT.']};
+export const shotHtml=(slug,L)=>SHOTS[slug]?`<figure><img src="/examples/tools/${['fr','en'][L]}/${slug}.webp" width="1200" height="500" alt="${esc(SHOTS[slug][L])}" loading="lazy" decoding="async"><figcaption>${esc(SHOTS[slug][L])}</figcaption></figure>`:'';
+
 /* ---------- carrousel ---------- */
 export const S=[['remove-background',360],['resume-builder',280],['youtube-thumbnail-maker',340],['sign-pdf',280],['video-editor',360],['poster-maker',300],['compress-image',340],['story-maker',280],['add-subtitles',340],['upscale-image',300],['business-card-maker',340],['jpg-to-pdf',280],['convert-image',360],['chart-maker',300]];
 
