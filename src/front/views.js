@@ -49,7 +49,7 @@ export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
   <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}</nav>
-  <div class="end"><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" aria-label="Langue / Language">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
+  <div class="end"><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
 </header>
@@ -76,7 +76,7 @@ export const homeHtml=L=>`<main id="top">
   <div class="in" id="in"><div id="view"></div><div><div class="rack" id="rack"></div><div id="slides"></div><p class="note" id="note" role="status"></p></div></div>
   <div class="gate"><div class="card">
    <svg width="62" height="74" viewBox="0 0 62 74" fill="none" aria-hidden="true"><path d="M23 6v22L7 58a9 9 0 0 0 8 13h32a9 9 0 0 0 8-13L39 28V6" fill="#e7eacb"/><path d="M14 46h34l7 12a9 9 0 0 1-8 13H15a9 9 0 0 1-8-13Z" fill="#8f9b7e"/><path d="M23 6v22L7 58a9 9 0 0 0 8 13h32a9 9 0 0 0 8-13L39 28V6M18 5h26" stroke="#131113" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="57" r="4" fill="#fefefb"/><circle cx="37" cy="53" r="3" fill="#fefefb"/></svg>
-   <h3>${tt(L,"Retrouvez tout ce que vous avez créé.","Find everything you’ve made.")}</h3>
+   <h3 aria-level="2">${tt(L,"Retrouvez tout ce que vous avez créé.","Find everything you’ve made.")}</h3>
    <p>${tt(L,"Un compte garde vos documents, prêts à être repris.","An account keeps your documents, ready to pick up again.")}</p>
    <div><a class="pill" href="${ACCOUNT[L]}?mode=signup">${tt(L,"Créer un compte","Create account")}</a><a class="pill alt" href="${ACCOUNT[L]}?mode=login">${tt(L,"Se connecter","Log in")}</a></div>
   </div></div>

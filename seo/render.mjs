@@ -140,7 +140,7 @@ function ctaHtml(chrome, toolPath, cta = null) {
 }
 
 /** Logo, identique à l'en-tête de l'application. */
-const BRAND_ICON = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="currentColor"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#2546eb"/></svg>`;
+const BRAND_ICON = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="currentColor"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#8f9b7e"/></svg>`;
 
 /**
  * Liens vers la même page dans les autres langues. `languages` = [{ href, hreflang, label, code,

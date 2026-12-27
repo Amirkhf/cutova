@@ -54,3 +54,5 @@ a:hover>.im img,a:focus-visible>.im img{transform:scale(1.06)}
 .foot .w{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;padding-block:30px;font-size:16px}
 .foot .logo{margin-right:auto}.foot a:not(.logo){padding:10px 0;color:#b4bba6}.foot a:hover{color:#fff}
 #me{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}#me:hover{background:var(--menu)}#me b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#8f9b7e;color:#131113;font-size:15px}
+/* lien d'évitement, visible au clavier seulement */
+.skip-link{position:absolute;top:8px;left:8px;z-index:100;padding:10px 16px;border-radius:12px;background:#131113;color:#fefefb;transform:translateY(-200%)}.skip-link:focus-visible{transform:none}

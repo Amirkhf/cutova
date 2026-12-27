@@ -6,34 +6,26 @@ export const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `
 
 const STR = {
   fr: {
-    nav: "Principale", dark: "Mode sombre", account: "Mon compte", projects: "Mes projets", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
+    nav: "Principale", dark: "Mode sombre", account: "Mon compte", projects: "Mes projets", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil",
     faqTitle: "Questions fréquentes",
     faq: [["Cutova est-il vraiment gratuit ?", "Oui, tous les outils sont gratuits, sans filigrane et sans compte."], ["Où vont mes fichiers ?", "Ils restent sur votre appareil : le travail se fait dans votre navigateur. Vos créations récentes y sont gardées aussi, et vous pouvez les effacer quand vous voulez."], ["Est-ce que Cutova marche sur téléphone ?", "Oui, dans un navigateur récent. Le montage vidéo et les gros fichiers passent mieux sur un ordinateur."]],
     indexTitle: "Tous les outils", indexDesc: "Photo, PDF, documents, design et vidéo : choisissez une tâche, elle s'ouvre tout de suite.",
-    help: "Aide", steps: "Comment faire", related: "Outils proches", noResult: "Aucun outil trouvé. Essayez un autre mot.",
+    help: "Aide", steps: "Comment faire", related: "Outils proches",
     safeQ: "Mes fichiers sont-ils envoyés sur un serveur ?", safeA: "Non, le travail se fait dans votre navigateur, sur votre appareil. L'outil est gratuit et sans filigrane.",
-    crumbs: "Fil d'Ariane",
+   
   },
   en: {
-    nav: "Main", dark: "Dark mode", account: "My account", projects: "My projects", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
+    nav: "Main", dark: "Dark mode", account: "My account", projects: "My projects", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", language: "Language", home: "Home",
     faqTitle: "Frequently asked questions",
     faq: [["Is Cutova really free?", "Yes, every tool is free, with no watermark and no account."], ["Where do my files go?", "They stay on your device: the work happens in your browser. Your recent creations are kept there too, and you can erase them whenever you like."], ["Does Cutova work on a phone?", "Yes, in a recent browser. Video editing and large files are easier on a computer."]],
     indexTitle: "All tools", indexDesc: "Photo, PDF, documents, design and video: pick a task and it opens right away.",
-    help: "Help", steps: "How it works", related: "Related tools", noResult: "No tool found. Try another word.",
+    help: "Help", steps: "How it works", related: "Related tools",
     safeQ: "Are my files uploaded to a server?", safeA: "No, the work happens in your browser, on your device. The tool is free and adds no watermark.",
-    crumbs: "Breadcrumb",
+   
   },
 } as const;
 export const siteText = (lang: Lang) => STR[lang];
 
-const ICON_PATHS: Record<GroupId, string> = {
-  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L6 20"/>',
-  pdf: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
-  doc: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M13 8h4M13 11h4M7 15h10M7 18h7"/>',
-  design: '<path d="M4 20 15 9M13 4v4M11 6h4M19 11v4M17 13h4"/>',
-  video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
-};
-export const groupIcon = (group: GroupId): string => `<span class="g-icon g-${group}" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[group]}</svg></span>`;
 const LOGO = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="currentColor"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#8f9b7e"/></svg>`;
 const GROUP_IDS = Object.keys(GROUPS) as GroupId[];
 
