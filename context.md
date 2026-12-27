@@ -3,7 +3,7 @@
 Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au 27/12/2026) est dans `docs/history/context-jusquau-2026-12-27.md`.
 
 ## État actuel (27/12/2026)
-- En ligne sur https://cutova.app : commit `399a7c9` de la branche `claude/project-thread-izlgw4` (27/12/2026, PR 3), sans import de CV. `feat/site-blanc` (`67d5243`) contient encore cet import : la mettre à jour avant tout envoi depuis le Mac (`mettre-en-ligne.command`).
+- En ligne sur https://cutova.app : commit `399a7c9`, puis la nouvelle icône bleue (`public/icon.svg`, `favicon.ico`, `apple-touch-icon.png`) de la branche `claude/project-thread-izlgw4` (27/12/2026, PR 3), sans import de CV. `feat/site-blanc` (`67d5243`) contient encore cet import : la mettre à jour avant tout envoi depuis le Mac (`mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
 - Quatre studios plein écran : design, montage vidéo, CV, document. Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
