@@ -119,7 +119,7 @@ test("accueil : recherche, suggestion de clavier, fichier déposé vers le bon o
   await page.getByRole("button", { name: /^Langue/ }).click();
   await page.locator("#dd-lang-panel").getByRole("link", { name: "English" }).click();
   await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.locator("h1")).toContainText("create");
+  await expect(page.locator("h1")).toContainText("Create");
 });
 
 test("anciennes adresses de l'application : elles mènent à la page de l'outil", async ({ page }) => {
@@ -131,6 +131,8 @@ test("anciennes adresses de l'application : elles mènent à la page de l'outil"
 
 test("détourage : galerie à onglets (clic, flèches), images chargées, pied de page", async ({ page }) => {
   await page.goto(toolPath(BG, "en"));
+  await page.locator(".s-help > summary").click();
+  await page.locator(".seo-footer-more > summary").click();
   const tabs = page.locator(".gallery-tabs [role=tab]");
   await expect(tabs).toHaveCount(5);
   await page.getByRole("tab", { name: "Cars" }).click();

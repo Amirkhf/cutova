@@ -199,8 +199,10 @@ export function headerHtml({ lang, brand, chrome, homePath, languages = [], tool
  * `columns` = [{ title, links: [{ path, label }] }] calculées par seo/build.mjs pour chaque langue.
  */
 export function footerHtml({ chrome, brand, columns, languages = [] }) {
+  // Les mentions légales restent toujours visibles ; le plan du site s'ouvre d'un clic.
+  const legal = columns.find((c) => c.title === chrome.footerLegal)?.links ?? [];
   const cols = columns
-    .filter((c) => c.links.length)
+    .filter((c) => c.links.length && c.title !== chrome.footerLegal)
     .map(
       (c) =>
         `<div class="seo-footer-col"><h2 class="seo-footer-title">${esc(c.title)}</h2><ul class="seo-footer-links">${c.links
@@ -213,10 +215,10 @@ export function footerHtml({ chrome, brand, columns, languages = [] }) {
       ? `<div class="seo-footer-lang"><p class="seo-footer-title">${esc(chrome.footerLanguageTitle)}</p><ul class="seo-footer-lang-list">${languageLinks(languages)}</ul></div>`
       : "";
   return `<footer class="seo-footer">
-  <div class="seo-footer-brand"><p class="seo-footer-name">${esc(brand)}</p><p>${esc(chrome.footerTagline)}</p><p>${esc(chrome.footerPrivacy)}</p>${lang}</div>
-  <nav class="seo-footer-cols" aria-label="${esc(chrome.footerNav)}">
+  <div class="seo-footer-brand"><p class="seo-footer-name">${esc(brand)}</p><ul class="seo-footer-legal">${legal.map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`).join("")}</ul></div>
+  <details class="seo-footer-more"><summary>${esc(chrome.footerNav)}</summary><nav class="seo-footer-cols" aria-label="${esc(chrome.footerNav)}">
   ${cols}
-  </nav>
+  ${lang}</nav></details>
 </footer>`;
 }
 

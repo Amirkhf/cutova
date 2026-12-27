@@ -24,7 +24,7 @@ import { id } from "../src/i18n/locales/id.ts";
 import { resolveSiteUrl } from "./site-url.mjs";
 import { toolsGroups } from "./nav.mjs";
 import { ACCOUNT, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
-import { accountHtml, headerHtml as siteHeader, homeHtml, indexHtml, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
+import { accountHtml, headerHtml as siteHeader, helpHtml, homeHtml, indexHtml, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
 import {
   absoluteUrl,
   breadcrumbLd,
@@ -260,7 +260,7 @@ async function main() {
     const dict = DICTS[locale];
     const uses = pages.filter((p) => p.type === "segment" && p.locales[locale]).map((p) => ({ path: p.locales[locale].path, ...p.locales[locale].card }));
     await publish({ paths: pathsOf((l) => toolPath(toolById("remove-bg"), l), true), locale, first: true, title: content.title, description: content.description, preload: PRELOAD["remove-bg"],
-      main: `<main id="main" class="tool g-image"><div class="tool-head"><h1>${dict.hero.title}</h1><p>${dict.hero.subtitle}</p></div>\n<div id="app" class="tool-app"></div>\n${homeSectionsHtml({ chrome: site.locales[locale], home: content, uses, galleryItems })}</main>`,
+      main: `<main id="main" class="tool g-image"><div class="tool-head"><h1>${dict.hero.title}</h1><p>${dict.hero.subtitle}</p></div>\n<div id="app" class="tool-app"></div>\n<div class="tool-more">${helpHtml(site.locales[locale].footerHelp, homeSectionsHtml({ chrome: site.locales[locale], home: content, uses, galleryItems }))}</div></main>`,
       jsonLd: [webSiteLd({ name: site.brand, url: url(content.path), inLanguage: locale }), app(locale, site.brand, url(content.path), content.description), faqPageLd(content.faq)] });
   }
   // Anciennes adresses remplacées par une page d'outil.

@@ -23,7 +23,7 @@ export async function mountAccount(root: HTMLElement): Promise<void> {
 }
 
 function signedOut(root: HTMLElement): void {
-  root.replaceChildren(h("div.ac-in", {}, h("h1", {}, tr("Vos projets, partout", "Your projects, everywhere")), h("p", {}, tr("Un compte gratuit garde vos CV, rapports et designs, et permet de les partager. Il faut seulement un e-mail et un mot de passe.", "A free account keeps your resumes, reports and designs, and lets you share them. All it takes is an email and a password.")), signInForm(() => location.reload()), h("p.cl-note", {}, tr("Tous les outils marchent aussi sans compte.", "Every tool also works without an account."))));
+  root.replaceChildren(h("div.ac-in", {}, h("h1", {}, tr("Vos projets, partout", "Your projects, everywhere")), h("p", {}, tr("Gardez et partagez vos projets.", "Keep and share your projects.")), signInForm(() => location.reload())));
 }
 
 function signedIn(root: HTMLElement, account: Account, projects: Project[], sessions: Session[]): void {
