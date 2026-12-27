@@ -5,13 +5,15 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 ## État actuel (27/12/2026)
 - En ligne sur https://cutova.app : commit `60873cc` (27/12/2026), branche `claude/project-thread-twwo92` : corrections de sécurité (PR 5) sur la nouvelle icône (PR 3), sans import de CV. `feat/site-blanc` (`67d5243`) contient encore cet import : la mettre à jour avant tout envoi depuis le Mac (`mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
-- Quatre studios plein écran : design, montage vidéo, CV, document. Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
+- Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
 - Connu : sans carte graphique, les tests d'IA dépassent parfois leur délai (`inference.spec.ts`, `webgpu.spec.ts`).
 
 ## Modules
 - `src/catalog.ts` : liste unique des outils (adresses, textes, recherche). Lue aussi par Node : aucun accès au DOM.
-- `src/main.ts` : ouvre l'appli d'un outil. `src/ui/site/views.ts` : HTML de l'accueil, de la liste et des pages d'outil ; `site.ts` : recherche, dépôt de fichier.
+- `src/main.ts` : aiguillage selon l'adresse. `src/front/` : **nouveau front**, repris du zip du propriétaire (27/12/2026) : `views.js` (HTML des pages), `home.js`, `core.js` (socle, Labo), `photo.js`, `pdf.js`, `docs.js`, `design.js`, `video.js`, `charts.js`, `pages.js` (textes, compte, 404), `engines.ts` (relie nos modèles d'IA). Fichiers servis : `public/app/`.
+- **Archives `/classic/tools/{slug}/` et `/classic/fr/outils/{slug}/`** : anciens studios, non indexés, sans lien. Ils rouvrent les projets déjà enregistrés et les partages (`?p= ?doc= ?cv= #s=`). Ne pas les retirer : `src/app.ts`, `src/ui/tools/`, `editors/`, `home/`, `cloud/`, `src/ui/site/views.ts`. L'espagnol s'en sert aussi.
+- Labo : créations gardées sur l'appareil (IndexedDB `cutova`), pas encore dans le compte.
 - `seo/build.mjs` : écrit toutes les pages, sitemaps, robots.txt, llms.txt. Textes : `content/*.json`.
 - `src/ui/dom.ts` : `h()`. `src/i18n/tr.ts` : `tr(fr, en)`.
 - `src/ui/editors/` : pièces communes des studios. `studio.ts/.css` (boutons, menus, panneaux), `icons.ts`, `sheet-stage.ts` (feuille A4, zoom, PDF), `sheet-editor.ts` (lettre, facture), `photo-search.ts`.
@@ -23,7 +25,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - `src/ui/cloud/` : `local-projects.ts` (« Mes projets » de l'appareil : CV et designs, page compte et accueil), compte, barre de projet, partage, page « Mon compte ».
 - `src/core/` : `inference/` (détourage), `export/` (PDF avec vrai texte : `dom-to-pdf.ts`, `pdf-fonts.ts`), `pdf/` (`lock.ts` : mot de passe AES-256 par qpdf), `cloud/api.ts`.
 - `edge/` : logique serveur (testée avec une vraie base SQLite dans `tests/unit/edge-kit.ts`). `functions/api/` : points d'entrée.
-- Images du site : `scripts/tool-previews.mjs`, `template-shots.mjs`, `home-shots.mjs` (serveur de dev sur 5174). Musiques : `scripts/music/compose.py`.
+- Musiques : `scripts/music/compose.py`.
 
 ## Modèle & licences
 - WebGPU : BiRefNet_lite (MIT). WASM : ormbg (Apache-2.0). Source unique : `src/core/model/models.json` (révision et SHA-256 figés).
@@ -69,7 +71,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
-- Une seule couleur de marque (bleu) pour toutes les familles d'outils ; aperçus sur fond bleu clair.
+- Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet bleue. CV sans import, même si le zip en avait un.
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.
