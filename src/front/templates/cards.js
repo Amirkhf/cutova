@@ -40,7 +40,7 @@ export const CARDS = {
   /* café, avec sa carte de fidélité */
   cafe: [({ W, H, rect, txt, img, circ }) => {
     rect(0, 0, W, H, '#c4552d'); circ(W * .8, H * .5, H * .58, '#a8431f', box(W, H)); img('latte-cut', W * .8 - H * .42, H * .08, H * .84, H * .84, { contain: 1, fy: .5, shadow: new fabric.Shadow({ color: '#3a120588', blur: 34, offsetY: 14 }) });
-    txt(t('Café\ndes Carmes', 'Mill Lane\nCoffee'), W * .07, H * .13, W * .5, H * .19, { ff: 'Fraunces', b: 900, fill: '#fbe9d2', lineHeight: .95, one: 1 }); txt(t('12 rue des Carmes, Nantes\n7 h 30 à 18 h, sauf le lundi', '12 Mill Lane, York\n7.30 am to 6 pm, closed Mondays'), W * .07, H * .88, W * .48, H * .05, { ff: 'DMSans', b: 400, fill: '#fbe9d2', lineHeight: 1.4, at: 'b' })
+    txt(t('Café\ndes Carmes', 'Mill Lane\nCoffee'), W * .07, H * .13, W * .45, H * .17, { ff: 'Fraunces', b: 900, fill: '#fbe9d2', lineHeight: .95, one: 1 }); txt(t('12 rue des Carmes, Nantes\n7 h 30 à 18 h, sauf le lundi', '12 Mill Lane, York\n7.30 am to 6 pm, closed Mondays'), W * .07, H * .88, W * .48, H * .05, { ff: 'DMSans', b: 400, fill: '#fbe9d2', lineHeight: 1.4, at: 'b' })
   }, ({ W, H, rect, txt, ring, circ, img }) => {
     rect(0, 0, W, H, '#fbe9d2'); const k = '#a8431f'; txt(t('Le dixième est pour nous', 'The tenth one’s on us'), W * .07, H * .11, W * .86, H * .11, { ff: 'Fraunces', b: 900, fill: k, one: 1 });
     const g = W * .86 / 5, R = g * .36; for (let i = 0; i < 10; i++) { const x = W * .07 + g * (i % 5 + .5), y = H * (i < 5 ? .44 : .76); if (i === 9) { circ(x, y, R + 6, k); img('latte-cut', x - R * .86, y - R * .86, R * 1.72, R * 1.72, { contain: 1, fy: .5 }) } else { ring(x, y, R, k, 4); txt(String(i + 1), x - R, y, R * 2, R * .9, { ff: 'Fraunces', b: 700, fill: k, ...c, at: 'm' }) } }
