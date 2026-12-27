@@ -3,7 +3,7 @@
 Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au 27/12/2026) est dans `docs/history/context-jusquau-2026-12-27.md`.
 
 ## État actuel (27/12/2026)
-- En ligne sur https://cutova.app : commit `572502b` (27/12/2026), branche `claude/project-thread-2rup4s` (PR 7) : nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
+- En ligne sur https://cutova.app : commit `809f8e3` (27/12/2026), branche `claude/project-thread-tlhwfw` (PR 8, vers `claude/project-thread-2rup4s`, PR 7) : images du carrousel, nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `15e01c7f` (`572502b`, anciennes images), `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
 - Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
