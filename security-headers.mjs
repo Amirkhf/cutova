@@ -46,6 +46,7 @@ export function securityHeaders(modelOrigin = null, options = {}) {
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Embedder-Policy": "require-corp",
     "Content-Security-Policy": contentSecurityPolicy(modelOrigin, options),
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": permissions(MICROPHONE_PAGES.includes(options.path) ? "(self)" : "()"),

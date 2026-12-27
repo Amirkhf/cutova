@@ -4,7 +4,7 @@ import { accountKey, MIN_PASSWORD, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
 import "./cloud.css";
 
-const here = (): string => location.pathname + location.search + location.hash;
+const here = (): string => location.pathname + location.search;
 
 /** Fenêtre simple, fermée par Échap, par le fond ou par sa croix. Rend la valeur donnée à `done`. */
 export function modal<T>(label: string, build: (done: (value: T) => void) => (Node | null)[], fallback: T, cls = ""): Promise<T> {
@@ -18,7 +18,9 @@ export function modal<T>(label: string, build: (done: (value: T) => void) => (No
   });
 }
 
-const google = () => h("a.btn.btn-secondary.cl-google", { href: `/api/auth/google?returnTo=${encodeURIComponent(here())}` }, tr("Continuer avec Google", "Continue with Google"));
+/** Le lien de partage est un secret : il attend dans cet onglet, il ne part ni vers notre serveur ni vers Google. */
+export const RETURN_HASH = "cutova-return";
+const google = () => h("a.btn.btn-secondary.cl-google", { href: `/api/auth/google?returnTo=${encodeURIComponent(here())}`, onclick: () => { try { sessionStorage.setItem(RETURN_HASH, location.pathname + location.hash); } catch { /* le lien devra être rouvert */ } } }, tr("Continuer avec Google", "Continue with Google"));
 
 type Mode = "login" | "signup" | "recover";
 const WORDS: Record<Mode, [string, string]> = {

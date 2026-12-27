@@ -1,5 +1,6 @@
 /** Cutova Plus : paiement par Stripe. Le droit d'accès ne vient que du serveur, jamais d'une valeur envoyée par le navigateur. */
 import { first, HttpError, json, readBody, run, signedIn, siteUrl, type Ctx } from "./http.ts";
+import { RateLimiter } from "./ratelimit.ts";
 import type { D1Database, EdgeEnv, PagesContext } from "./types.ts";
 
 const ACTIVE = ["active", "trialing"];
@@ -16,11 +17,13 @@ async function stripe<T>(env: EdgeEnv, path: string, form?: Record<string, strin
   return res.json() as Promise<T>;
 }
 
+const payLimiter = new RateLimiter(20, 3_600_000);
 /** /api/billing/checkout et /api/billing/portal : rendent l'adresse de la page de Stripe. Aucun numéro de carte ne passe par Cutova. */
 export async function billing(base: Ctx): Promise<Response> {
   if (base.request.method !== "POST") throw new HttpError(405, "method_not_allowed");
-  const { user, env, db, plus, path } = await signedIn(base);
+  const { user, env, db, plus, path, now } = await signedIn(base);
   if (!canPay(env)) throw new HttpError(503, "payment_not_configured");
+  if (!payLimiter.allow(user.id, now)) throw new HttpError(429, "too_many");
   const home = `${siteUrl(env)}/${base.url.searchParams.get("lang") === "fr" ? "fr/compte/" : "account/"}`;
   const current = await first<{ customer_id: string }>(db, "SELECT customer_id FROM subscriptions WHERE user_id = ?", user.id);
   if (path[0] === "portal") {

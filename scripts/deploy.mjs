@@ -34,7 +34,7 @@ say("4/6  Base de données (si on vous demande de confirmer : touche Y puis Entr
 run(["wrangler", "d1", "migrations", "apply", "cutova-stats", "--remote"]);
 
 say("5/6  Construction et envoi du site");
-execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...vars, STRICT_DEPLOY: "1" } });
+execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...vars, STRICT_DEPLOY: "1", CUTOVA_PRODUCTION: "1" } });
 run(["wrangler", "pages", "deploy", "dist", "--project-name", "cutova", "--branch", "main", "--commit-dirty=true"]);
 
 say("6/6  Contrôle");

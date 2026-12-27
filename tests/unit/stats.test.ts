@@ -68,7 +68,7 @@ function fakeDb(rows: Row[]): D1Database {
 
 describe("handleStats", () => {
   const db = fakeDb(generateDemoRows(120, NOW));
-  const req = (headers: Record<string, string> = {}, q = "?period=7") => new Request(`https://cutova.test/api/stats${q}`, { headers });
+  const req = (headers: Record<string, string> = {}, q = "?period=7", site = "https://cutova.test") => new Request(`${site}/api/stats${q}`, { headers });
 
   it("403 en production si les variables ACCESS_* manquent", async () => {
     expect((await handleStats(req(), { DB: db }, NOW, fetchKeys)).status).toBe(403);
@@ -84,10 +84,12 @@ describe("handleStats", () => {
     expect(ok.headers.get("X-Robots-Tag")).toBe("noindex");
   });
   it("dev local ouvert, période invalide → 400, méthode → 405, sans base → 503", async () => {
-    expect((await handleStats(req(), { DB: db, STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(200);
-    expect((await handleStats(req({}, "?period=365"), { DB: db, STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(400);
-    expect((await handleStats(new Request("https://cutova.test/api/stats", { method: "POST" }), { STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(405);
-    expect((await handleStats(req(), { STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(503);
+    const LOCAL = "http://localhost:8788";
+    expect((await handleStats(req(), { DB: db, STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(403); // jamais en production
+    expect((await handleStats(req({}, undefined, LOCAL), { DB: db, STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(200);
+    expect((await handleStats(req({}, "?period=365", LOCAL), { DB: db, STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(400);
+    expect((await handleStats(new Request(`${LOCAL}/api/stats`, { method: "POST" }), { STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(405);
+    expect((await handleStats(req({}, undefined, LOCAL), { STATS_DEV_OPEN: "1" }, NOW, fetchKeys)).status).toBe(503);
   });
 });
 

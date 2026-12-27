@@ -23,7 +23,10 @@ export function safeData(value: unknown): unknown {
 
 /** « data: » : images seulement, et jamais de SVG (il peut contenir du code). « javascript: » et « blob: » : jamais. */
 function safeText(s: string): string {
-  const start = s.slice(0, 60).replace(/[\u0000-\u0020]/g, "").toLowerCase();
+  // Les espaces et caractères invisibles sont ignorés par les navigateurs : on les saute tous, sans relire une image entière.
+  let start = "";
+  for (let i = 0; i < s.length && start.length < 60; i++) if (s.charCodeAt(i) > 32) start += s[i];
+  start = start.toLowerCase();
   if (start.startsWith("data:")) return /^data:image\/(png|jpeg|webp|gif);base64,/.test(start) ? s : "";
   return /^(javascript|vbscript|blob|file):/.test(start) ? "" : s;
 }

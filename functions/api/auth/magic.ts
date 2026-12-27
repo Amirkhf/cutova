@@ -1,5 +1,6 @@
 /** POST /api/auth/magic — envoie un magic link par e-mail. */
-import { RateLimiter } from "../../../edge/ratelimit.ts";
+import { HttpError, readJson } from "../../../edge/http.ts";
+import { clientKey, RateLimiter } from "../../../edge/ratelimit.ts";
 import {
   createMagicToken,
   isEmailRateLimited,
@@ -27,19 +28,17 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   if (!env.DB) return json({ error: "storage_not_configured" }, 503);
   if (!env.RESEND_API_KEY) return json({ error: "email_not_configured" }, 503);
 
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  if (!ipLimiter.allow(ip, now)) return json({ status: "sent" }); // silencieux
+  if (!ipLimiter.allow(clientKey(request), now)) return json({ status: "sent" }); // silencieux
 
-  let body: unknown;
+  let body: Record<string, unknown>;
   try {
-    body = await request.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
+    body = await readJson(request, 4000);
+  } catch (e) {
+    return json({ error: "invalid_json" }, e instanceof HttpError ? e.status : 400);
   }
 
-  if (typeof body !== "object" || body === null) return json({ error: "invalid_body" }, 400);
-  const email = (body as Record<string, unknown>).email;
-  if (typeof email !== "string" || !EMAIL_RE.test(email) || email.length > 254) {
+  const { email } = body;
+  if (typeof email !== "string" || email.length > 254 || !EMAIL_RE.test(email)) {
     // Répondre "sent" pour ne pas révéler si l'e-mail est valide
     return json({ status: "sent" });
   }
@@ -52,12 +51,12 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
 
   const raw = await createMagicToken(env.DB, normalizedEmail, now);
   const siteUrl = (env.SITE_URL ?? "https://cutova.app").replace(/\/$/, "");
-  const wanted = (body as Record<string, unknown>).returnTo;
+  const wanted = body.returnTo;
   const returnTo = typeof wanted === "string" && isSafeReturnTo(wanted) ? wanted : "/";
   const magicUrl = `${siteUrl}/api/auth/verify?token=${encodeURIComponent(raw)}&returnTo=${encodeURIComponent(returnTo)}`;
 
   try {
-    await sendMagicLinkEmail(env.RESEND_API_KEY, normalizedEmail, magicUrl, (body as Record<string, unknown>).lang === "en" ? "en" : "fr");
+    await sendMagicLinkEmail(env.RESEND_API_KEY, normalizedEmail, magicUrl, body.lang === "en" ? "en" : "fr");
   } catch {
     // Ne pas révéler les erreurs d'envoi à l'appelant
   }

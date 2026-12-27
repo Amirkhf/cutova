@@ -3,7 +3,7 @@
  * relaie les images pour que le navigateur ne parle à aucun site tiers.
  */
 import { HttpError, json } from "./http.ts";
-import { RateLimiter } from "./ratelimit.ts";
+import { clientKey, RateLimiter } from "./ratelimit.ts";
 import type { EdgeEnv, PagesContext } from "./types.ts";
 
 const API = "https://api.openverse.org/v1";
@@ -42,11 +42,17 @@ async function openverse<T>(env: EdgeEnv, path: string, now: number): Promise<T>
   return res.json() as Promise<T>;
 }
 
+/** Coupe une image qui dépasse `MAX`, même si sa taille n'est pas annoncée. */
+function capped(body: ReadableStream<Uint8Array> | null): ReadableStream | null {
+  let size = 0;
+  return body && body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({ transform(part, out) { if ((size += part.byteLength) > MAX) out.error(new Error("too_large")); else out.enqueue(part); } }));
+}
+
 async function image(address: URL, seconds: number): Promise<Response> {
   const res = await fetch(address, { redirect: "manual", headers: { "User-Agent": "Cutova (https://cutova.app)" }, signal: AbortSignal.timeout(20_000) });
   const type = (res.headers.get("Content-Type") ?? "").split(";")[0].trim();
   if (res.status !== 200 || !TYPES.includes(type) || Number(res.headers.get("Content-Length") ?? 0) > MAX) throw new HttpError(502, "photos_unavailable");
-  return new Response(res.body, { headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}, immutable`, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Cross-Origin-Resource-Policy": "same-origin" } });
+  return new Response(capped(res.body), { headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}, immutable`, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Cross-Origin-Resource-Policy": "same-origin" } });
 }
 
 const limiter = new RateLimiter(300, 60_000);
@@ -65,7 +71,7 @@ export async function photos({ request, env, params }: PagesContext, now = Date.
     const key = new Request(kind ? `${url.origin}/api/photos/${kind}/${id}` : `${url.origin}/api/photos?q=${encodeURIComponent(q)}&page=${page}`);
     const hit = await cache?.match(key);
     if (hit) return hit;
-    if (!limiter.allow(request.headers.get("CF-Connecting-IP") ?? "?", now)) throw new HttpError(429, "too_many");
+    if (!limiter.allow(clientKey(request), now)) throw new HttpError(429, "too_many");
 
     let out: Response;
     if (!kind) {
@@ -78,7 +84,7 @@ export async function photos({ request, env, params }: PagesContext, now = Date.
         const res = await fetch(`${API}/images/${id}/thumb/`, { headers: { ...(await headers(env, now)), Accept: "image/*" }, signal: AbortSignal.timeout(12_000) });
         const type = (res.headers.get("Content-Type") ?? "").split(";")[0].trim();
         if (!res.ok || !TYPES.includes(type)) throw new HttpError(502, "photos_unavailable");
-        out = new Response(res.body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin" } });
+        out = new Response(capped(res.body), { headers: { "Content-Type": type, "Cache-Control": "public, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Cross-Origin-Resource-Policy": "same-origin" } });
       } else {
         const found = await openverse<Found>(env, `images/${id}/`, now);
         const address = allowedImage(found.url);
