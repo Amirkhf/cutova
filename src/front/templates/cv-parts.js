@@ -1,6 +1,7 @@
 /** Pièces des modèles de CV : une page A4 pour pdfmake. Le texte reste du vrai texte, sélectionnable et lisible par les logiciels de tri. */
 import * as C from '../core.js';
 import { t } from '../core.js';
+import { drawWith } from '../canvas-filter.js';
 import { LINE } from './kit.js';
 export const W = 595.28, PH = 841.89;
 export const lines = s => String(s || '').split(/\n/).map(x => x.trim()).filter(Boolean), list = s => String(s || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
@@ -29,7 +30,7 @@ const SHAPES = {
 const made = new Map();
 export async function shaped(d, kind, gray) {
   const key = kind + (gray ? 'g' : '') + d.photo.length + d.photo.slice(-60); if (made.has(key)) return made.get(key);
-  const [w, h, path, first] = SHAPES[kind], im = new Image(); im.src = d.photo; await im.decode(); const o = C.canvas(w, h), x = o.getContext('2d'); first?.(x); x.beginPath(); path(x); x.clip(); if (gray) x.filter = 'grayscale(1) contrast(1.08)'; const k = Math.max(w / im.width, h / im.height); x.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) * .2, im.width * k, im.height * k);
+  const [w, h, path, first] = SHAPES[kind], im = new Image(); im.src = d.photo; await im.decode(); const o = C.canvas(w, h), x = o.getContext('2d'); first?.(x); x.beginPath(); path(x); x.clip(); const k = Math.max(w / im.width, h / im.height), at = [(w - im.width * k) / 2, (h - im.height * k) * .2, im.width * k, im.height * k]; if (gray) drawWith(x, 'grayscale(1) contrast(1.08)', im, ...at); else x.drawImage(im, ...at);
   const u = kind === 'sq' || kind === 'tall' ? o.toDataURL('image/jpeg', .92) : o.toDataURL('image/png'); if (made.size > 40) made.clear(); made.set(key, u); return u
 }
 
