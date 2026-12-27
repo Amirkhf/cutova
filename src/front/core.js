@@ -157,6 +157,11 @@ export const lab = {
 let kvp; const kvdb = () => kvp ||= new Promise((r, j) => { const q = indexedDB.open('cutova-kv', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
 const kvx = async (m, f) => { const s = (await kvdb()).transaction('kv', m).objectStore('kv'); return new Promise((r, j) => { const q = f(s); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) }) };
 export const kv = { get: k => kvx('readonly', s => s.get(k)).catch(() => undefined), put: (k, v) => kvx('readwrite', s => s.put(v, k)).catch(e => console.warn('brouillon', e)), del: k => kvx('readwrite', s => s.delete(k)).catch(() => { }) };
+/**
+ * Document ouvert, pour l'enregistrement en ligne (online.js). Un outil qui sait rendre et reprendre son contenu pose `read` et
+ * `title` ; `on` est appelé à chaque changement ; `remote` : le document vient d'en ligne, le brouillon de l'appareil n'y touche pas.
+ */
+export const live = { read: null, title: null, on: null, remote: false };
 async function thumbOf(blob, src) {
   try {
     let c = src; if (!c && blob.type.startsWith('image/')) c = await toCanvas(blob, 900);

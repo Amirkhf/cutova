@@ -1,4 +1,4 @@
-import { h, t, ibtn, I, fail, lab } from './core.js';
+import { btn, h, t, ibtn, I, fail, lab, live } from './core.js';
 import { L } from './chrome.js';
 import { C, HOME, head, nm, tool } from './views.js';
 import { LEADS } from './leads.js';
@@ -6,10 +6,17 @@ const FAM = ['photo', 'pdf', 'docs', 'design', 'video'];
 const APPS = { photo: () => import('./photo.js'), pdf: () => import('./pdf.js'), docs: () => import('./docs.js'), design: () => import('./design.js'), video: () => import('./video.js'), charts: () => import('./charts.js') };
 const at = k => ({ 'add-text-to-photo': 'design', 'transparent-signature': 'photo', 'profile-photo': 'photo', 'qr-code-generator': 'charts', 'chart-maker': 'charts' })[k] || FAM[C.findIndex(c => c.g.some(g => g.slice(1).some(x => x[3] === k)))];
 /** Ouvre l'outil de la page. `id` : création du Labo à reprendre. Titre et phrase sont déjà dans la page publiée. */
-export async function open(k, id) {
-  const host = document.getElementById('tool'), name = nm(tool(k), L), root = h('div.tl');
+export async function open(k, id, remote) {
+  const host = document.getElementById('tool'), name = nm(tool(k), L), root = h('div.tl'), box = h('div.t-on', { hidden: true });
   const words = host.querySelector('.t-head>div') || h('div', h('h1', head(k, L)), h('p', LEADS(k)[L])), more = host.querySelector('.t-more');
-  host.replaceChildren(...[h('div.w', h('div.t-head', ibtn(I.left, t('Retour', 'Back'), () => { location.href = HOME[L] + '#outils' }), words), root), more].filter(Boolean));
-  const doc = id ? await lab.get(id).catch(() => null) : null;
-  try { const m = await APPS[at(k)](); await m.default[k](root, { k, name, doc }); host.dataset.ready = k } catch (e) { fail(e); root.replaceChildren(h('p.hint', t('Cet outil n’a pas pu se charger. Rechargez la page.', 'This tool could not load. Reload the page.'))) }
+  host.replaceChildren(...[h('div.w', h('div.t-head', ibtn(I.left, t('Retour', 'Back'), () => { location.href = HOME[L] + '#outils' }), words, box), root), more].filter(Boolean));
+  const doc = id ? await lab.get(id).catch(() => null) : null; let stop;
+  try {
+    const run = (await APPS[at(k)]()).default[k], mount = async (doc, far) => { if (typeof stop === 'function') stop(); live.remote = !!far; live.read = null; root.replaceChildren(); stop = await run(root, { k, name, doc }) };
+    // Enregistrer et partager : le module n'est chargé qu'au premier clic, ou pour ouvrir un projet en ligne.
+    const cloud = async failed => (await import('./online.js')).online({ k, box, root, failed, mount: state => mount({ state }, true) });
+    if (remote) { root.append(h('p.hint', t('Ouverture du projet…', 'Opening the project…'))); box.hidden = false; await cloud(() => { box.hidden = true; root.replaceChildren(btn(t('Commencer un nouveau document', 'Start a new document'), () => location.assign(location.pathname))) }) }
+    else { await mount(doc); if (live.read) { box.hidden = false; const first = i => async e => { const b = [...box.children]; b.forEach(x => x.disabled = true); try { (await cloud()).nodes[i].click() } catch (x) { b.forEach(x => x.disabled = false); fail(x) } }; box.replaceChildren(btn(t('Enregistrer en ligne', 'Save online'), first(0), '.alt'), btn(t('Partager', 'Share'), first(1), '.alt')) } }
+    host.dataset.ready = k;
+  } catch (e) { fail(e); root.replaceChildren(h('p.hint', t('Cet outil n’a pas pu se charger. Rechargez la page.', 'This tool could not load. Reload the page.'))) }
 }

@@ -3,6 +3,8 @@
 #tool{padding-block:clamp(18px,2.4vw,34px) 48px;min-height:calc(100dvh - 73px)}
 .t-head{display:flex;align-items:center;gap:14px;margin-bottom:clamp(16px,1.8vw,26px)}
 .t-head h1{position:static;margin:0;width:auto;font-size:clamp(27px,3vw,42px);line-height:1.05;letter-spacing:-.045em;font-weight:830}
+/* enregistrer en ligne et partager */
+.t-on{display:flex;flex:none;gap:10px;margin-left:auto}@media(max-width:760px){.t-head:has(.t-on:not([hidden])){flex-wrap:wrap}.t-head>div:not(.t-on){flex:1}.t-on{width:100%;margin:0}.t-on>*{flex:1 1 0;justify-content:center;padding-inline:8px!important;font-size:15px}}
 .t-head p{margin:4px 0 0;color:var(--soft);line-height:1.35}
 .ib{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:13px;background:var(--menu);color:var(--ink);transition:background .2s}.ib:hover{background:#8f9b7e;color:#131113}.ib:disabled{opacity:.35;pointer-events:none}.ib[aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
 #tool .pill{background:var(--btn);color:var(--onbtn);min-height:46px;padding:0 20px;text-align:center;line-height:1.15}#tool .pill.alt,.toast .pill.alt{background:none;color:var(--ink)}#tool .pill:disabled{opacity:.45;pointer-events:none}#tool .pill.wait::after{content:"";width:16px;height:16px;margin-left:10px;border:2.5px solid;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
