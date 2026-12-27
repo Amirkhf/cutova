@@ -40,7 +40,8 @@ des licences et un budget. À décider quand le site aura des visiteurs.
 | Code QR, GIF, conversion d'images, son d'une vidéo | Adobe Express | **Fait** | |
 | Sous-titres automatiques dans le navigateur | CapCut | Rien, à étudier | 10 |
 | PDF : compresser | iLovePDF | **Fait** | |
-| PDF : protéger, reconnaissance de texte | iLovePDF | Rien | 11 |
+| PDF : protéger par mot de passe (AES-256), déverrouiller | iLovePDF, Smallpdf | **Fait** | |
+| PDF : reconnaissance de texte | iLovePDF | Rien | 11 |
 | Présentations : pages, notes, plein écran, PDF | Canva, Visme | **Fait** | 12 |
 | Projets retrouvés sur tous ses appareils | Tous | **Fait**, à mettre en ligne | |
 | Partage, droits, commentaires, versions, une personne modifie à la fois | Canva, Figma | **Fait**, à mettre en ligne ; plusieurs curseurs en même temps : plus tard | |

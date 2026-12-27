@@ -5,6 +5,7 @@ import type { MountOptions } from "../../../main.ts";
 import { tr } from "../../../i18n/tr.ts";
 import { dropZone, editorBar, filePicker, h, saveFile } from "../../dom.ts";
 import { choices } from "../../editors/sheet-editor.ts";
+import { askPassword } from "../pdf-lock/password.ts";
 import "./pdf-editor.css";
 import { buildPdf, imageToPdf, type Mark, type PageRef } from "./pdf-export.ts";
 
@@ -81,7 +82,7 @@ export function mount({ mode, file: firstFile }: MountOptions): HTMLElement {
       // Signer ou écrire : on arrive directement sur la première page.
       if ((mode === "sign" || mode === "edit") && pages.length && !open) open = pages[0];
       render();
-      if (refused.length) return `${tr("Impossible d'ouvrir :", "Could not open:")} ${refused.join(", ")}. ${tr("Le fichier est abîmé ou protégé par un mot de passe.", "The file is damaged or password-protected.")}`;
+      if (refused.length) return `${tr("Impossible d'ouvrir :", "Could not open:")} ${refused.join(", ")}. ${tr("Le fichier est abîmé ou protégé : dans ce cas, passez d'abord par « Déverrouiller un PDF ».", "The file is damaged or protected: if so, use “Unlock a PDF” first.")}`;
     });
   }
 
@@ -89,6 +90,14 @@ export function mount({ mode, file: firstFile }: MountOptions): HTMLElement {
   const small = (text: string, label: string, onclick: () => void, disabled = false) => h("button.ed-small", { type: "button", onclick, disabled, title: label, aria: { label } }, text);
 
   const number = (i: number) => String(i + 1).padStart(3, "0");
+  const saveLocked = async () => {
+    const password = await askPassword();
+    if (password) await run(tr("Chiffrement…", "Encrypting…"), async () => {
+      const { lockPdf } = await import("../../../core/pdf/lock.ts");
+      saveFile(await lockPdf(await buildPdf(files, pages, options), password) as BlobPart, `${name}-${tr("protege", "protected")}.pdf`, "application/pdf");
+      return tr("PDF protégé téléchargé. Il ne s'ouvre qu'avec le mot de passe.", "Protected PDF downloaded. It only opens with the password.");
+    });
+  };
   const saveZip = (suffix: string, make: () => Promise<{ name: string; data: Uint8Array }[]>) =>
     run(tr("Préparation du ZIP…", "Preparing the ZIP…"), async () => saveFile(createZip(await make()) as BlobPart, `${name}-${suffix}.zip`, "application/zip"));
   const savePages = () => saveZip("pages", async () => {
@@ -148,6 +157,7 @@ export function mount({ mode, file: firstFile }: MountOptions): HTMLElement {
         h("div.ed-grid", {}, h("label.ed-wide", {}, tr("Filigrane (texte en travers)", "Watermark (diagonal text)"), h("input", { value: options.watermark, placeholder: tr("Exemple : BROUILLON", "Example: DRAFT"), oninput: (e: Event) => { options.watermark = (e.target as HTMLInputElement).value.trim(); } })))),
       h("fieldset", {}, h("legend", {}, tr("Poids", "File size")), choices({ 0: tr("D'origine", "Original"), 1: tr("Léger", "Light"), 2: tr("Équilibré", "Balanced"), 3: tr("Fort", "Strong") }, String(options.compress), (v) => { options.compress = Number(v); render(); }), h("p.ed-note", {}, tr("Seules les photos sont allégées. Le texte reste net.", "Only photos are lightened. Text stays sharp."))),
       h("fieldset", {}, h("legend", {}, tr("Autres téléchargements", "Other downloads")), h("div.ed-row-actions", {},
+        h("button.ed-small", { type: "button", onclick: () => void saveLocked() }, tr("PDF avec mot de passe", "PDF with a password")),
         h("button.ed-small", { type: "button", onclick: () => void savePages() }, tr("Un PDF par page", "One PDF per page")),
         mode === "jpg" ? h("button.ed-small", { type: "button", onclick: () => void savePdf() }, "PDF") : h("button.ed-small", { type: "button", onclick: () => void saveJpg() }, tr("Pages en images JPG", "Pages as JPG images")))),
     );

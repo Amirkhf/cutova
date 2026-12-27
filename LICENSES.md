@@ -30,6 +30,7 @@ Hugging Face.
 | pptxgenjs (export PowerPoint, chargé seulement à l'export) ; inclut jszip | 4.0.1 | MIT ; jszip sous double licence, MIT retenue | champ `license` des paquets | 2026-12-27 |
 | Phosphor Icons (icônes de l'éditeur : `icons.ts` et `public/elements/library.json`) | via @iconify-json/ph, non installé | MIT | `info.json` du paquet, github.com/phosphor-icons/core | 2026-12-27 |
 | Fluent Emoji Flat, Microsoft (illustrations : `public/elements/library.json`) | via @iconify-json/fluent-emoji-flat, non installé | MIT | `info.json` du paquet, github.com/microsoft/fluentui-emoji | 2026-12-27 |
+| @neslinesli93/qpdf-wasm (chiffrement des PDF) ; contient qpdf 12.2 | 0.3.1 | ISC ; qpdf sous Apache-2.0 | fichier LICENSE du paquet, github.com/qpdf/qpdf | 2026-12-27 |
 | mammoth (lecture de Word) | ^1.13 | BSD-2-Clause | champ `license` du paquet | 2026-12-27 |
 | docx (écriture de Word) | ^9.21 | MIT | champ `license` du paquet | 2026-12-27 |
 | @tiptap/core, pm, starter-kit, extension-image, extension-table, extension-placeholder (éditeur de documents ; ProseMirror) | ^3.35 | MIT | champ `license` des paquets | 2026-12-27 |

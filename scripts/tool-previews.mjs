@@ -72,6 +72,18 @@ for (const lang of ["fr", "en"]) {
     await page.waitForTimeout(900);
     await save("cv");
   }
+  for (const [id, open] of [["pdf-protect", false], ["pdf-unlock", true]]) {
+    if (!want(id)) continue;
+    await page.evaluate((open) => {
+      const lines = Array.from({ length: 9 }, (_, i) => `<rect x="196" y="${112 + i * 24}" width="${[150, 208, 190, 208, 120, 200, 208, 176, 90][i]}" height="9" rx="4.5" fill="${open ? "#c9d2ea" : "#e3e8f5"}"/>`).join("");
+      document.body.replaceChildren();
+      document.body.style.cssText = "width:600px;height:400px;margin:0;overflow:hidden;background:#ffd6d2";
+      document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect x="166" y="34" width="268" height="380" rx="8" fill="#fff"/><rect x="196" y="68" width="96" height="18" rx="6" fill="#c4231a"/>${lines}
+        <path d="${open ? "M262 196v-34a38 38 0 0 1 74-12" : "M262 196v-30a38 38 0 0 1 76 0v30"}" fill="none" stroke="#131a33" stroke-width="15" stroke-linecap="round"/><rect x="240" y="190" width="120" height="94" rx="20" fill="${open ? "#0a6e4c" : "#131a33"}"/><circle cx="300" cy="230" r="11" fill="#fff"/><rect x="295" y="234" width="10" height="24" rx="5" fill="#fff"/>
+        <rect x="190" y="310" width="220" height="50" rx="14" fill="#fff" stroke="#131a33" stroke-width="3"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${222 + i * 22}" cy="335" r="6" fill="#131a33"/>`).join("")}</svg>`;
+    }, open);
+    await save(id);
+  }
   if (want("document")) {
     const doc = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
     await doc.goto(`${SITE}${toolPath(toolById("document"), lang)}?template=stage`);

@@ -4,7 +4,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## État actuel (27/12/2026)
 - Branche `feat/site-blanc`, non poussée, non déployée. https://cutova.pages.dev sert encore une ancienne version.
-- 47 outils en français et en anglais (une page par outil), détourage aussi en pt-br, es, id. 190 pages dans `dist/`.
+- 49 outils en français et en anglais (une page par outil), détourage aussi en pt-br, es, id. 194 pages dans `dist/`.
 - Quatre studios plein écran : design, montage vidéo, CV, document. Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
 - Connu : sans carte graphique, les tests d'IA dépassent parfois leur délai (`inference.spec.ts`, `webgpu.spec.ts`).
@@ -21,7 +21,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - `src/ui/tools/document/` : Tiptap, vraies pages A4 (`pages.ts`), 13 modèles, export Word (`docx.ts`).
 - `src/ui/tools/montage/` : `model.ts`, `paint.ts` (image finale), `subtitles.ts`, `store.ts` (reprise automatique), `voice.ts` (micro), `video-templates.ts` (10), `export-video.ts`.
 - `src/ui/cloud/` : compte, barre de projet, partage, page « Mon compte ».
-- `src/core/` : `inference/` (détourage), `export/` (PDF avec vrai texte : `dom-to-pdf.ts`, `pdf-fonts.ts`), `pdf/`, `cloud/api.ts`.
+- `src/core/` : `inference/` (détourage), `export/` (PDF avec vrai texte : `dom-to-pdf.ts`, `pdf-fonts.ts`), `pdf/` (`lock.ts` : mot de passe AES-256 par qpdf), `cloud/api.ts`.
 - `edge/` : logique serveur (testée avec une vraie base SQLite dans `tests/unit/edge-kit.ts`). `functions/api/` : points d'entrée.
 - Images du site : `scripts/tool-previews.mjs`, `template-shots.mjs`, `home-shots.mjs` (serveur de dev sur 5174). Musiques : `scripts/music/compose.py`.
 
@@ -35,6 +35,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - Toute écriture `/api/` exige la même origine et l'en-tête `X-Cutova: 1`. Session : cookie `__Host-session`, jeton haché en base.
 - Jeton de partage dans le fragment d'adresse (`#s=`), jamais envoyé dans l'URL au serveur ni aux journaux. Haché en base.
 - Droits, quotas, abonnement : décidés par le serveur (`edge/projects.ts`, `edge/billing.ts`). Webhook Stripe : signature vérifiée.
+- PDF protégés : chiffrés dans le navigateur, relus pour vérification ; ni le fichier ni le mot de passe ne partent.
 - IA : nom, coordonnées et photo ne partent jamais ; `check()` retire les compétences inventées.
 
 ## Pages SEO

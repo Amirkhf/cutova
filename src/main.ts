@@ -15,6 +15,7 @@ const LOADERS: Record<Tool["app"], () => Promise<{ mount: Mount }>> = {
   image: () => import("./ui/tools/tools.ts"),
   convert: () => import("./ui/tools/convert/convert.ts"),
   pdf: () => import("./ui/tools/pdf-editor/pdf-editor.ts"),
+  "pdf-lock": () => import("./ui/tools/pdf-lock/pdf-lock.ts"),
   cv: () => import("./ui/tools/cv-builder/cv-builder.ts"),
   document: () => import("./ui/tools/document/document.ts"),
   letter: () => import("./ui/tools/letter/letter.ts"),

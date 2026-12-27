@@ -96,3 +96,51 @@ test("PDF : un fichier illisible est refusé avec un message", async ({ page }) 
   await page.locator(".ed input[type=file]").setInputFiles({ name: "faux.pdf", mimeType: "application/pdf", buffer: Buffer.from("rien") });
   await expect(page.getByRole("status")).toContainText("faux.pdf");
 });
+
+/** Lecteur indépendant de notre code : pdf.js, dans Node. */
+async function opens(bytes: Uint8Array, password?: string): Promise<number> {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  return getDocument({ data: new Uint8Array(bytes), password, verbosity: 0 }).promise.then((d) => d.numPages, () => 0);
+}
+test("PDF : mot de passe mis puis retiré, rien n'est envoyé", async ({ page }) => {
+  const posts: string[] = [];
+  page.on("request", (r) => r.method() !== "GET" && !r.url().endsWith("/api/event") && posts.push(r.url()));
+  const get = async (button: string) => { const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).click()]); return { name: file.suggestedFilename(), data: await readFile(await file.path()) }; };
+  const secret = "été-lampe-citron-42";
+  await page.goto("/fr/outils/proteger-pdf/");
+  await page.locator("#app input[type=file]").setInputFiles(await samplePdf(3));
+  const go = page.getByRole("button", { name: "Protéger et télécharger" });
+  await expect(go).toBeDisabled();
+  await page.getByLabel("Mot de passe du fichier").fill("1234");
+  await expect(go).toBeDisabled();
+  await page.getByLabel("Mot de passe du fichier").fill(secret);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const locked = await get("Protéger et télécharger");
+  expect(locked.name).toBe("essai-protege.pdf");
+  await expect(page.locator(".pl-status")).toContainText("Nous avons vérifié");
+  expect(locked.data.toString("latin1")).toContain("/AESV3");
+  expect([await opens(locked.data), await opens(locked.data, "1234"), await opens(locked.data, secret)]).toEqual([0, 0, 3]);
+
+  await page.goto("/fr/outils/deverrouiller-pdf/");
+  await page.locator("#app input[type=file]").setInputFiles({ name: locked.name, mimeType: "application/pdf", buffer: locked.data });
+  await page.getByLabel("Mot de passe actuel").fill("faux mot de passe");
+  await page.getByRole("button", { name: "Retirer le mot de passe" }).click();
+  await expect(page.locator(".pl-status")).toContainText("mot de passe incorrect");
+  await page.getByLabel("Mot de passe actuel").fill(secret);
+  expect(await opens((await get("Retirer le mot de passe")).data)).toBe(3);
+  expect(posts).toEqual([]);
+});
+
+test("Rapport : téléchargé en PDF protégé, avec le mot de passe proposé", async ({ page }) => {
+  await page.goto("/fr/outils/rapport-document/?template=stage");
+  await expect(page.locator(".dc-text")).toContainText("Remerciements");
+  await page.locator(".st-top").getByRole("button", { name: "Télécharger" }).click();
+  await page.getByRole("button", { name: /PDF protégé/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Proposer un mot de passe solide" }).click();
+  const password = await dialog.getByLabel("Mot de passe du fichier").inputValue();
+  const [file] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Télécharger le PDF protégé" }).click()]);
+  const data = await readFile(await file.path());
+  expect(await opens(data)).toBe(0);
+  expect(await opens(data, password)).toBeGreaterThan(4);
+});

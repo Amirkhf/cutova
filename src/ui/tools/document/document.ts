@@ -92,6 +92,7 @@ export function mount({ file: firstFile }: MountOptions): HTMLElement {
   root.append(pop.el);
   downloads.replaceWith(pop.button(tr("Télécharger", "Download"), "download-simple", () => [
     h("button.st-download.is-main", { type: "button", onclick: () => void exportPdf() }, h("strong", {}, "PDF"), h("span", {}, tr("Pour rendre ou imprimer", "To hand in or print"))),
+    h("button.st-download", { type: "button", onclick: () => void exportLocked() }, h("strong", {}, tr("PDF protégé", "Protected PDF")), h("span", {}, tr("S'ouvre avec un mot de passe", "Opens with a password"))),
     h("button.st-download", { type: "button", onclick: () => void exportDocx() }, h("strong", {}, "Word (.docx)"), h("span", {}, tr("Pour continuer dans Word ou Google Docs", "To continue in Word or Google Docs"))),
     h("button.st-download", { type: "button", onclick: () => { saveFile(editor.getText({ blockSeparator: "\n\n" }), `${fileName(name.value)}.txt`, "text/plain"); pop.close(); } }, h("strong", {}, tr("Texte simple", "Plain text")), h("span", {}, ".txt")),
   ], { cls: "st-key", text: true }));
@@ -269,6 +270,11 @@ export function mount({ file: firstFile }: MountOptions): HTMLElement {
     try { await run(); say(tr("Votre document est téléchargé.", "Your document is downloaded.")); } catch (error) { console.error(error); say(tr("Le fichier n'a pas pu être créé.", "The file could not be created.")); }
   }
   const exportPdf = () => exporting(() => stage.download(name.value));
+  const exportLocked = async () => {
+    pop.close();
+    const password = await (await import("../pdf-lock/password.ts")).askPassword();
+    if (password) await exporting(async () => { const { lockPdf } = await import("../../../core/pdf/lock.ts"); saveFile(await lockPdf(await stage.pdf(name.value), password) as BlobPart, `${fileName(name.value)}-${tr("protege", "protected")}.pdf`, "application/pdf"); });
+  };
   const exportDocx = () => exporting(async () => { const { toDocx } = await import("./docx.ts"); saveFile(await toDocx(editor.getJSON(), style, name.value), `${fileName(name.value)}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"); });
 
   paper.style.setProperty("--dc-top", `${MARGIN.top}px`);

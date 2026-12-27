@@ -5,7 +5,7 @@
  */
 export type Lang = "fr" | "en";
 export type GroupId = "image" | "pdf" | "doc" | "design" | "video";
-type App = "remove-bg" | "image" | "convert" | "pdf" | "cv" | "letter" | "invoice" | "design" | "document" | "qr" | "chart" | "video" | "montage";
+type App = "remove-bg" | "image" | "convert" | "pdf" | "pdf-lock" | "cv" | "letter" | "invoice" | "design" | "document" | "qr" | "chart" | "video" | "montage";
 
 export interface ToolText {
   slug: string;
@@ -131,6 +131,26 @@ export const TOOLS: Tool[] = [
       ["Open the PDF to sign.", "Draw your signature with a mouse or finger.", "Place it where it belongs and download."],
       ["Is this signature legally binding?", "It is an image of your signature. It is often enough for everyday use, but it is not a certified electronic signature. For important documents, ask the recipient what they require."],
       ["Is my signature stored?", "No. It disappears when you close the page and is never sent anywhere."]) },
+  { id: "pdf-protect", group: "pdf", app: "pdf-lock", mode: "lock", accepts: "pdf", popular: true,
+    fr: t("proteger-pdf", "Protéger un PDF", "Protéger un PDF par mot de passe gratuitement", "Mettez un mot de passe sur un PDF ou une photo de document : sans lui, le fichier ne s'ouvre pas.", "verrouiller mot de passe chiffrer sécuriser confidentiel crypter cadenas identité carte privé",
+      ["Déposez un PDF, ou la photo d'un document.", "Écrivez un mot de passe, ou laissez-nous en proposer un solide.", "Téléchargez le fichier protégé, et donnez le mot de passe par un autre moyen."],
+      ["Comment la personne ouvre-t-elle le fichier ?", "Elle l'ouvre comme n'importe quel PDF, sur ordinateur ou sur téléphone. Son lecteur lui demande le mot de passe. Un très vieux lecteur peut demander une mise à jour."],
+      ["Est-ce vraiment sûr ?", "Le contenu est chiffré en AES-256 : sans le mot de passe, il est illisible. La solidité dépend donc de votre mot de passe. Une date de naissance se devine vite, un mot de passe long et au hasard résiste."],
+      ["Et si j'oublie le mot de passe ?", "Personne ne peut rouvrir le fichier, même pas nous : nous ne le voyons jamais. Gardez l'original et notez le mot de passe."],
+      ["Mon ami peut-il ensuite partager le fichier ?", "Oui. Le mot de passe protège contre ceux qui ne l'ont pas. Une personne qui le connaît peut ouvrir le fichier, le copier ou transmettre le mot de passe."]),
+    en: t("protect-pdf", "Protect a PDF", "Password Protect a PDF for Free", "Put a password on a PDF or a photo of a document: without it, the file does not open.", "lock password encrypt secure confidential padlock id card private",
+      ["Drop a PDF, or a photo of a document.", "Type a password, or let us suggest a strong one.", "Download the protected file, and give the password some other way."],
+      ["How does the other person open the file?", "Like any PDF, on a computer or a phone. Their reader asks for the password. A very old reader may need an update."],
+      ["Is it really safe?", "The content is encrypted with AES-256: without the password it is unreadable. So the strength depends on your password. A date of birth is quickly guessed, a long random password holds."],
+      ["What if I forget the password?", "Nobody can open the file again, not even us: we never see it. Keep the original and write the password down."],
+      ["Can my friend share the file afterwards?", "Yes. The password protects against people who do not have it. Someone who knows it can open the file, copy it or pass the password on."]) },
+  { id: "pdf-unlock", group: "pdf", app: "pdf-lock", mode: "unlock", accepts: "pdf",
+    fr: t("deverrouiller-pdf", "Déverrouiller un PDF", "Retirer le mot de passe d'un PDF que vous connaissez", "Entrez le mot de passe une dernière fois et gardez une copie qui s'ouvre directement.", "enlever supprimer mot de passe ouvrir décrypter débloquer",
+      ["Déposez le PDF protégé.", "Entrez son mot de passe.", "Téléchargez une copie sans mot de passe."],
+      ["Peut-on ouvrir un PDF sans connaître son mot de passe ?", "Non. Cet outil ne devine pas les mots de passe. Demandez-le à la personne qui vous a envoyé le fichier."]),
+    en: t("unlock-pdf", "Unlock a PDF", "Remove a Password You Know From a PDF", "Enter the password one last time and keep a copy that opens directly.", "remove password open decrypt",
+      ["Drop the protected PDF.", "Enter its password.", "Download a copy with no password."],
+      ["Can I open a PDF without knowing its password?", "No. This tool does not guess passwords. Ask the person who sent you the file."]) },
   { id: "pdf-compress", group: "pdf", app: "pdf", mode: "compress", accepts: "pdf", popular: true,
     fr: t("compresser-pdf", "Compresser un PDF", "Compresser un PDF sans perdre le texte", "Réduisez le poids d'un PDF en allégeant ses photos, sans toucher au texte.", "réduire taille poids mo ko alléger mail",
       ["Ouvrez votre PDF.", "Choisissez le niveau : léger, équilibré ou fort.", "Comparez le poids avant et après, puis téléchargez."],
