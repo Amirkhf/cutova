@@ -123,6 +123,7 @@ const fonts = {};
 export const FONTS = { Schibsted: [400, 700, 900], Poppins: [400, 700], Playfair: [400, 700], Lora: [400, 700], Anton: [400], Pacifico: [400] };
 export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${n}.ttf`).then(r => r.arrayBuffer());
 let faces; export const loadFaces = () => faces ||= Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: String(w) }); await x.load(); document.fonts.add(x) })));
+export const unzip = async f => { await lib('fflate.js'); return fflate.unzipSync(new Uint8Array(await f.arrayBuffer())) };
 export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
   await lib('fflate.js'); const o = {}; for (const [n, b] of files) { let m = n, i = 2; while (o[m]) m = n.replace(/(\.[^.]+)?$/, ` ${i++}$1`); o[m] = [new Uint8Array(await b.arrayBuffer()), { level: 0 }] }
   return new Blob([fflate.zipSync(o)], { type: 'application/zip' });
