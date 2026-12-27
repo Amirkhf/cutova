@@ -2,7 +2,7 @@
  *  PATCH /api/auth/me — met à jour le nom de l'utilisateur. */
 import { getSessionUser, getSessionTokenFromRequest, isSameOriginRequest } from "../../../edge/auth.ts";
 import { canPay, isPlus } from "../../../edge/billing.ts";
-import { LIMITS, usedBytes } from "../../../edge/projects.ts";
+import { canProveEmail, LIMITS, usedBytes } from "../../../edge/projects.ts";
 import type { D1Database, EdgeEnv, PagesContext, User } from "../../../edge/types.ts";
 
 function json(data: unknown, status = 200): Response {
@@ -15,7 +15,7 @@ function json(data: unknown, status = 200): Response {
 /** Ce que l'écran doit savoir du compte. La formule est relue en base à chaque fois. */
 async function profile(db: D1Database, env: EdgeEnv, user: User, now: number) {
   const plus = await isPlus(db, user.id, now);
-  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), price: env.PLUS_PRICE_LABEL ?? "", ai: !!env.AI_API_KEY };
+  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), price: env.PLUS_PRICE_LABEL ?? "", ai: !!env.AI_API_KEY, reserve: canProveEmail(env) };
 }
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {

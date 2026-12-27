@@ -3,7 +3,7 @@
  * Chaînes HTML échappées à la main ; menus : src/ui/menu/dropdown.ts (fonction pure). Utilisé par seo/build.mjs.
  */
 import { dropdownHtml, GLOBE_ICON, MENU_ICON } from "../src/ui/menu/dropdown.ts";
-import { headerHtml as siteHeaderHtml } from "../src/ui/site/views.ts";
+import { headerHtml as siteHeaderHtml, themeButton } from "../src/ui/site/views.ts";
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
@@ -140,7 +140,7 @@ function ctaHtml(chrome, toolPath, cta = null) {
 }
 
 /** Logo, identique à l'en-tête de l'application. */
-const BRAND_ICON = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="#131a33"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#2546eb"/></svg>`;
+const BRAND_ICON = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="currentColor"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#2546eb"/></svg>`;
 
 /**
  * Liens vers la même page dans les autres langues. `languages` = [{ href, hreflang, label, code,
@@ -187,6 +187,7 @@ export function headerHtml({ lang, brand, chrome, homePath, languages = [], tool
   if (lang === "fr" || lang === "en") return siteHeaderHtml(lang, languages);
   return `<header class="site-header">
   <a class="site-logo" href="${esc(homePath)}">${BRAND_ICON}<span>${esc(brand.toLowerCase())}</span></a>
+  ${themeButton({ es: "Modo oscuro", "pt-br": "Modo escuro", id: "Mode gelap" }[lang] ?? "Dark mode")}
   <nav aria-label="${esc(chrome.nav)}" class="seo-nav">
     ${headerMenusHtml({ chrome, languages, tools, labels })}
   </nav>
@@ -245,6 +246,7 @@ export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPat
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     ${assets.css.map((href) => `<link rel="stylesheet" href="${esc(href)}" />`).join("\n    ")}
     ${(assets.js ?? []).map((src) => `<script type="module" src="${esc(src)}"></script>`).join("\n    ")}

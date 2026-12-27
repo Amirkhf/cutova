@@ -1,6 +1,7 @@
 import { api, me, type Account, type ApiError } from "../../core/cloud/api.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
-import { h } from "../dom.ts";
+import { accountKey, MIN_PASSWORD, strength } from "../../core/password.ts";
+import { h, saveFile } from "../dom.ts";
 import "./cloud.css";
 
 const here = (): string => location.pathname + location.search + location.hash;
@@ -19,34 +20,76 @@ export function modal<T>(label: string, build: (done: (value: T) => void) => (No
 
 const google = () => h("a.btn.btn-secondary.cl-google", { href: `/api/auth/google?returnTo=${encodeURIComponent(here())}` }, tr("Continuer avec Google", "Continue with Google"));
 
-/** Formulaire de connexion : un e-mail, un lien, pas de mot de passe. `onIn` est appelé dès que le lien a été ouvert. */
+type Mode = "login" | "signup" | "recover";
+const WORDS: Record<Mode, [string, string]> = {
+  login: [tr("Me connecter", "Sign in"), tr("Connexion…", "Signing in…")],
+  signup: [tr("Créer mon compte", "Create my account"), tr("Création…", "Creating…")],
+  recover: [tr("Changer mon mot de passe", "Change my password"), tr("Changement…", "Changing…")],
+};
+const problem = (code: string): string => ({
+  exists: tr("Un compte existe déjà avec cet e-mail. Choisissez « J'ai déjà un compte ».", "An account already uses this email. Choose “I already have an account”."),
+  invalid_email: tr("Cette adresse e-mail n'est pas complète.", "This email address is not complete."),
+  too_many: tr("Trop d'essais. Attendez 15 minutes, puis réessayez.", "Too many tries. Wait 15 minutes, then try again."),
+  offline: tr("Pas de connexion à Internet. Réessayez dans un instant.", "No internet connection. Try again in a moment."),
+} as Record<string, string>)[code] ?? tr("Cela n'a pas marché. Réessayez dans un instant.", "That did not work. Try again in a moment.");
+
+/** Formulaire de connexion : e-mail et mot de passe. `onIn` est appelé quand la personne est connectée (et a vu son code de secours). */
 export function signInForm(onIn: () => void): HTMLElement {
-  const email = h("input", { type: "email", name: "email", autocomplete: "email", required: true, maxLength: 254, placeholder: "vous@exemple.fr", aria: { label: tr("Votre e-mail", "Your email") } });
+  let mode: Mode = "signup";
+  const field = (label: string, input: HTMLInputElement) => h("label.cl-field", {}, h("span", {}, label), input);
+  const email = h("input", { type: "email", name: "email", autocomplete: "username", required: true, maxLength: 254, placeholder: "vous@exemple.fr" });
+  const password = h("input", { type: "password", name: "password", required: true, maxLength: 200 });
+  const code = h("input", { type: "text", name: "code", autocomplete: "off", spellcheck: false, maxLength: 60, placeholder: "abcde-abcde-abcde-abcde" });
+  const codeField = field(tr("Code de secours", "Recovery code"), code);
+  const label = h("span");
+  const eye = h("button.cl-text", { type: "button", onclick: () => { password.type = password.type === "password" ? "text" : "password"; eye.textContent = password.type === "password" ? tr("Voir le mot de passe", "Show password") : tr("Cacher le mot de passe", "Hide password"); } }, tr("Voir le mot de passe", "Show password"));
   const note = h("p.cl-note", { role: "status" });
-  const go = h("button.btn.btn-primary", { type: "submit" }, tr("Recevoir mon lien", "Send me a link"));
+  const go = h("button.btn.btn-primary", { type: "submit" });
+  const swap = h("button.cl-text", { type: "button", onclick: () => show(mode === "signup" ? "login" : "signup") });
+  const lost = h("button.cl-text", { type: "button", onclick: () => show(mode === "recover" ? "login" : "recover") });
   const other = h("div", { hidden: true }, h("p.cl-or", {}, tr("ou", "or")), google());
   void fetch("/api/auth/google", { method: "HEAD" }).then((res) => { other.hidden = res.status !== 204; }, () => undefined);
-  let watch = 0;
-  const stop = () => clearInterval(watch);
-  const form = h("form.cl-form", { onsubmit: (e: Event) => { e.preventDefault(); void send(); } }, email, go, note, other);
+  const form = h("form.cl-form", { onsubmit: (e: Event) => { e.preventDefault(); void send(); } }, field(tr("E-mail", "Email"), email), codeField, h("label.cl-field", {}, label, password), eye, go, note, h("div.cl-links", {}, swap, lost), other);
+
+  function show(next: Mode): void {
+    mode = next;
+    codeField.hidden = mode !== "recover";
+    code.required = mode === "recover";
+    password.autocomplete = mode === "login" ? "current-password" : "new-password";
+    label.textContent = mode === "login" ? tr("Mot de passe", "Password") : tr(`Nouveau mot de passe (${MIN_PASSWORD} caractères ou plus)`, `New password (${MIN_PASSWORD} characters or more)`);
+    go.textContent = WORDS[mode][0];
+    swap.textContent = mode === "signup" ? tr("J'ai déjà un compte", "I already have an account") : tr("Créer un compte", "Create an account");
+    lost.textContent = mode === "recover" ? tr("Retour à la connexion", "Back to sign in") : tr("Mot de passe oublié", "Forgot password");
+    lost.hidden = mode === "signup";
+    note.textContent = "";
+  }
 
   async function send(): Promise<void> {
+    if (mode !== "login" && strength(password.value) < 2) { note.textContent = tr("Mot de passe trop facile à deviner. Prenez-en un plus long, par exemple trois mots au hasard.", "This password is too easy to guess. Use a longer one, for example three random words."); password.focus(); return; }
     go.disabled = true;
+    go.textContent = WORDS[mode][1];
     try {
-      await api("/auth/magic", { method: "POST", body: { email: email.value, returnTo: here(), lang: isFrench ? "fr" : "en" } });
-      note.textContent = tr(`Lien envoyé à ${email.value}. Ouvrez-le sur cet appareil : cette page se connecte toute seule.`, `Link sent to ${email.value}. Open it on this device: this page signs in by itself.`);
-      stop();
-      const until = Date.now() + 15 * 60_000;
-      watch = window.setInterval(() => {
-        if (!form.isConnected || Date.now() > until) { stop(); return; }
-        if (document.visibilityState === "visible") void me(true).then((a) => { if (a) { stop(); onIn(); } });
-      }, 3000);
+      const got = await api<{ code?: string }>("/auth/password", { method: "POST", body: { action: mode, email: email.value, key: await accountKey(email.value, password.value), code: code.value } });
+      await me(true);
+      if (got.code) keepCode(got.code); else onIn();
+      return;
     } catch (error) {
-      const { code } = error as ApiError;
-      note.textContent = ["no_server", "email_not_configured", "storage_not_configured"].includes(code) ? tr("La connexion n'est pas encore ouverte. Vos projets restent enregistrés sur cet appareil.", "Sign-in is not open yet. Your projects stay saved on this device.") : tr("L'e-mail n'est pas parti. Vérifiez votre connexion, puis réessayez.", "The email was not sent. Check your connection, then try again.");
+      const { code: why } = error as ApiError;
+      note.textContent = ["no_server", "storage_not_configured"].includes(why) ? tr("La connexion n'est pas encore ouverte. Vos projets restent enregistrés sur cet appareil.", "Sign-in is not open yet. Your projects stay saved on this device.")
+        : why === "wrong" ? (mode === "recover" ? tr("Cet e-mail et ce code ne vont pas ensemble.", "This email and code do not match.") : tr("E-mail ou mot de passe incorrect.", "Wrong email or password.")) : problem(why);
     }
     go.disabled = false;
+    go.textContent = WORDS[mode][0];
   }
+
+  /** Le code n'est montré qu'ici : le serveur n'en garde que l'empreinte. */
+  function keepCode(value: string): void {
+    const text = tr(`Code de secours Cutova pour ${email.value} : ${value}`, `Cutova recovery code for ${email.value}: ${value}`);
+    form.replaceWith(h("div.cl-form", { role: "status" }, h("strong", {}, tr("C'est fait, vous êtes connecté.", "Done, you are signed in.")), h("p", {}, tr("Gardez ce code de secours. Il sert à choisir un nouveau mot de passe si vous l'oubliez.", "Keep this recovery code. It lets you choose a new password if you forget yours.")), h("output.cl-code", {}, value),
+      h("button.btn.btn-secondary", { type: "button", onclick: () => saveFile(text, tr("code-de-secours-cutova.txt", "cutova-recovery-code.txt"), "text/plain") }, tr("Télécharger le code", "Download the code")),
+      h("button.btn.btn-primary", { type: "button", onclick: onIn }, tr("Continuer", "Continue"))));
+  }
+  show("signup");
   return form;
 }
 

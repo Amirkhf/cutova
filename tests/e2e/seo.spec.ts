@@ -283,14 +283,14 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
   expect(failed).toEqual([]);
 });
 
-test("site blanc pour tout le monde : même si le système est en mode sombre", async ({ browser }) => {
+test("mode sombre sur toutes les sortes de pages quand le système est en sombre", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
   for (const url of ["/", "/es/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
     await page.goto(url);
     const { bg, color } = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, color: getComputedStyle(document.body).color }));
-    expect(bg, url).toBe("rgb(255, 255, 255)");
-    expect(color, url).toBe("rgb(19, 26, 51)");
+    expect(bg, url).toBe("rgb(15, 20, 36)");
+    expect(color, url).toBe("rgb(238, 241, 250)");
   }
   await context.close();
 });

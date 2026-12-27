@@ -66,6 +66,8 @@ export interface User {
   email: string;
   name: string;
   created_at: number;
+  /** Adresse prouvée (lien reçu ou Google). */
+  verified?: boolean;
 }
 
 export interface PagesContext {

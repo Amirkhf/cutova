@@ -22,7 +22,7 @@ export async function api<T>(path: string, { method = "GET", body, raw }: { meth
   return data as T;
 }
 
-export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; price: string; ai: boolean }
+export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; price: string; ai: boolean; reserve: boolean }
 
 let account: Promise<Account | null> | null = null;
 /** Compte connecté, ou null. Une seule demande par page. */

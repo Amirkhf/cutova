@@ -6,7 +6,7 @@ export const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `
 
 const STR = {
   fr: {
-    nav: "Principale", account: "Mon compte", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
+    nav: "Principale", dark: "Mode sombre", account: "Mon compte", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
     h1: "Tout pour créer et retoucher, gratuitement", sub: `Photos, présentations, vidéos, CV et PDF : ${TOOLS.length} outils à utiliser tout de suite, sans créer de compte.`,
     search: "Que voulez-vous faire ?", searchHint: "Exemple : signer un PDF", popular: "Commencer tout de suite", models: "Partir d'un modèle", modelsSub: "Cliquez, changez le texte, téléchargez.", need: "Vous êtes ici pour…", more: "Voir tout",
     drop: "Ou déposez un fichier n'importe où : on vous propose les outils qui conviennent.",
@@ -26,7 +26,7 @@ const STR = {
     crumbs: "Fil d'Ariane",
   },
   en: {
-    nav: "Main", account: "My account", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
+    nav: "Main", dark: "Dark mode", account: "My account", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
     h1: "Everything to create and edit, for free", sub: `Photos, presentations, videos, resumes and PDFs: ${TOOLS.length} tools you can use right away, with no account.`,
     search: "What do you want to do?", searchHint: "Example: sign a PDF", popular: "Start right away", models: "Start from a template", modelsSub: "Click, change the text, download.", need: "You are here to…", more: "See all",
     drop: "Or drop a file anywhere: we suggest the tools that fit.",
@@ -56,11 +56,14 @@ const ICON_PATHS: Record<GroupId, string> = {
   video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
 };
 export const groupIcon = (group: GroupId): string => `<span class="g-icon g-${group}" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[group]}</svg></span>`;
-const LOGO = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="#131a33"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#2546eb"/></svg>`;
+const LOGO = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="currentColor"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#2546eb"/></svg>`;
 const GROUP_IDS = Object.keys(GROUPS) as GroupId[];
 
 export const languageDropdown = (label: string, code: string, links: DropdownLink[]): string =>
   dropdownHtml({ id: "dd-lang", variant: "dd-lang", buttonText: code, buttonLabel: `${label} : ${code}`, icon: GLOBE_ICON, groups: [{ links }] });
+
+/** Le clic est géré par public/theme.js, présent sur toutes les pages. */
+export const themeButton = (label: string): string => `<button class="site-theme" type="button" aria-pressed="false" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>`;
 
 /** `languages` : même page dans les autres langues. */
 export function headerHtml(lang: Lang, languages: DropdownLink[], current?: GroupId): string {
@@ -68,7 +71,7 @@ export function headerHtml(lang: Lang, languages: DropdownLink[], current?: Grou
   const links = GROUP_IDS.map((id) => ({ href: `${INDEX[lang]}#${id}`, label: GROUPS[id][lang][0], id }));
   return `<header class="site-header"><a class="site-logo" href="${HOME[lang]}">${LOGO}<span>cutova</span></a>
 <nav class="site-nav" aria-label="${s.nav}"><ul>${links.map((l) => `<li><a class="g-${l.id}" href="${l.href}"${l.id === current ? ' aria-current="true"' : ""}>${l.label}</a></li>`).join("")}</ul></nav>
-<a class="site-all" href="${INDEX[lang]}">${s.all}</a><a class="site-account" href="${ACCOUNT[lang]}">${s.account}</a>${languageDropdown(s.language, lang.toUpperCase(), languages)}
+<a class="site-all" href="${INDEX[lang]}">${s.all}</a><a class="site-account" href="${ACCOUNT[lang]}">${s.account}</a>${themeButton(s.dark)}${languageDropdown(s.language, lang.toUpperCase(), languages)}
 ${dropdownHtml({ id: "dd-menu", variant: "dd-nav", buttonText: s.menu, buttonLabel: s.menu, mobileIcon: MENU_ICON, groups: [{ links: [...links, { href: INDEX[lang], label: s.all }, { href: ACCOUNT[lang], label: s.account }] }] })}</header>`;
 }
 

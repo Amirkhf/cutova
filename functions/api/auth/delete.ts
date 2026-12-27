@@ -33,6 +33,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   // mais on le fait explicitement pour la clarté)
   await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
   await env.DB.prepare("DELETE FROM magic_tokens WHERE email = ?").bind(user.email).run();
+  await env.DB.prepare("DELETE FROM login_failures WHERE email = ?").bind(user.email).run();
   // Suppression définitive : aucune donnée personnelle (e-mail, nom, identifiant) ne survit
   await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
 

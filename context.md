@@ -3,7 +3,7 @@
 Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au 27/12/2026) est dans `docs/history/context-jusquau-2026-12-27.md`.
 
 ## État actuel (27/12/2026)
-- Branche `feat/site-blanc`, non poussée, non déployée. https://cutova.pages.dev sert encore une ancienne version.
+- Branche `feat/site-blanc`, en ligne sur https://cutova.app depuis le 27/12/2026 (envoi : `mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage aussi en pt-br, es, id. 194 pages dans `dist/`.
 - Quatre studios plein écran : design, montage vidéo, CV, document. Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
@@ -44,11 +44,11 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)
 - 0001-0002 `daily_events` (totaux anonymes par jour). 0003 `users`, `sessions`, `magic_tokens`.
-- 0004 projets, versions, partages, accès, commentaires, abonnements, usages IA. Le contenu des projets est dans R2 (liaison `FILES`, bucket privé `cutova-projects`).
+- 0005 mot de passe (empreintes salées), `verified_at`, `login_failures`. 0004 projets, versions, partages, accès, commentaires, abonnements, usages IA. Le contenu des projets est dans R2 (liaison `FILES`, bucket privé `cutova-projects`).
 
 ## Endpoints
 - `/api/event`, `/api/stats` (Cloudflare Access).
-- `/api/auth/*` : lien par e-mail, Google, session, export et suppression du compte.
+- `/api/auth/password` : créer un compte, se connecter, code de secours (10 essais ratés par 15 min). `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
 - `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, domaine public).
 
@@ -62,6 +62,9 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
+- Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
+- Une seule couleur de marque (bleu) pour toutes les familles d'outils ; aperçus sur fond bleu clair.
+- Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires.
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.
 - Polices des feuilles PDF : paquets @fontsource v5 (fichiers `.woff`) ; la v6 n'a que du woff2, que fontkit ne sait pas réduire.

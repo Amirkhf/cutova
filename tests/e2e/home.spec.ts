@@ -102,3 +102,21 @@ test("l'accueil ne présente aucune violation axe", async ({ page }) => {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("mode sombre : suit l'appareil, se change d'un clic, reste choisi, et les feuilles restent blanches", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/fr/");
+  const html = page.locator("html");
+  const button = page.getByRole("button", { name: "Mode sombre" });
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await button.click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await button.click();
+  await page.goto("/fr/outils/facture-devis/");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".inv")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".inv")).toHaveCSS("color", "rgb(34, 34, 34)");
+});

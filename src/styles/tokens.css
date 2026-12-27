@@ -1,11 +1,12 @@
 /*
  * Design tokens — Cutova.
- * Mode clair pour tout le monde (décision : site blanc, même si le système est en mode sombre).
- * Le mode sombre reste disponible seulement via [data-theme="dark"] (non utilisé pour l'instant).
- * [data-theme="light"] force toujours le mode clair, même si le système est en sombre.
+ * public/theme.js pose data-theme="dark" ou "light" sur <html> : choix de la personne, sinon réglage de l'appareil.
+ * Les feuilles (CV, rapport, lettre, facture, design, PDF) gardent les couleurs claires : l'export lit leurs couleurs.
  */
 
-:root {
+:root,
+.cv, .dc, .letter, .inv, .dz-page, .pdf-page {
+  color-scheme: light;
   /* Couleurs — mode clair */
   --color-bg: #ffffff;
   --color-soft: #f4f6fb;
@@ -22,6 +23,15 @@
   --color-checker-a: #e6eaf2;
   --color-checker-b: #ffffff;
   --color-focus-ring: var(--color-accent);
+  --color-tile: #eef2ff;
+  --color-tint: #e9eeff;
+  --color-tint-ink: #1935c4;
+  --color-warn: #fff4df;
+  --color-warn-ink: #8a4a00;
+  --color-ok-soft: #e2f5ec;
+}
+
+:root {
 
   /* Espacements — base 4px */
   --space-1: 4px;
@@ -86,19 +96,30 @@
 
 /* Mode sombre — forcé explicitement */
 :root[data-theme="dark"] {
-  --color-bg: #111214;
-  --color-surface: #1a1b1e;
-  --color-text: #f2f2f0;
-  --color-text-secondary: #9a9c9f;
-  --color-accent: #8a7dff;
-  --color-accent-hover: #7567ff;
-  --color-accent-ink: #111214;
-  --color-success: #2fbe9a;
-  --color-error: #ff6b5e;
-  --color-border-strong: #6b6d73;
-  --color-border-subtle: #26282c;
-  --color-checker-a: #1a1b1e;
-  --color-checker-b: #2a2c31;
+  color-scheme: dark;
+  --color-bg: #0f1424;
+  --color-soft: #151b2f;
+  --color-surface: #1b2239;
+  --color-text: #eef1fa;
+  --color-text-secondary: #a9b3cd;
+  --color-accent: #8fa6ff;
+  --color-accent-hover: #aabbff;
+  --color-accent-ink: #0f1424;
+  --color-success: #5fd3a8;
+  --color-error: #ff9a90;
+  --color-border-strong: #717c9c;
+  --color-border-subtle: #2d3653;
+  --color-checker-a: #232b45;
+  --color-checker-b: #1b2239;
+  --color-tile: #1b2239;
+  --color-tint: #2a3560;
+  --color-tint-ink: #c3cfff;
+  --color-warn: #3b2f18;
+  --color-warn-ink: #ffd08a;
+  --color-ok-soft: #173a31;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

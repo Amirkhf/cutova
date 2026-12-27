@@ -118,14 +118,20 @@ export async function findOrCreateUser(
     .bind(email)
     .all<User>();
 
-  if (existing.results[0]) return existing.results[0];
+  const known = existing.results[0];
+  if (known) {
+    // Première preuve de l'adresse (lien reçu ou Google) : un mot de passe posé avant par quelqu'un d'autre ne doit plus ouvrir ce compte.
+    const claimed = await db.prepare("UPDATE users SET verified_at = ?, password_salt = NULL, password_hash = NULL, recovery_hash = NULL WHERE id = ? AND verified_at IS NULL RETURNING id").bind(now, known.id).all();
+    if (claimed.results[0]) await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(known.id).run();
+    return known;
+  }
 
   const id = uuidv4();
   await db
     .prepare(
-      "INSERT INTO users (id, email, name, created_at, updated_at) VALUES (?, ?, '', ?, ?) ON CONFLICT (email) DO NOTHING",
+      "INSERT INTO users (id, email, name, created_at, updated_at, verified_at) VALUES (?, ?, '', ?, ?, ?) ON CONFLICT (email) DO NOTHING",
     )
-    .bind(id, email, now, now)
+    .bind(id, email, now, now, now)
     .run();
 
   // Deux connexions en même temps : la première a créé le compte, on relit le sien.
@@ -167,7 +173,7 @@ export async function getSessionUser(
   const hash = await hashToken(tokenRaw);
   const row = await db
     .prepare(
-      `SELECT s.id as sid, u.id, u.email, u.name, u.created_at
+      `SELECT s.id as sid, u.id, u.email, u.name, u.created_at, u.verified_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?
@@ -175,7 +181,7 @@ export async function getSessionUser(
          AND u.deleted_at IS NULL`,
     )
     .bind(hash, now)
-    .all<{ sid: string; id: string; email: string; name: string; created_at: number }>();
+    .all<{ sid: string; id: string; email: string; name: string; created_at: number; verified_at: number | null }>();
 
   const r = row.results[0];
   if (!r) return null;
@@ -186,7 +192,7 @@ export async function getSessionUser(
     .bind(now, r.sid)
     .run();
 
-  return { id: r.id, email: r.email, name: r.name, created_at: r.created_at };
+  return { id: r.id, email: r.email, name: r.name, created_at: r.created_at, verified: !!r.verified_at };
 }
 
 export async function deleteSession(db: D1Database, tokenRaw: string): Promise<void> {

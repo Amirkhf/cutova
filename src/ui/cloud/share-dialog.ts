@@ -1,4 +1,4 @@
-import { api, type ApiError } from "../../core/cloud/api.ts";
+import { api, type ApiError, me } from "../../core/cloud/api.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { h } from "../dom.ts";
 import { modal } from "./account.ts";
@@ -19,6 +19,9 @@ export function shareDialog({ id, owner, signedIn, restore }: Options): Promise<
     /* ── Liens ───────────────────────────────────────────────────────── */
     const role = h("select", { aria: { label: tr("Droit", "Permission") } }, h("option", { value: "view" }, tr("peut voir et commenter", "can view and comment")), h("option", { value: "edit" }, tr("peut modifier (avec Cutova Plus)", "can edit (with Cutova Plus)")));
     const email = h("input", { type: "email", placeholder: tr("E-mail, si le lien est pour une seule personne", "Email, if the link is for one person only"), aria: { label: tr("E-mail de la personne (facultatif)", "Person's email (optional)") } });
+    // Un lien réservé à une adresse demande que les gens puissent prouver la leur.
+    email.hidden = true;
+    void me().then((account) => { email.hidden = !account?.reserve; });
     const days = h("select", { aria: { label: tr("Durée du lien", "Link duration") } }, h("option", { value: "0" }, tr("sans date de fin", "no end date")), h("option", { value: "7" }, tr("pendant 7 jours", "for 7 days")), h("option", { value: "30" }, tr("pendant 30 jours", "for 30 days")));
     const link = h("div.cl-link", { hidden: true });
     const list = h("ul.cl-list");

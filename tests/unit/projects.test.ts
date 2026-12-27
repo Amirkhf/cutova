@@ -9,8 +9,8 @@ import { testEnv } from "./edge-kit.ts";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-async function setup() {
-  const kit = testEnv();
+async function setup(extra = {}) {
+  const kit = testEnv(extra);
   const lea = await kit.login("lea@exemple.fr");
   const paul = await kit.login("paul@exemple.fr");
   const made = await kit.call(projects, "POST", "/api/projects?kind=doc", { cookie: lea.cookie, raw: '{"texte":"v1"}', headers: { "X-Title": encodeURIComponent("Rapport de stage é") } });
@@ -95,12 +95,16 @@ describe("partage", () => {
     k.plus(k.paul.user.id, "past_due");
     expect((await k.save(k.paul.cookie, 1, "{}")).status).toBe(402);
   });
-  it("un lien réservé à une adresse ne s'ouvre qu'avec ce compte", async () => {
-    const k = await setup();
+  it("un lien réservé à une adresse ne s'ouvre qu'avec ce compte, et si l'adresse est prouvée", async () => {
+    expect((await (await setup()).share({ role: "view", email: "paul@exemple.fr" })) as unknown).toEqual({ error: "email_not_configured" });
+    const k = await setup({ RESEND_API_KEY: "essai" });
     const { token } = await k.share({ role: "view", email: "PAUL@exemple.fr" });
     const zoe = await k.login("zoe@exemple.fr");
     expect((await k.open(token)).data.error).toBe("sign_in_to_open");
     expect((await k.open(token, zoe.cookie)).data).toEqual({ error: "wrong_account" });
+    k.sql.prepare("UPDATE users SET verified_at = NULL WHERE id = ?").run(k.paul.user.id);
+    expect((await k.open(token, k.paul.cookie)).data).toEqual({ error: "wrong_account" });
+    k.sql.prepare("UPDATE users SET verified_at = 1 WHERE id = ?").run(k.paul.user.id);
     expect((await k.open(token, k.paul.cookie)).status).toBe(200);
   });
   it("retirer un lien coupe l'accès de ceux qui l'ont utilisé", async () => {

@@ -2,7 +2,7 @@
 .pdf-card { display: grid; gap: 8px; align-content: end; justify-items: center; }
 .pdf-card .ed-row-actions { justify-content: center; gap: 4px; }
 .pdf-card .ed-small { padding: 0 11px; }
-.pdf-thumb { padding: 6px; border: 0; background: #fff; box-shadow: var(--shadow-sm), 0 0 0 1px var(--color-border-subtle); cursor: pointer; }
+.pdf-thumb { padding: 6px; border: 0; background: var(--color-surface); box-shadow: var(--shadow-sm), 0 0 0 1px var(--color-border-subtle); cursor: pointer; }
 .pdf-thumb:hover { outline: 3px solid var(--color-accent); }
 .pdf-thumb canvas { max-height: 240px; }
 .pdf-page { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; background: #fff; box-shadow: var(--shadow-md); }

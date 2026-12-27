@@ -112,5 +112,52 @@ test("CV et design gardés dans le compte, retrouvés puis supprimés", async ({
   await page.getByRole("button", { name: "Tout supprimer" }).click();
   await page.waitForURL(/\/fr\/$/);
   await page.goto(`${BASE}/fr/compte/`);
-  await expect(page.getByLabel("Votre e-mail")).toBeVisible();
+  await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
+});
+
+test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de passe oublié", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = `${randomUUID()}@test.fr`;
+  const bodies: string[] = [];
+  page.on("request", (r) => r.url().endsWith("/auth/password") && bodies.push(r.postData() ?? ""));
+  const field = (label: RegExp) => page.getByLabel(label);
+  const note = page.locator(".cl-form .cl-note").first();
+  await page.goto(`${BASE}/fr/compte/`);
+  await field(/^E-mail/).fill(email);
+  await field(/mot de passe/i).fill("12345678");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(note).toContainText("trop facile");
+  await field(/mot de passe/i).fill("tramway citron bleu");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  const code = await page.locator(".cl-code").textContent();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(`${BASE}/fr/`);
+  await page.goto(`${BASE}/fr/compte/`);
+  await page.getByRole("button", { name: "J'ai déjà un compte" }).click();
+  await field(/^E-mail/).fill(email);
+  await field(/^Mot de passe/).fill("mauvais mot de passe");
+  await page.getByRole("button", { name: "Me connecter" }).click();
+  await expect(note).toContainText("incorrect");
+  await field(/^Mot de passe/).fill("tramway citron bleu");
+  await page.getByRole("button", { name: "Me connecter" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(`${BASE}/fr/`);
+  await page.goto(`${BASE}/fr/compte/`);
+  await page.getByRole("button", { name: "J'ai déjà un compte" }).click();
+  await page.getByRole("button", { name: "Mot de passe oublié" }).click();
+  await field(/^E-mail/).fill(email);
+  await field(/^Code de secours/).fill(code!);
+  await field(/mot de passe/i).fill("nuage guitare orange");
+  await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
+  await expect(page.locator(".cl-code")).not.toHaveText(code!);
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+  // Le mot de passe ne quitte jamais le navigateur.
+  expect(bodies.length).toBeGreaterThan(3);
+  expect(bodies.join()).not.toMatch(/tramway|guitare|12345678/);
 });

@@ -117,6 +117,8 @@ async function read(ctx: Ctx, blob: string): Promise<Response> {
   return content(file.body);
 }
 
+/** Sans service d'e-mail ni Google, personne ne peut prouver son adresse : un lien réservé ne s'ouvrirait jamais. */
+export const canProveEmail = (env: EdgeEnv): boolean => !!env.RESEND_API_KEY || !!env.GOOGLE_CLIENT_ID;
 const shareLimiter = new RateLimiter(60, 3_600_000);
 async function shares(ctx: UserCtx, id: string, shareId?: string): Promise<Response> {
   await owned(ctx, id);
@@ -134,6 +136,7 @@ async function shares(ctx: UserCtx, id: string, shareId?: string): Promise<Respo
   const role = body.role === "edit" ? "edit" : "view";
   const email = text(body.email, 254).toLowerCase() || null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "invalid_email");
+  if (email && !canProveEmail(ctx.env)) throw new HttpError(400, "email_not_configured");
   const days = Number(body.days);
   const { n } = (await first<{ n: number }>(ctx.db, "SELECT COUNT(*) AS n FROM shares WHERE project_id = ?", id))!;
   if (n >= 50) throw new HttpError(413, "too_many");
@@ -214,7 +217,8 @@ export async function shared(base: Ctx): Promise<Response> {
   if (!share) throw new HttpError(404, "not_found");
   const ctx = await currentUser(base);
   if (share.email && !ctx) throw new HttpError(401, "sign_in_to_open");
-  if (share.email && ctx!.user.email !== share.email) throw new HttpError(403, "wrong_account");
+  // Un compte par mot de passe n'a pas prouvé son adresse : il ne peut pas ouvrir un lien réservé à cette adresse.
+  if (share.email && (ctx!.user.email !== share.email || !ctx!.user.verified)) throw new HttpError(403, "wrong_account");
   const project = (await first<Project>(base.db, "SELECT * FROM projects WHERE id = ?", share.project_id))!;
   if (ctx && project.owner_id !== ctx.user.id) await run(base.db, "INSERT INTO project_members (project_id, user_id, share_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", project.id, ctx.user.id, share.id, base.now);
   if (base.path[0] === "content") return read(base, project.blob);
