@@ -71,7 +71,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
-- Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet bleue. CV sans import, même si le zip en avait un.
+- Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet et du téléphone aux mêmes couleurs que le logo (`public/cutova-icon*`, nouveaux noms pour vider le cache des navigateurs). CV sans import, même si le zip en avait un.
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.

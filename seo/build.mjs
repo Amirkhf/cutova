@@ -270,8 +270,8 @@ async function main() {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="/theme.js"></script>
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" href="/cutova-icon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/cutova-icon.svg" />
     ${pageAssets.css.map((href) => `<link rel="stylesheet" href="${href}" />`).join("\n    ")}
     <title>404 | Cutova</title>
     <meta name="robots" content="noindex" />
