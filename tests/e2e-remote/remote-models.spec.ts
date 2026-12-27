@@ -18,7 +18,7 @@ test("modèles et ONNX Runtime chargés depuis le stockage externe, sous COEP/CS
   });
   page.on("request", (r) => {
     const url = new URL(r.url());
-    hosts.add(url.host);
+    if (url.protocol !== "blob:") hosts.add(url.host); // blob: = fichier créé dans la page, aucun réseau
     if (url.host === MIRROR) fromMirror.push(url.pathname);
   });
 
