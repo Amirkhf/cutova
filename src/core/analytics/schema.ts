@@ -9,7 +9,7 @@
 export const EVENT_TYPES = ["page_view", "cutout_done", "cutout_failed", "engine_fallback", "download", "tool_used", "batch_zip"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
-export const LANGS = ["en", "fr", "es"] as const;
+export const LANGS = ["en", "fr"] as const;
 export const ENGINES = ["webgpu", "wasm"] as const;
 export const MODELS = ["birefnet-lite", "ormbg", "isnet", "realesr-x4v3"] as const;
 export const TOOLS = ["erase", "restore", "reset_mask", "background", "background_photo", "background_blur", "shadow", "outline", "adjust", "crop", "format_preset", "undo", "redo", "upscale"] as const;

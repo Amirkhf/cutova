@@ -1,4 +1,4 @@
-export type Locale = "en" | "fr" | "es";
+export type Locale = "en" | "fr";
 
 export interface Dictionary {
   header: {

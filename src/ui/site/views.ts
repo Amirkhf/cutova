@@ -1,4 +1,4 @@
-/** Balisage de la page espagnole et des archives, et textes des pages : fonctions pures, utilisées par seo/build.mjs et par src/app.ts. */
+/** Balisage des archives, et textes des pages : fonctions pures, utilisées par seo/build.mjs et par src/app.ts. */
 import { ACCOUNT, GROUPS, HOME, INDEX, STUDIO, type GroupId, type Lang, type Tool } from "../../catalog.ts";
 import { dropdownHtml, GLOBE_ICON, MENU_ICON, type DropdownLink } from "../menu/dropdown.ts";
 
@@ -44,9 +44,6 @@ export function headerHtml(lang: Lang, languages: DropdownLink[], current?: Grou
 <a class="site-all" href="${INDEX[lang]}">${s.all}</a><a class="site-all site-projects" href="${ACCOUNT[lang]}#projets">${s.projects}</a><a class="site-account" href="${ACCOUNT[lang]}">${s.account}</a>${themeButton(s.dark)}${languageDropdown(s.language, lang.toUpperCase(), languages)}
 ${dropdownHtml({ id: "dd-menu", variant: "dd-nav", buttonText: s.menu, buttonLabel: s.menu, mobileIcon: MENU_ICON, groups: [{ links: [...links, { href: INDEX[lang], label: s.all }, { href: `${ACCOUNT[lang]}#projets`, label: s.projects }, { href: ACCOUNT[lang], label: s.account }] }] })}</header>`;
 }
-
-/** Explications repliées : la page reste courte, le texte reste lisible d'un clic (et par les moteurs de recherche). */
-export const helpHtml = (title: string, body: string): string => `<details class="s-help"><summary>${title}</summary>${body}</details>`;
 
 /** Page d'un ancien éditeur (/classic/…) : titre et zone de l'application, rien d'autre. */
 export function toolPageHtml(tool: Tool, lang: Lang): string {

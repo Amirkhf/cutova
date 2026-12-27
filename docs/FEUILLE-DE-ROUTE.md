@@ -50,5 +50,4 @@ des licences et un budget. À décider quand le site aura des visiteurs.
 
 ## À régler avant la mise en ligne
 - Relire les textes anglais, et essayer dans Safari, Firefox et sur un vrai téléphone.
-- Portugais, espagnol, indonésien : seul le détourage est traduit.
 - Faire relire les pages de confidentialité et de conditions, et avoir un statut d'entreprise avant de vendre.

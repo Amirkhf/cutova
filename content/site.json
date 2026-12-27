@@ -10,18 +10,12 @@
       "skipToContent": "Skip to content",
       "cta": "Remove a background now",
       "ctaNote": "Free, no account, your image stays on your device.",
-      "nav": "Main",
       "breadcrumbHome": "Home",
       "footerGuides": "Guides",
       "faqTitle": "Frequently asked questions",
       "stepsTitle": "Step by step",
       "trademarkNote": "remove.bg is a trademark of its owner. Cutova is an independent product and is not affiliated with it.",
-      "breadcrumbLabel": "Breadcrumb",
-      "footerTools": "Tools",
-      "footerToolRemove": "Remove background",
-      "footerHelp": "Help",
-      "footerLanguageTitle": "Language",
-      "otherLangHome": "Français"
+      "breadcrumbLabel": "Breadcrumb"
     },
     "fr": {
       "home": "/fr/",
@@ -31,39 +25,12 @@
       "skipToContent": "Aller au contenu",
       "cta": "Détourer une image maintenant",
       "ctaNote": "Gratuit, sans compte, votre image reste sur votre appareil.",
-      "nav": "Principale",
       "breadcrumbHome": "Accueil",
       "footerGuides": "Guides",
       "faqTitle": "Questions fréquentes",
       "stepsTitle": "Étape par étape",
       "trademarkNote": "remove.bg est une marque de son propriétaire. Cutova est un produit indépendant, sans lien avec elle.",
-      "breadcrumbLabel": "Fil d'Ariane",
-      "footerTools": "Outils",
-      "footerToolRemove": "Supprimer l'arrière-plan",
-      "footerHelp": "Aide",
-      "footerLanguageTitle": "Langue",
-      "otherLangHome": "English"
-    },
-    "es": {
-      "home": "/es/",
-      "hreflang": "es",
-      "ogLocale": "es_ES",
-      "languageName": "Español",
-      "skipToContent": "Ir al contenido",
-      "cta": "Quitar el fondo ahora",
-      "ctaNote": "Gratis, sin cuenta, tu imagen se queda en tu dispositivo.",
-      "nav": "Principal",
-      "breadcrumbHome": "Inicio",
-      "footerGuides": "Guías",
-      "faqTitle": "Preguntas frecuentes",
-      "stepsTitle": "Paso a paso",
-      "trademarkNote": "remove.bg es una marca de su propietario. Cutova es un producto independiente y no tiene relación con ella.",
-      "breadcrumbLabel": "Ruta de navegación",
-      "footerTools": "Herramientas",
-      "footerToolRemove": "Quitar fondo",
-      "footerHelp": "Ayuda",
-      "footerLanguageTitle": "Idioma",
-      "otherLangHome": "English"
+      "breadcrumbLabel": "Fil d'Ariane"
     }
   }
 }
