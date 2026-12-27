@@ -114,7 +114,8 @@ export async function photos({ request, env, params }: PagesContext, now = Date.
         const { results } = await openverse<{ results: Found[] }>(env, `images/?q=${encodeURIComponent(q)}&license=cc0,pdm&category=photograph&mature=false&page_size=20&page=${page}`, now);
         list = results.filter((r) => !r.mature && UUID.test(r.id) && allowedImage(r.url)).map((r) => ({ id: r.id, title: (r.title ?? "").slice(0, 120), by: (r.creator ?? "").slice(0, 80), w: r.width ?? 0, h: r.height ?? 0 }));
       } catch (error) {
-        list = await commons(q, page).catch(() => { throw error; });
+        // Un refus ne dure souvent qu'un instant : un second essai suffit une fois sur deux.
+        list = await commons(q, page).catch(async () => { await new Promise((ok) => setTimeout(ok, 500)); return commons(q, page); }).catch(() => { throw error; });
       }
       out = json({ photos: list }, 200, { "Cache-Control": "public, max-age=86400" });
     } else {
