@@ -2,7 +2,7 @@ import "./home.css";
 import "../result/result.css";
 import "../editor/editor.css";
 import { getDictionary, resolveLocale } from "../../i18n/index.ts";
-import type { MountOptions } from "../../main.ts";
+import type { MountOptions } from "../../app.ts";
 import { inferenceEngine } from "../../core/inference/engine-client.ts";
 import { h } from "../dom.ts";
 import { renderEditor } from "../editor/editor.ts";

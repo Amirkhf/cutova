@@ -4,10 +4,38 @@
  * Les feuilles (CV, rapport, lettre, facture, design, PDF) gardent les couleurs claires : l'export lit leurs couleurs.
  */
 
-:root,
-.cv, .dc, .letter, .inv, .dz-page, .pdf-page {
+:root {
   color-scheme: light;
   /* Couleurs — mode clair */
+  --color-bg: #fefefb;
+  --color-soft: #f4f5e6;
+  --color-surface: #fefefb;
+  --color-text: #131113;
+  --color-text-secondary: #565e50;
+  --color-accent: #5f6b51;
+  --color-accent-hover: #131113;
+  --color-accent-ink: #ffffff;
+  /* Fond des boutons : le texte dessus est toujours blanc. */
+  --color-fill: #131113;
+  --color-fill-hover: #3a413f;
+  --color-success: #0f6e56;
+  --color-error: #b3261e;
+  --color-border-strong: #7f8673;
+  --color-border-subtle: #dcdfc6;
+  --color-checker-a: #e7eacb;
+  --color-checker-b: #fefefb;
+  --color-focus-ring: var(--color-accent);
+  --color-tile: #e7eacb;
+  --color-tint: #e7eacb;
+  --color-tint-ink: #131113;
+  --color-warn: #fff4df;
+  --color-warn-ink: #8a4a00;
+  --color-ok-soft: #e2f5ec;
+}
+
+/* Feuilles à exporter : toujours claires, avec leurs propres couleurs. */
+.cv, .dc, .letter, .inv, .dz-page, .pdf-page {
+  color-scheme: light;
   --color-bg: #ffffff;
   --color-soft: #f4f6fb;
   --color-surface: #ffffff;
@@ -100,24 +128,24 @@
 /* Mode sombre — forcé explicitement */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #0f1424;
-  --color-soft: #151b2f;
-  --color-surface: #1b2239;
-  --color-text: #ffffff;
-  --color-text-secondary: #dde3f2;
-  --color-accent: #8fa6ff;
-  --color-accent-hover: #aabbff;
+  --color-bg: #131113;
+  --color-soft: #232827;
+  --color-surface: #1b1d1c;
+  --color-text: #fefefb;
+  --color-text-secondary: #b4bba6;
+  --color-accent: #e7eacb;
+  --color-accent-hover: #fefefb;
   --color-accent-ink: #ffffff;
-  --color-fill: #4560f0;
-  --color-fill-hover: #3450e0;
+  --color-fill: #5f6b51;
+  --color-fill-hover: #4c5641;
   --color-success: #5fd3a8;
   --color-error: #ff9a90;
-  --color-border-strong: #717c9c;
-  --color-border-subtle: #2d3653;
-  --color-checker-a: #232b45;
-  --color-checker-b: #1b2239;
-  --color-tile: #1b2239;
-  --color-tint: #2a3560;
+  --color-border-strong: #7f8673;
+  --color-border-subtle: #3a413f;
+  --color-checker-a: #2c3230;
+  --color-checker-b: #232827;
+  --color-tile: #232827;
+  --color-tint: #3a413f;
   --color-tint-ink: #ffffff;
   --color-warn: #3b2f18;
   --color-warn-ink: #ffd08a;

@@ -127,17 +127,26 @@ class UpscaleEngineClient {
     return this.readyPromise;
   }
 
+  /** Arrêt demandé par la personne : le calcul en cours est abandonné, le prochain appel repart d'un worker neuf. */
+  stop(): void {
+    const error = new DOMException("", "AbortError");
+    this.rejectReady?.(error);
+    for (const { reject } of this.pending.values()) reject(error);
+    this.pending.clear();
+    this.discardWorker();
+  }
+
   onProgress(listener: ProgressListener): () => void {
     this.progressListeners.add(listener);
     return () => this.progressListeners.delete(listener);
   }
 
-  run(bitmap: ImageBitmap, onTile?: (e: UpscaleTileEvent) => void): Promise<UpscaleResult> {
+  run(bitmap: ImageBitmap, onTile?: (e: UpscaleTileEvent) => void, maxPixels?: number): Promise<UpscaleResult> {
     void this.preload();
     const requestId = this.nextRequestId++;
     return new Promise<UpscaleResult>((resolve, reject) => {
       this.pending.set(requestId, { resolve, reject, onTile });
-      this.send({ type: "run", requestId, bitmap }, [bitmap]);
+      this.send({ type: "run", requestId, bitmap, maxPixels }, [bitmap]);
     });
   }
 }

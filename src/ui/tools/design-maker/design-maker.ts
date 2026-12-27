@@ -1,5 +1,5 @@
 /** Éditeur de design : état du projet, page à l'écran, gestes et clavier. Les panneaux sont dans panels.ts, la barre dans toolbar.ts. */
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { isFrench, tr } from "../../../i18n/tr.ts";
 import { h } from "../../dom.ts";
 import { createCoach } from "./coach.ts";

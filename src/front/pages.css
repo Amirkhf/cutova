@@ -1,0 +1,6 @@
+/* Pages de texte et compte : habillage commun, par-dessus les styles d'origine des pages. */
+body.seo-page{background:var(--bg);color:var(--ink)}
+.seo-main{padding-top:clamp(24px,3vw,44px)}
+.seo-main h1,.ac h1{letter-spacing:-.05em;line-height:1.05}
+.seo-main a:not(.btn-primary){text-decoration:underline;text-underline-offset:3px}
+.e404{display:grid;justify-items:center;gap:16px;padding:14vh 0 18vh;text-align:center}.e404 h1{margin:0;letter-spacing:-.05em}.e404 div{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.e404 a{text-decoration:none}

@@ -89,7 +89,7 @@ export function signInForm(onIn: () => void): HTMLElement {
       h("button.btn.btn-secondary", { type: "button", onclick: () => saveFile(text, tr("code-de-secours-cutova.txt", "cutova-recovery-code.txt"), "text/plain") }, tr("Télécharger le code", "Download the code")),
       h("button.btn.btn-primary", { type: "button", onclick: onIn }, tr("Continuer", "Continue"))));
   }
-  show("signup");
+  show(new URLSearchParams(location.search).get("mode") === "login" ? "login" : "signup");
   return form;
 }
 

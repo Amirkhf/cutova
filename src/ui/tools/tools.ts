@@ -22,7 +22,7 @@ import { createCompareSlider } from "../result/compare-slider.ts";
 import { upscaleClient } from "../../core/upscale/upscale-client.ts";
 import type { UpscaleTileEvent } from "../../core/upscale/upscale-client.ts";
 
-import type { MountOptions } from "../../main.ts";
+import type { MountOptions } from "../../app.ts";
 import { tr } from "../../i18n/tr.ts";
 import { dropZone, editorBar, filePicker, h } from "../dom.ts";
 import "../editor/editor.css";

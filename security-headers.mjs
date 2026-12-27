@@ -36,7 +36,7 @@ export function contentSecurityPolicy(modelOrigin = null, { devServer = false } 
 }
 
 /** Seules pages qui peuvent demander le micro (voix du montage vidéo). Le navigateur demande quand même l'accord de la personne. */
-export const MICROPHONE_PAGES = ["/tools/video-editor/", "/fr/outils/montage-video/"];
+export const MICROPHONE_PAGES = ["/tools/video-editor/", "/fr/outils/montage-video/", "/classic/tools/video-editor/", "/classic/fr/outils/montage-video/"];
 const permissions = (microphone = "()") => `camera=(), microphone=${microphone}, geolocation=(), payment=(), usb=()`;
 
 /** En-têtes appliqués à toutes les réponses du site. */

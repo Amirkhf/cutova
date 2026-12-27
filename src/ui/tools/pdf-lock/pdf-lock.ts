@@ -1,7 +1,7 @@
 import { createZip } from "../../../core/export/zip.ts";
 import { lockPdf, pdfState, unlockPdf } from "../../../core/pdf/lock.ts";
 import { tr } from "../../../i18n/tr.ts";
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { dropZone, filePicker, h, saveFile } from "../../dom.ts";
 import { imageToPdf } from "../pdf-editor/pdf-export.ts";
 import { passwordField, REMINDER } from "./password.ts";

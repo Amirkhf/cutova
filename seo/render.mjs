@@ -78,7 +78,7 @@ export function webSiteLd({ name, url, inLanguage }) {
  * Balises SEO du <head> : title, description, canonical, hreflang (+ x-default), Open Graph,
  * Twitter, JSON-LD. `alternates` = [{ hreflang, href }] incluant la page elle-même.
  */
-export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [], image = "/previews/en/home.webp" }) {
+export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [], image = "/app/img/remove-background.webp" }) {
   const ogImage = new URL(image, canonical).href;
   return [
     `<title>${esc(title)}</title>`,
@@ -93,8 +93,8 @@ export function headTags({ title, description, canonical, alternates, xDefault, 
     `<meta property="og:url" content="${esc(canonical)}" />`,
     `<meta property="og:locale" content="${esc(ogLocale)}" />`,
     `<meta property="og:image" content="${esc(ogImage)}" />`,
-    `<meta property="og:image:width" content="600" />`,
-    `<meta property="og:image:height" content="400" />`,
+    `<meta property="og:image:width" content="546" />`,
+    `<meta property="og:image:height" content="360" />`,
     `<meta property="og:image:alt" content="${esc(title)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(title)}" />`,
@@ -206,7 +206,7 @@ export const linkListHtml = (links, className) =>
  * Page statique complète (article / tutoriel). `assets` = { css: [href], js: [href] } venant du
  * manifeste Vite (même CSS que l'application : jetons, polices, boutons).
  */
-export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPath = homePath, page, breadcrumb, legal, languages, tools, labels, assets }) {
+export function renderArticlePage({ lang, head, chrome, homePath, toolPath = homePath, page, breadcrumb, header, footer, assets }) {
   const crumbs = breadcrumb
     .map((c, i) => (i < breadcrumb.length - 1 ? `<li><a href="${esc(c.path)}">${esc(c.name)}</a></li>` : `<li aria-current="page">${esc(c.name)}</li>`))
     .join("");
@@ -238,11 +238,11 @@ export function renderArticlePage({ lang, head, brand, chrome, homePath, toolPat
   </head>
   <body class="seo-page">
     <a class="skip-link" href="#main">${esc(chrome.skipToContent)}</a>
-    ${headerHtml({ lang, brand, chrome, homePath, languages, tools, labels })}
+    ${header}
     <main id="main" class="seo-main">
 ${parts.join("\n")}
     </main>
-    ${footerHtml({ brand, legal })}
+    ${footer}
   </body>
 </html>
 `;
