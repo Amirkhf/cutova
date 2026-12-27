@@ -62,7 +62,8 @@ export function parts(d, s, m) {
     inline: (l, sep = '  ·  ') => ({ text: l.join(sep), lineHeight: 1.3 }),
     icon: (n, c, q = 10) => svg(24, 24, `<path d="${LINE[n]}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`, { width: z(q) }),
     contact: (o = {}) => ({ stack: con.map(([n, x, l]) => ({ columns: [...(o.noIcon ? [] : [{ width: z(10), stack: [P.icon(n, o.ic || o.c || P.dk)], margin: [0, z(.600), 0, 0] }]), { width: '*', text: x, link: l, color: o.c || '#222222', fontSize: Math.max(6.4, fit(x, F, o.w || 126, z(o.fs || 9.500), 0)) }], columnGap: z(6), margin: [0, 0, 0, z(o.gap || 5)] })) }),
-    conline: (o = {}) => ({ text: con.flatMap(([, x, l], i) => [...(i ? [{ text: o.sep || '   |   ', color: o.sc || o.c || '#8a8a8a' }] : []), { text: x, link: l }]), fontSize: z(o.fs || 9.500), alignment: o.al || 'left', color: o.c || '#333333', lineHeight: 1.3 }),
+    /** Coordonnées sur une ligne. o.w : largeur libre, le texte se réduit pour y tenir. */
+    conline: (o = {}) => ({ text: con.flatMap(([, x, l], i) => [...(i ? [{ text: o.sep || '   |   ', color: o.sc || o.c || '#8a8a8a' }] : []), { text: x, link: l }]), fontSize: o.w ? Math.max(7, fit(con.map(c => c[1]).join(o.sep || '   |   '), F, o.w, Math.min(z(o.fs || 9.500), o.fs || 9.500), 0)) : z(o.fs || 9.500), alignment: o.al || 'left', color: o.c || '#333333', lineHeight: 1.3 }),
     has: x => x === 'exp' || x === 'edu' ? (d[x] || []).some(e => e.role || e.place || e.text) : x === 'profile' ? !!d.profile : list(d[x]).length > 0,
     jobs: x => (d[x] || []).filter(e => e.role || e.place || e.text),
     /** Rubriques nommées, dans l'ordre. H : titre, J : expérience (ou tl : frise), S : liste courte. */

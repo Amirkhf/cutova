@@ -31,7 +31,7 @@ export const POSTS = {
     txt('JAZZ', W * .05, y - H * .012, tw, 0, { ff: 'Archivo', fill: '#171210', fill1: 1, lineHeight: .82, at: 'b', max: y * .92 }); const F = t('Festival\ndu port', 'Harbour\nfestival');
     img('trompette-cut', W - iw * .985, y, iw, iw / .956, { contain: 1, fy: 0 });
     big ? txt(F, W * .055, H * .07, W * .8, u * 11, { ff: 'Archivo', fill: '#e2231a', lineHeight: .98, max: y - W * .3 - H * .07 }) : txt(F, W * .055, y + H * .03, W * .4, u * 6.4, { ff: 'Archivo', fill: '#fff3dc', lineHeight: .98 });
-    txt('11\n12\n13', W * .055, H * .95 - u * 8, W * .3, Math.min(u * 13, H * .1), { ff: 'Archivo', fill: '#171210', lineHeight: .84, at: 'b' }); txt(t('juillet, 20 h', 'July, 8 pm'), W * .055, H * .95, W * .3, u * 4.200, { ff: 'Archivo', fill: '#171210', at: 'b' })
+    txt('11\n12\n13', W * .055, H * .95 - u * 8, W * .3, Math.min(u * 10.5, H * .084), { ff: 'Archivo', fill: '#171210', lineHeight: .84, at: 'b' }); txt(t('juillet, 20 h', 'July, 8 pm'), W * .055, H * .95, W * .3, u * 3.7, { ff: 'Archivo', fill: '#171210', at: 'b' })
   },
   drop: ({ W, H, u, tall, sq, rect, line, ring, txt, img, shade, pill }) => {
     rect(0, 0, W, H, '#e9e5dc'); for (let i = 1; i < 6; i++) line(W * i / 6, 0, W * i / 6, H, '#d4cfc3', u * .15); const n = Math.round(6 * H / W); for (let i = 1; i < n; i++) line(0, H * i / n, W, H * i / n, '#d4cfc3', u * .15);
