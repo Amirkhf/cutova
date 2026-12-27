@@ -29,6 +29,12 @@ describe("accès", () => {
     const list = await k.call(projects, "GET", "/api/projects", { cookie: k.lea.cookie });
     expect(list.data.projects).toMatchObject([{ id: k.id, kind: "doc", title: "Rapport de stage é", owner: "" }]);
   });
+  it("accepte les outils actuels, et aucun type mal formé", async () => {
+    const k = await setup();
+    const make = (kind: string) => k.call(projects, "POST", `/api/projects?kind=${encodeURIComponent(kind)}`, { cookie: k.lea.cookie, raw: '{"a":1}' });
+    expect((await make("app:resume-builder")).status).toBe(201);
+    for (const bad of ["app:", "app:../x", "app:<b>", "app:A", "autre", `app:${"a".repeat(60)}`]) expect((await make(bad)).status, bad).toBe(400);
+  });
   it("refuse toute route à une autre personne, sans révéler que le projet existe", async () => {
     const k = await setup();
     const absent = await k.call(projects, "GET", "/api/projects/inconnu", { cookie: k.paul.cookie });

@@ -7,7 +7,8 @@ import { modal, needPlus, RETURN_HASH, signIn } from "./account.ts";
 import { safeData } from "./safe-data.ts";
 import "./cloud.css";
 
-export type Kind = "design" | "cv" | "letter" | "invoice" | "doc";
+/** `app:` suivi de l'outil : projet fait avec les outils actuels du site. Les autres viennent des anciens éditeurs. */
+export type Kind = "design" | "cv" | "letter" | "invoice" | "doc" | `app:${string}`;
 interface Info { id: string; kind: Kind; title: string; version: number; updated: number; role: "owner" | "edit" | "view"; upgrade: boolean; owner: string; by: string; editor: string | null; signedIn?: boolean }
 
 export interface ProjectOptions<T> {
@@ -18,6 +19,11 @@ export interface ProjectOptions<T> {
   /** Contenu reçu, déjà nettoyé : à afficher. */
   write: (data: T) => void | Promise<void>;
   readonly: (on: boolean) => void;
+  /** Nom du projet dans l'adresse (« p » par défaut) et lettre du lien de partage (« s » par défaut). */
+  param?: string;
+  hash?: string;
+  /** Le projet demandé n'a pas pu s'ouvrir. */
+  failed?: () => void;
 }
 
 export interface ProjectBar {
@@ -42,13 +48,14 @@ const LOOK_EVERY = 4000;
  * « Enregistrer en ligne » ou « Partager » : avant, le projet vit sur l'appareil.
  */
 export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
+  const { param = "p", hash = "s" } = o;
   const params = new URLSearchParams(location.search);
   // Le jeton est après « # » : il n'est envoyé ni au serveur du site, ni dans l'adresse d'origine d'un lien.
   let kept = "";
   try { kept = sessionStorage.getItem(RETURN_HASH) ?? ""; sessionStorage.removeItem(RETURN_HASH); } catch { /* stockage fermé */ }
-  if (!location.hash && kept.startsWith(`${location.pathname}#s=`)) history.replaceState(null, "", location.pathname + location.search + kept.slice(location.pathname.length));
-  const token = /^#s=([\w-]{20,100})$/.exec(location.hash)?.[1];
-  const wanted = params.get("p");
+  if (!location.hash && kept.startsWith(`${location.pathname}#${hash}=`)) history.replaceState(null, "", location.pathname + location.search + kept.slice(location.pathname.length));
+  const token = new RegExp(`^#${hash}=([\\w-]{20,100})$`).exec(location.hash)?.[1];
+  const wanted = params.get(param);
   let info: Info | null = null;
   let opening = !!(token || wanted);
   let dirty = false;
@@ -114,6 +121,7 @@ export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
       shown = banner.textContent = code === "wrong_account" ? tr("Ce projet est réservé à une autre adresse e-mail que celle de votre compte.", "This project is reserved for a different email address than your account's.")
         : code === "not_found" ? tr("Ce projet n'existe plus, ou son partage a été arrêté.", "This project no longer exists, or sharing was stopped.")
           : tr("Le projet n'a pas pu s'ouvrir. Vérifiez votre connexion, puis rechargez la page.", "The project could not open. Check your connection, then reload the page.");
+      o.failed?.();
     }
     opening = false;
   }
@@ -200,8 +208,8 @@ export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
       info = { id, kind: o.kind, title: o.title(), version, updated: Date.now(), role: "owner", upgrade: false, owner: account?.name ?? "", by: "", editor: null };
       dirty = false;
       const url = new URL(location.href);
-      url.searchParams.set("p", id);
-      for (const k of ["doc", "template"]) url.searchParams.delete(k);
+      url.searchParams.set(param, id);
+      for (const k of ["doc", "template", "open"]) url.searchParams.delete(k);
       history.replaceState(null, "", url);
       return true;
     } catch (error) {
@@ -225,7 +233,7 @@ export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
     if (!(await saveOnline())) return;
     const owner = info!.role === "owner";
     const { shareDialog } = await import("./share-dialog.ts");
-    await shareDialog({ id: info!.id, owner, signedIn: info!.signedIn !== false, restore: owner || info!.role === "edit" ? async (version) => { await o.write(safeData(await api(`/projects/${info!.id}/versions/${version}`)) as T); api_.changed(); } : null });
+    await shareDialog({ id: info!.id, hash, owner, signedIn: info!.signedIn !== false, restore: owner || info!.role === "edit" ? async (version) => { await o.write(safeData(await api(`/projects/${info!.id}/versions/${version}`)) as T); api_.changed(); } : null });
   }
 
   addEventListener("beforeunload", (e) => { if (info && dirty) e.preventDefault(); });

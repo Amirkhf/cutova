@@ -17,7 +17,7 @@ const chrome = initChrome();
 if (k) {
   // Projets et liens de partage créés avec les anciens éditeurs : ils s'ouvrent toujours, à leur adresse d'archive.
   if (['p', 'doc', 'cv'].some(x => q.has(x)) || location.hash.startsWith('#s=')) location.replace('/classic' + location.pathname + location.search + location.hash);
-  else import('./app.js').then(a => a.open(k, q.get('open')));
+  else import('./app.js').then(a => a.open(k, q.get('open'), q.has('online') || location.hash.startsWith('#n=')));
 } else if (home && (LEGACY[q.get('tool') ?? q.get('editor')] || q.has('bg'))) {
   // Très anciennes adresses : /?tool=…, /?editor=… et /?bg=…
   location.replace(url(TOOLS.find(t => t[3] === (LEGACY[q.get('tool') ?? q.get('editor')] ?? 'remove-background')), L) + (q.has('bg') ? `?bg=${encodeURIComponent(q.get('bg'))}` : ''));

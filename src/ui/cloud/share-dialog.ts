@@ -6,12 +6,12 @@ import { modal } from "./account.ts";
 interface Share { id: string; role: "view" | "edit"; email: string | null; created_at: number; expires_at: number | null; people: number }
 interface Comment { id: string; body: string; at: number; by: string; mine: boolean }
 interface Version { version: number; at: number; by: string }
-interface Options { id: string; owner: boolean; signedIn: boolean; /** Remet une ancienne version. */ restore: ((version: number) => Promise<void>) | null }
+interface Options { id: string; /** Lettre du lien de partage. */ hash: string; owner: boolean; signedIn: boolean; /** Remet une ancienne version. */ restore: ((version: number) => Promise<void>) | null }
 
 const time = (ms: number) => new Date(ms).toLocaleString(isFrench ? "fr-FR" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Partage, commentaires et historique d'un projet en ligne. */
-export function shareDialog({ id, owner, signedIn, restore }: Options): Promise<void> {
+export function shareDialog({ id, hash, owner, signedIn, restore }: Options): Promise<void> {
   return modal<void>(tr("Partager", "Share"), (done) => {
     const note = h("p.cl-note", { role: "status" });
     const fail = (error: unknown) => { const { code } = error as ApiError; note.textContent = code === "invalid_email" ? tr("Cette adresse e-mail n'est pas complète.", "This email address is not complete.") : tr("Cela n'a pas marché. Vérifiez votre connexion, puis réessayez.", "That did not work. Check your connection, then try again."); };
@@ -29,7 +29,7 @@ export function shareDialog({ id, owner, signedIn, restore }: Options): Promise<
       note.textContent = "";
       try {
         const { token } = await api<{ token: string }>(`/projects/${id}/shares`, { method: "POST", body: { role: role.value, email: email.value.trim(), days: Number(days.value) } });
-        const address = `${location.origin}${location.pathname}#s=${token}`;
+        const address = `${location.origin}${location.pathname}#${hash}=${token}`;
         const field = h("input", { value: address, readOnly: true, onfocus: () => field.select(), aria: { label: tr("Lien de partage", "Share link") } });
         const copy = h("button.btn.btn-primary", { type: "button", onclick: () => void navigator.clipboard.writeText(address).then(() => { copy.textContent = tr("Copié", "Copied"); }, () => field.select()) }, tr("Copier", "Copy"));
         link.replaceChildren(field, copy, h("p.cl-note", {}, tr("Copiez-le maintenant : par sécurité, il ne sera plus affiché.", "Copy it now: for safety, it will not be shown again.")));
