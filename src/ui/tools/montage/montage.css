@@ -50,7 +50,7 @@
 .mt-need { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--color-warn); font-weight: 600; }
 .mt-row { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .mt-row span { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
-.mt-row .mt-hear { border-radius: 50%; background: var(--color-soft); } .mt-row .mt-hear[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.mt-row .mt-hear { border-radius: 50%; background: var(--color-soft); } .mt-row .mt-hear[aria-pressed="true"] { background: var(--color-fill); color: var(--color-accent-ink); }
 .mt-group { border: 1px solid var(--color-border-subtle); border-radius: 13px; }
 .mt-group summary { min-height: 46px; padding: 12px 14px; font-weight: 700; cursor: pointer; }
 .mt-group .mt-row { padding: 0 8px; }

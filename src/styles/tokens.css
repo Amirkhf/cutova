@@ -16,6 +16,9 @@
   --color-accent: #2546eb;
   --color-accent-hover: #1935c4;
   --color-accent-ink: #ffffff;
+  /* Fond des boutons : le texte dessus est toujours blanc. */
+  --color-fill: #2546eb;
+  --color-fill-hover: #1935c4;
   --color-success: #0f6e56;
   --color-error: #b3261e;
   --color-border-strong: #7f889f;
@@ -100,11 +103,13 @@
   --color-bg: #0f1424;
   --color-soft: #151b2f;
   --color-surface: #1b2239;
-  --color-text: #eef1fa;
-  --color-text-secondary: #a9b3cd;
+  --color-text: #ffffff;
+  --color-text-secondary: #dde3f2;
   --color-accent: #8fa6ff;
   --color-accent-hover: #aabbff;
-  --color-accent-ink: #0f1424;
+  --color-accent-ink: #ffffff;
+  --color-fill: #4560f0;
+  --color-fill-hover: #3450e0;
   --color-success: #5fd3a8;
   --color-error: #ff9a90;
   --color-border-strong: #717c9c;
@@ -113,7 +118,7 @@
   --color-checker-b: #1b2239;
   --color-tile: #1b2239;
   --color-tint: #2a3560;
-  --color-tint-ink: #c3cfff;
+  --color-tint-ink: #ffffff;
   --color-warn: #3b2f18;
   --color-warn-ink: #ffd08a;
   --color-ok-soft: #173a31;

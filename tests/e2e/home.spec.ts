@@ -110,6 +110,8 @@ test("mode sombre : suit l'appareil, se change d'un clic, reste choisi, et les f
   const button = page.getByRole("button", { name: "Mode sombre" });
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".ed-file--main, .btn-primary, .ask label").first()).toHaveCSS("color", "rgb(255, 255, 255)");
   await button.click();
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.reload();

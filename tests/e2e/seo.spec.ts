@@ -292,7 +292,7 @@ test("mode sombre sur toutes les sortes de pages quand le système est en sombre
     await page.goto(url);
     const { bg, color } = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, color: getComputedStyle(document.body).color }));
     expect(bg, url).toBe("rgb(15, 20, 36)");
-    expect(color, url).toBe("rgb(238, 241, 250)");
+    expect(color, url).toBe("rgb(255, 255, 255)");
   }
   await context.close();
 });

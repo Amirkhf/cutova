@@ -9,8 +9,8 @@
 .st-btn:hover:enabled { background: var(--color-tint); color: var(--color-tint-ink); }
 .st-btn:disabled { opacity: 0.35; cursor: default; }
 .st-btn:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--color-tint); color: var(--color-tint-ink); }
-.st-key.st-btn { background: var(--color-accent); color: var(--color-accent-ink); }
-.st-key.st-btn:hover:enabled, .st-key.st-btn[aria-expanded="true"] { background: var(--color-accent-hover); color: var(--color-accent-ink); }
+.st-key.st-btn { background: var(--color-fill); color: var(--color-accent-ink); }
+.st-key.st-btn:hover:enabled, .st-key.st-btn[aria-expanded="true"] { background: var(--color-fill-hover); color: var(--color-accent-ink); }
 .st-soft { border: 1px solid var(--color-border-subtle); }
 .st-chip i { width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-border-strong); }
 
@@ -102,7 +102,7 @@
 
 .st-upload { position: relative; min-width: 0; }
 .st-upload > .st-btn { position: absolute; top: 4px; right: 4px; min-width: 32px; height: 32px; padding: 0 6px; background: var(--color-surface); box-shadow: var(--shadow-sm); }
-.st-upload > .is-sure { background: var(--color-error); color: var(--color-accent-ink); }
+.st-upload > .is-sure { background: #b3261e; color: var(--color-accent-ink); }
 .st-upload canvas { width: 100%; }
 .st-projects { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .st-new { display: grid; gap: 8px; }
@@ -140,7 +140,7 @@
 /* Zone tactile plus grande que le point visible. */
 .dz-handle::after { content: ""; position: absolute; inset: -11px; }
 .dz-handle--side { border-radius: 4px; }
-.dz-turn { bottom: -30px; left: 50%; background: var(--color-accent); cursor: grab; }
+.dz-turn { bottom: -30px; left: 50%; background: var(--color-fill); cursor: grab; }
 .dz-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: #e0147a; }
 .dz-guide--y { top: auto; right: 0; bottom: auto; left: 0; width: auto; height: 1px; }
 .dz-lasso { position: absolute; border: 1px solid var(--color-accent); background: rgba(37, 70, 235, 0.12); }
@@ -227,7 +227,7 @@
 .st-download { display: grid; gap: 1px; padding: 11px 14px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-surface); text-align: left; cursor: pointer; }
 .st-download span { color: var(--color-text-secondary); font-size: 13px; }
 .st-download:hover { border-color: var(--color-accent); }
-.st-download.is-main { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-ink); } .st-download.is-main span { color: #e4eaff; }
+.st-download.is-main { border-color: var(--color-fill); background: var(--color-fill); color: var(--color-accent-ink); } .st-download.is-main span { color: #e4eaff; }
 .st-menu { position: fixed; z-index: 41; display: grid; width: 250px; padding: 6px; border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-lg), 0 0 0 1px var(--color-border-subtle); }
 .st-menu button { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: none; font-weight: 600; text-align: left; cursor: pointer; }
 .st-menu button:is(:hover, :focus-visible):enabled { background: var(--color-tint); color: var(--color-tint-ink); } .st-menu button:disabled { opacity: 0.4; }

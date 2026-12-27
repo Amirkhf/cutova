@@ -65,7 +65,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - Texte au strict minimum : explications, questions et plan du site repliés (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
 - Une seule couleur de marque (bleu) pour toutes les familles d'outils ; aperçus sur fond bleu clair.
-- Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires.
+- Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.
 - Polices des feuilles PDF : paquets @fontsource v5 (fichiers `.woff`) ; la v6 n'a que du woff2, que fontkit ne sait pas réduire.

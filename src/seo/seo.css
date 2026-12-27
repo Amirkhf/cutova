@@ -104,7 +104,7 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-fill);
   color: var(--color-accent-ink);
   display: flex;
   align-items: center;
@@ -321,7 +321,7 @@
 }
 
 .gallery-tab[aria-selected="true"] {
-  background: var(--color-accent);
+  background: var(--color-fill);
   border-color: var(--color-accent);
   color: var(--color-accent-ink);
 }

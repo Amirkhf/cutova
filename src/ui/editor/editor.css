@@ -82,7 +82,7 @@
   height: 100%;
   width: var(--progress, 0%);
   border-radius: inherit;
-  background: var(--color-accent);
+  background: var(--color-fill);
   transition: width var(--duration-slow) var(--ease-standard);
 }
 .editor-progress-bar-global .editor-progress-fill {

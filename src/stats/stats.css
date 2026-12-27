@@ -77,7 +77,7 @@
   cursor: pointer;
 }
 .stats-periods__btn[aria-pressed="true"] {
-  background: var(--color-accent);
+  background: var(--color-fill);
   color: var(--color-accent-ink);
 }
 .stats-periods__btn:focus-visible,
