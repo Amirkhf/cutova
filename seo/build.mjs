@@ -238,8 +238,8 @@ async function main() {
       const faq = toolFaq(tool, locale);
       const name = front.nm(front.tool(slug), n);
       const related = [...TOOLS.filter((o) => o.group === tool.group && o !== tool), ...TOOLS.filter((o) => o.group !== tool.group && o.popular)].slice(0, 4).map((o) => front.tool(o.en.slug));
-      const help = `${front.shotHtml(slug, n)}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3])}</span>${front.nm(o, n)}</a>`).join("")}</div><a class="all" href="${INDEX[locale]}">${s.all}</a>`;
-      await publish({ paths: pathsOf((l) => toolPath(tool, l), tool.id === "remove-bg"), locale, skip: "#tool", bodyClass: "in-tool", image: `/app/img/${slug}.webp`,
+      const help = `${front.shotHtml(slug, n)}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div><a class="all" href="${INDEX[locale]}">${s.all}</a>`;
+      await publish({ paths: pathsOf((l) => toolPath(tool, l), tool.id === "remove-bg"), locale, skip: "#tool", bodyClass: "in-tool", image: front.imgSrc(slug, n),
         main: front.toolHtml(front.head(slug, n), LEADS(slug)[n], front.moreHtml(s.help, help)),
         title: `${text.title} | Cutova`, description,
         jsonLd: [app(locale, `${name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name, url: address }]), faqPageLd(faq.map(([q, a]) => ({ q, a })))] });
@@ -270,8 +270,8 @@ async function main() {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="/theme.js"></script>
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" href="/cutova-icon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/cutova-icon.svg" />
     ${pageAssets.css.map((href) => `<link rel="stylesheet" href="${href}" />`).join("\n    ")}
     <title>404 | Cutova</title>
     <meta name="robots" content="noindex" />

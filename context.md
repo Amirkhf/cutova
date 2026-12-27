@@ -3,7 +3,7 @@
 Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont été retirés du dépôt le 27/12/2026 ; ils restent dans Git (`git show f0c7cee:docs/history/context-jusquau-2026-12-27.md`).
 
 ## État actuel (27/12/2026)
-- En ligne sur https://cutova.app : commit `2790b3b` (27/12/2026), branche `claude/project-thread-2rup4s` (PR 7) : nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `d800b2e6`. `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
+- En ligne sur https://cutova.app : commit `572502b` (27/12/2026), branche `claude/project-thread-2rup4s` (PR 7) : nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
 - Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
@@ -45,6 +45,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Pages SEO
 - Anglais à la racine, `/fr/`, `/es/`. Trois langues seulement (27/12/2026) : pt-br et id retirés, leurs adresses sont redirigées par `seo/redirects.txt`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
 - `/account/` et `/fr/compte/` : noindex.
+- Vignettes anglaises : `public/app/img/en/`, liste `EN_IMG` (`src/front/views.js`), refaites par `scripts/english-thumbs.mjs`.
 - Titre visible plus précis que le nom du menu : `HEADS` ; exemple dans l'aide : `SHOTS` (`src/front/views.js`), images par `scripts/tool-examples.mjs`. Titres Google : `src/catalog.ts`. Comparatif remove.bg : pages officielles lues le 27/12/2026, à revérifier de temps en temps.
 
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)
@@ -71,7 +72,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
-- Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet bleue. CV sans import, même si le zip en avait un.
+- Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet et du téléphone aux mêmes couleurs que le logo (`public/cutova-icon*`, nouveaux noms pour vider le cache des navigateurs). CV sans import, même si le zip en avait un.
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.
