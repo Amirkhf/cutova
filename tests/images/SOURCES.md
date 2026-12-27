@@ -1,6 +1,6 @@
 # Photos de test — sources et licences
 
-11 vraies photos **Pexels** (licence Pexels : https://www.pexels.com/license/ — usage gratuit, y compris
+10 vraies photos **Pexels** (licence Pexels : https://www.pexels.com/license/ — usage gratuit, y compris
 commercial, modification autorisée, attribution non requise ; interdits : revendre la photo telle quelle,
 laisser croire à une approbation par les personnes/marques visibles). Utilisées uniquement comme images de
 test de qualité du détourage (jamais affichées sur le site).
@@ -19,7 +19,6 @@ Toutes réduites à ≤ 2000 px de côté (sharp, JPEG q85, orientation EXIF app
 |---|---|---|---|---|
 | `hair-35537.jpg` | hair | 35537 | https://www.pexels.com/photo/35537/ | Charming portrait of a young boy with curly hair and striking eyes. |
 | `hair-157920.jpg` | hair | 157920 | https://www.pexels.com/photo/157920/ | Elegant portrait of a woman with golden curly hair, showcasing beauty and confidence. |
-| `hair-53000.jpg` | hair | 53000 | https://www.pexels.com/photo/53000/ | Elegant portrait of a young woman with long hair in a serene setting. |
 | `fur-17767.jpg` | fur | 17767 | https://www.pexels.com/photo/17767/ | Adorable close-up of a vocal tabby cat with bright eyes, surrounded by a blurred outdoor background. |
 | `fur-12162.jpg` | fur | 12162 | https://www.pexels.com/photo/12162/ | Close-up of a cute sleeping puppy resting on a human hand. |
 | `product-6346.jpg` | product | 6346 | https://www.pexels.com/photo/6346/ | Stylish Nike sneakers on a wooden floor, perfect for jogging and fitness activities. |

@@ -17,7 +17,7 @@ test("WASM (?engine=wasm) : 3 images → vrai masque", async ({ page, baseURL })
   const violations = trackNetwork(page, allowedHosts(baseURL!));
   const results: { image: string; engine: string | null; elapsedMs: number }[] = [];
   for (const image of IMAGES) {
-    await page.goto("/tools/remove-background/?engine=wasm");
+    await page.goto("/classic/tools/remove-background/?engine=wasm");
     const r = await runCutout(page, image);
     expect(r.engine).toBe("wasm");
     results.push({ image: path.basename(image), ...r });

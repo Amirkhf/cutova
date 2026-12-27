@@ -3,7 +3,6 @@
  * Images de l'accueil, calculées par NOTRE modèle (BiRefNet_lite, onnxruntime-node) à partir des
  * photos Pexels de tests/images/ (sources : tests/images/SOURCES.md) :
  *   public/examples/<id>.webp + <id>-thumb.{avif,webp}      4 images d'exemple (bouton "Essayer")
- *   public/showcase/demo-before.webp / demo-after.webp      démo avant/après de l'accueil
  *   public/showcase/<cat>-{original,cutout,background,variant}.webp   galerie à onglets
  * Budget : ≤ 150 Ko par fichier (vérifié, échec sinon). Reproductible : `node scripts/build-showcase.mjs`.
  */
@@ -27,7 +26,6 @@ export const EXAMPLES = [
   { id: "animal", photo: "fur-17767" },
   { id: "car", photo: "car-7406" },
 ];
-export const DEMO = "hair-53000";
 export const GALLERY = [
   { id: "people", photo: "hair-35537", background: "field", variant: "blur" },
   { id: "products", photo: "product-5670", background: "#f4f1ea", variant: "white-shadow" },
@@ -111,10 +109,7 @@ for (const ex of EXAMPLES) {
   report.push([`examples/${ex.id}-thumb.webp`, await save(path.join(out, `${ex.id}-thumb.webp`), (q) => sharp(file).resize(240, 240, { fit: "cover" }).webp({ quality: q }).toBuffer())]);
 }
 
-const demo = await cutout(DEMO, 720);
 const showcase = path.join(ROOT, "public/showcase");
-report.push(["showcase/demo-before.webp", await save(path.join(showcase, "demo-before.webp"), (q) => sharp(demo.rgb, { raw: { width: demo.width, height: demo.height, channels: 3 } }).webp({ quality: q }).toBuffer())]);
-report.push(["showcase/demo-after.webp", await save(path.join(showcase, "demo-after.webp"), (q) => sharp(demo.rgba).webp({ quality: q, alphaQuality: 90 }).toBuffer())]);
 
 for (const g of GALLERY) {
   const c = await cutout(g.photo, 640);

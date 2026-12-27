@@ -222,13 +222,6 @@
   color: var(--color-text);
 }
 
-.seo-links {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: var(--space-1);
-}
-
 .seo-footer a {
   color: var(--color-text-secondary);
   text-decoration: none;
@@ -237,13 +230,6 @@
 .seo-footer a:hover {
   color: var(--color-accent);
   text-decoration: underline;
-}
-
-.seo-links a {
-  line-height: 1.3;
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
 }
 
 /* Accueil : sections statiques sous l'application */
