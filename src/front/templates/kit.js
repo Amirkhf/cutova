@@ -14,7 +14,7 @@ export function kit(W, H) {
   const K = {
     W, H, u, o, jobs: [], fonts: new Set(),
     /** Format large, en hauteur (story) ou à peu près carré. */
-    wide: W / H > 1.25, tall: H / W > 1.6,
+    wide: W / H > 1.25, tall: H / W > 1.6, sq: H / W < 1.12,
     rect: (x, y, w, h, fill, e = {}) => { const { r, ...q } = e; return add(new f.Rect({ left: x, top: y, width: w, height: h, fill, strokeWidth: 0, ...(r ? { rx: Math.min(r, w / 2, h / 2), ry: Math.min(r, w / 2, h / 2) } : {}), ...q })) },
     circ: (x, y, r, fill, e = {}) => add(new f.Circle({ left: x - r, top: y - r, radius: r, fill, strokeWidth: 0, ...e })),
     /** Cercle en trait. */

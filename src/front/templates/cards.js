@@ -1,10 +1,10 @@
 /** Cartes de visite : [recto, verso]. Format 85 × 55 mm. */
 import { t } from '../core.js';
 const c = { textAlign: 'center' }, r = { textAlign: 'right' };
-const tel = t('06 00 00 00 00', '07700 900123'), at = n => t(`${n}@exemple.fr`, `${n}@example.com`), web = n => `${n}.example`;
+export const tel = t('06 00 00 00 00', '07700 900123'), at = n => t(`${n}@exemple.fr`, `${n}@example.com`), web = n => `${n}.example`;
 /** Coordonnées avec un petit dessin devant chaque ligne. */
-const lines = (K, L, x, y, w, z, col, o = {}) => L.forEach(([ic, s], i) => { const Y = y + i * z * 1.75; K.icon(ic, x, Y, z * 1.15, o.ic || col, 1.8); K.txt(s, x + z * 1.8, Y + z * .58, w - z * 1.8, z, { ff: 'DMSans', b: 400, fill: col, at: 'm', one: 1, ...o.t }) });
-const box = (W, H) => ({ clipPath: new fabric.Rect({ left: 0, top: 0, width: W, height: H, absolutePositioned: true }) });
+export const lines = (K, L, x, y, w, z, col, o = {}) => L.forEach(([ic, s], i) => { const Y = y + i * z * 1.75; K.icon(ic, x, Y, z * 1.15, o.ic || col, 1.8); K.txt(s, x + z * 1.8, Y + z * .58, w - z * 1.8, z, { ff: 'DMSans', b: 400, fill: col, at: 'm', one: 1, ...o.t }) });
+export const box = (W, H) => ({ clipPath: new fabric.Rect({ left: 0, top: 0, width: W, height: H, absolutePositioned: true }) });
 
 export const CARDS = {
   /* plan d'architecte */
