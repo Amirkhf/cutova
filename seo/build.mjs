@@ -19,6 +19,7 @@ import { resolveSiteUrl } from "./site-url.mjs";
 import { ACCOUNT, classicPath, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
 import { headerHtml as siteHeader, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
 import * as front from "../src/front/views.js";
+import * as gallery from "../src/front/templates/page.js";
 import { LEADS } from "../src/front/leads.js";
 import {
   absoluteUrl,
@@ -195,6 +196,8 @@ async function main() {
       title: locale === "fr" ? "Tous les outils gratuits : photo, PDF, design, vidéo | Cutova" : "All Free Tools: Photo, PDF, Design, Video | Cutova",
       description: `${s.indexDesc} ${free}`,
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }, faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
+    await publish({ paths: { fr: gallery.PAGE[0], en: gallery.PAGE[1] }, locale, main: gallery.templatesHtml(n, front.moreHtml(s.faqTitle, questions(gallery.FAQ[n]))), title: gallery.HEAD[n].title, description: gallery.HEAD[n].desc, image: `/app/img/${n ? "en/" : ""}poster-maker.webp`,
+      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: gallery.HEAD[n].h1, url: url(gallery.PAGE[n]) }]), { "@context": "https://schema.org", "@type": "CollectionPage", name: gallery.HEAD[n].h1, description: gallery.HEAD[n].desc, url: url(gallery.PAGE[n]), inLanguage: locale }, faqPageLd(gallery.FAQ[n].map(([q, a]) => ({ q, a })))] });
     // Page personnelle : hors des moteurs de recherche et du plan du site.
     await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const tool of TOOLS) {
@@ -252,8 +255,8 @@ async function main() {
       summary: `Cutova is a free website with ${TOOLS.length} tools for photos, PDFs, documents, design and video. Files are processed in the browser, no account is required and there is no watermark. Recent creations are kept on the device.`,
       details: [
         "Background removal: free, no account, full-resolution download (up to about 50 megapixels on desktop), input PNG/JPEG/WebP/AVIF/GIF up to 50 MB, output transparent PNG, WebP or JPG.",
-        "Resume builder: 15 templates, photo, comparison with a job ad on the device, PDF export with selectable text. Report writer: cover page, automatic outline, page numbers, export to PDF and Word.",
-        "Design editor: 15 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), templates, export to PNG, JPG and PDF. Video editor: several clips and photos, titles, music, voice recording, transitions, MP4 export.",
+        "Resume builder: 46 templates, photo, comparison with a job ad on the device, PDF export with selectable text. Report writer: cover page, automatic outline, page numbers, export to PDF and Word.",
+        "Design editor: 15 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), about a hundred templates on one searchable page (/templates/), export to PNG, JPG and PDF. Video editor: several clips and photos, titles, music, voice recording, transitions, MP4 export.",
         "Models: BiRefNet_lite (MIT) on WebGPU, ormbg (Apache-2.0) on CPU/WebAssembly. All tools are available in English and French.",
       ],
       sections: [

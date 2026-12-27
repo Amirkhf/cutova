@@ -85,7 +85,7 @@ export const LAST = {
   },
   /* Direction : en-tête nuit, filet doré */
   direction: P => {
-    const { z, col, name } = P, bk = '#16202b', hh = 176, ns = fit(name, P.HF, W - 110 - (P.photo ? 136 : 0), 44, 0), H = (x, k, i) => ({ text: UP(x), font: P.F, bold: true, fontSize: z(10), characterSpacing: 1.8, color: P.dk, margin: [0, i ? z(16) : 0, 0, z(7)], headlineLevel: 1 });
+    const { z, col, name } = P, bk = '#16202b', hh = 176, ns = fit(name, P.HF, W - 110 - (P.photo ? 136 : 0), 44, 0), H = (x, k, i) => ({ text: UP(x), font: P.F, bold: true, fontSize: z(10), characterSpacing: .8, color: P.dk, margin: [0, i ? z(16) : 0, 0, z(7)], headlineLevel: 1 });
     return P.page([52, 40, 52, 34], [at(52, 50, { text: name, font: P.HF, fontSize: ns, lineHeight: 1, color: '#ffffff' }), at(53, 58 + ns * 1.22, { text: P.title, fontSize: fit(P.title, P.F, W - 110 - (P.photo ? 136 : 0), 13.5), color: mix(col, .3) }), at(53, 138, within(W - 106 - (P.photo ? 130 : 0), P.conline({ c: '#cfd6dd', sep: '     ', fs: 9.2 / (P.s.scale || 1) }))), P.has('profile') ? { text: P.d.profile, font: P.HF, fontSize: z(16), lineHeight: 1.12, color: bk, margin: [0, hh - 12, 0, z(18)] } : { text: '', margin: [0, hh - 12, 0, 0] }, P.duo({ H, main: 'exp edu', J: P.job({ d: 'l', w: 82, dc: P.dk, rf: P.F }), S: l => P.col1(l), w: 132, gap: 36 })],
       one(() => ({ stack: [svg(W, hh + 6, rect(0, 0, W, hh, bk) + rect(0, hh, W, 3, col) ), cover(P, W - 128, 0, 128, hh)] })))
   },

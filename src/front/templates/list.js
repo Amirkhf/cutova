@@ -138,11 +138,11 @@ const REST = {
   invitation: `
 esperluette|Esperluette|Ampersand|elegant epure|mariage wedding faire-part
 promesse|Promesse|Promise|elegant|mariage fiançailles fleurs wedding engagement
-lune|Lune|Moon|elegant sombre|naissance baby shower mariage birth
+lune|Lune|Moon|elegant sombre joyeux|naissance bébé faire-part baptême birth baby announcement
 sixans|Six ans|Turning six|joyeux|anniversaire enfant kids birthday
 cremaillere|Crémaillère|Housewarming|joyeux creatif|fête maison appartement party home
 minuit|Minuit|Midnight|sombre elegant retro|soirée réveillon anniversaire party new year
-table|À table|Come for dinner|elegant joyeux|dîner repas amis dinner`,
+table|Noces d’or|Golden wedding|elegant joyeux|anniversaire de mariage repas famille dîner déjeuner anniversary lunch dinner`,
   miniature: `
 defi|Défi|Challenge|joyeux moderne|challenge sport jours days
 duel|Duel|Versus|moderne creatif|comparatif test contre comparison

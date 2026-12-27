@@ -33,11 +33,11 @@ export const POSTS = {
     big ? txt(F, W * .055, H * .07, W * .8, u * 11, { ff: 'Archivo', fill: '#e2231a', lineHeight: .98, max: y - W * .3 - H * .07 }) : txt(F, W * .055, y + H * .03, W * .4, u * 6.4, { ff: 'Archivo', fill: '#fff3dc', lineHeight: .98 });
     txt('11\n12\n13', W * .055, H * .95 - u * 8, W * .3, Math.min(u * 13, H * .1), { ff: 'Archivo', fill: '#171210', lineHeight: .84, at: 'b' }); txt(t('juillet, 20 h', 'July, 8 pm'), W * .055, H * .95, W * .3, u * 4.200, { ff: 'Archivo', fill: '#171210', at: 'b' })
   },
-  drop: ({ W, H, u, tall, rect, line, ring, txt, img, shade, pill }) => {
+  drop: ({ W, H, u, tall, sq, rect, line, ring, txt, img, shade, pill }) => {
     rect(0, 0, W, H, '#e9e5dc'); for (let i = 1; i < 6; i++) line(W * i / 6, 0, W * i / 6, H, '#d4cfc3', u * .15); const n = Math.round(6 * H / W); for (let i = 1; i < n; i++) line(0, H * i / n, W, H * i / n, '#d4cfc3', u * .15);
-    const ink = '#17318f', m = W * .055; txt('DROP', m, H * (tall ? .1 : .04), W - 2 * m, 0, { ff: 'Archivo', fill: ink, fill1: 1, lineHeight: .84 }); const T = txt('01', m, H * .955, W * .55, Math.min(W * .4, H * .3), { ff: 'Archivo', fill: ink, lineHeight: .8, at: 'b' });
-    ring(W * .5, H * .46, W * .33, '#ff5b2e', u * .5); img('toile-cut', W * .03, H * .47 - W * .32, W * .94, W * .62, { contain: 1, fy: .5, angle: -14, shadow: shade(6, 5, '#0b153a77') });
-    const lx = W * .6, z = u * 2.9, o = { ff: 'DMMono', b: 700, fill: ink, lineHeight: 1.5 }; txt(t('Toile coton 340 g\nSemelle gomme\nDu 36 au 46\n120 paires', '340 g cotton canvas\nGum sole\nSizes 3 to 11\n120 pairs'), lx, H * .955 - u * 8.500, W - m - lx, z, { ...o, at: 'b' });
+    const ink = '#17318f', m = W * .055; txt('DROP', m, H * (tall ? .1 : .04), W - 2 * m, 0, { ff: 'Archivo', fill: ink, fill1: 1, lineHeight: .84 }); const T = txt('01', m, H * .955, W * .55, Math.min(W * .36, H * .26), { ff: 'Archivo', fill: ink, lineHeight: .8, at: 'b' });
+    ring(W * .5, H * (sq ? .44 : .46), W * (sq ? .27 : .33), '#ff5b2e', u * .5); const s = W * (sq ? .74 : .94); img('toile-cut', (W - s) / 2, H * (sq ? .44 : .47) - s * .34, s, s * .66, { contain: 1, fy: .5, angle: -14, shadow: shade(6, 5, '#0b153a77') });
+    const lx = W * .62, z = u * 2.9, o = { ff: 'DMMono', b: 700, fill: ink, lineHeight: 1.5 }; txt(t('Toile coton 340 g\nSemelle gomme\nDu 36 au 46\n120 paires', '340 g cotton canvas\nGum sole\nSizes 3 to 11\n120 pairs'), lx, H * .955 - u * 8.500, W - m - lx, z, { ...o, at: 'b' });
     pill(t('Samedi, 10 h', 'Saturday, 10 am'), lx, H * .955 - u * 7, u * 7, '#ff5b2e', '#fff', { ff: 'Archivo', k: .4 }); return T
   },
   cactus: ({ W, H, u, tall, rect, circ, txt, img, star, shade }) => {
