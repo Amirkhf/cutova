@@ -79,45 +79,6 @@
           "a": "Chrome, Edge, Firefox et Safari récents. WebGPU n'est utilisé que si la carte graphique offre ce dont le modèle a besoin."
         }
       ]
-    },
-    "es": {
-      "path": "/es/para/desarrolladores/",
-      "title": "Quitar Fondos en el Navegador, para Desarrolladores | Cutova",
-      "description": "Cómo Cutova quita fondos íntegramente en el navegador con modelos abiertos (MIT, Apache-2.0), WebGPU y WebAssembly. Sin API por ahora.",
-      "h1": "Quitar fondos en el navegador, explicado para desarrolladores",
-      "card": {
-        "title": "Desarrolladores",
-        "text": "Modelos abiertos, procesamiento en el navegador y lo que viene."
-      },
-      "intro": [
-        "Cutova ejecuta modelos de segmentación abiertos directamente en el navegador con ONNX Runtime Web: WebGPU cuando la tarjeta gráfica lo permite y WebAssembly en los demás casos. No hay servidor ni clave de API."
-      ],
-      "sections": [
-        {
-          "h2": "Usos habituales",
-          "list": [
-            "Preparar imágenes para un proyecto sin subir archivos",
-            "Exportaciones por lotes en un ZIP de PNG transparentes",
-            "Comprobar lo que puede hacer la IA en el navegador con tu equipo"
-          ]
-        },
-        {
-          "h2": "Cómo te ayuda Cutova",
-          "paragraphs": [
-            "Modelos: BiRefNet_lite (MIT) en WebGPU y ormbg (Apache-2.0) en WebAssembly. Las páginas están aisladas entre orígenes (cross-origin isolation) para el WebAssembly multihilo, y una Content Security Policy estricta impide cualquier subida. Hay una API pública prevista, pero todavía no está disponible."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Hay una API?",
-          "a": "Todavía no. Está prevista; hoy Cutova es una aplicación web."
-        },
-        {
-          "q": "¿Qué navegadores son compatibles?",
-          "a": "Las versiones recientes de Chrome, Edge, Firefox y Safari. WebGPU solo se usa cuando la tarjeta gráfica admite lo que necesita el modelo."
-        }
-      ]
     }
   }
 }

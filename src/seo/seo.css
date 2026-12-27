@@ -1,15 +1,8 @@
-/* Pages statiques SEO (seo/render.mjs) + sections statiques de l'accueil. Jetons : src/styles/tokens.css */
+/* Pages statiques SEO (seo/render.mjs). Jetons : src/styles/tokens.css */
 
 .seo-page {
   background: var(--color-bg);
   color: var(--color-text);
-}
-
-.seo-nav {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .seo-cta .btn-primary {
@@ -31,8 +24,7 @@
   margin-bottom: var(--space-4);
 }
 
-.seo-main a:not(.btn-primary),
-.seo-home a {
+.seo-main a:not(.btn-primary) {
   color: var(--color-accent);
 }
 
@@ -59,8 +51,7 @@
   margin-top: var(--space-10);
 }
 
-.seo-section h2,
-.tool-more h2 {
+.seo-section h2 {
   font-size: 1.6rem;
   letter-spacing: -0.02em;
 }
@@ -232,112 +223,10 @@
   text-decoration: underline;
 }
 
-/* Accueil : sections statiques sous l'application */
-.seo-home {
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-4) var(--space-16);
-}
-
-.seo-cards {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-.seo-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-}
-
-.seo-card h3 {
-  font-size: 1.0625rem;
-  margin-bottom: var(--space-2);
-}
-
-.seo-card p {
-  color: var(--color-text-secondary);
-}
-
 .seo-source {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-}
-
-/* Galerie à onglets (accueil) */
-.gallery-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0;
-}
-
-.gallery-tab {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.gallery-tab[aria-selected="true"] {
-  background: var(--color-fill);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.gallery-tab:focus-visible,
-.gallery-panel:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.gallery-panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
-}
-
-.gallery-panel[hidden] {
-  display: none;
-}
-
-.gallery-step {
-  margin: 0;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-surface);
-}
-
-.gallery-step img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: auto;
-}
-
-.gallery-step figcaption {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
-}
-
-.seo-uses {
-  list-style: none;
-  padding: 0;
-}
-
-.seo-uses a {
-  color: var(--color-text);
-  text-decoration-color: var(--color-accent);
 }
 
 /* Réponse directe en tête de page (pages fond blanc / fond photo) */

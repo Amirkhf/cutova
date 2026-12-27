@@ -1,7 +1,7 @@
 import "./home.css";
 import "../result/result.css";
 import "../editor/editor.css";
-import { getDictionary, resolveLocale } from "../../i18n/index.ts";
+import { getDictionary } from "../../i18n/index.ts";
 import type { MountOptions } from "../../app.ts";
 import { inferenceEngine } from "../../core/inference/engine-client.ts";
 import { h } from "../dom.ts";
@@ -9,8 +9,8 @@ import { renderEditor } from "../editor/editor.ts";
 import { renderUploadCard, type UploadCardHandle } from "./upload-card.ts";
 
 /** Détourage : carte d'envoi, puis éditeur de résultat. */
-export function mount({ locale, file }: MountOptions): HTMLElement {
-  const dict = getDictionary(resolveLocale(locale));
+export function mount({ lang, file }: MountOptions): HTMLElement {
+  const dict = getDictionary(lang);
   // Le modèle se télécharge pendant que la page est lue ; appel répété sans effet.
   inferenceEngine.preload().catch(() => undefined);
   const main = h("div.home-main");

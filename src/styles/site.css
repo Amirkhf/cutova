@@ -51,11 +51,6 @@
 .g-icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--color-fill); color: var(--color-accent-ink); }
 
 /* Aide repliée. */
-.s-help { margin: 28px 0 10px; border-top: 1px solid var(--color-border-subtle); }
-.s-help > summary { display: inline-flex; align-items: center; min-height: 48px; color: var(--color-text-secondary); font-weight: 700; cursor: pointer; }
-.s-help > summary::after { content: "+"; margin-left: 10px; font-size: 1.3rem; font-weight: 500; }
-.s-help[open] > summary::after { content: "−"; }
-.s-help > summary:hover { color: var(--color-accent); }
 
 /* ── Page d'outil ───────────────────────────────────────────────────────── */
 .tool-head { max-width: 1360px; margin: 0 auto; padding: 18px 20px 22px; }
@@ -70,8 +65,7 @@
 body:has(.tool--studio) { display: flex; flex-direction: column; }
 .tool--studio { display: contents; }
 .tool--studio .tool-app { order: -1; min-height: 0; border: 0; }
-.tool--studio .tool-head, .tool--studio .tool-more { width: 100%; }
-.tool-more { max-width: 1360px; margin: 0 auto; padding: 0 20px 40px; }
+.tool--studio .tool-head { width: 100%; }
 
 /* ── Choix d'un outil après avoir déposé un fichier ─────────────────────── */
 .ask { background: var(--color-surface); width: min(560px, calc(100vw - 32px)); margin: auto; padding: 28px; border: 0; border-radius: 20px; color: inherit; box-shadow: var(--shadow-lg); }
@@ -90,6 +84,3 @@ body:has(.tool--studio) { display: flex; flex-direction: column; }
 @media (max-width: 640px) {
       .ask ul { grid-template-columns: 1fr; }
 }
-/* Pages es : pas de menu central, les boutons restent groupés à droite. */
-.site-header:has(> .seo-nav) .site-logo { margin-right: auto; }
-.site-header > .seo-nav { margin-left: 0; }

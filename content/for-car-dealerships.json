@@ -81,46 +81,6 @@
           "a": "Pas encore : vous pouvez choisir une couleur, une de nos photos libres ou un flou de l'original. Les fonds personnalisés sont prévus."
         }
       ]
-    },
-    "es": {
-      "path": "/es/para/concesionarios/",
-      "title": "Quitar el Fondo de Fotos de Coches | Cutova",
-      "description": "Da a las fotos de tus vehículos un fondo limpio y uniforme para anuncios y exposición. Gratis, privado, en tu navegador.",
-      "h1": "Fotos de vehículos más limpias para tus anuncios",
-      "card": {
-        "title": "Concesionarios",
-        "text": "Fotos de vehículos uniformes sobre fondos limpios."
-      },
-      "intro": [
-        "Los coches fotografiados en una campa llena lucen mejor sobre un fondo limpio y uniforme. Cutova te ayuda a conseguirlo rápido en cada foto del vehículo."
-      ],
-      "sections": [
-        {
-          "h2": "Usos habituales",
-          "list": [
-            "Fotos de anuncio sobre fondo neutro o con tu imagen de marca",
-            "Aspecto uniforme en todo el stock",
-            "Versiones con fondo desenfocado que mantienen el contexto",
-            "Publicaciones en redes para las novedades"
-          ]
-        },
-        {
-          "h2": "Cómo te ayuda Cutova",
-          "paragraphs": [
-            "Procesa una serie completa de fotos de una vez, aplica el mismo fondo a todas y exporta todo en un ZIP. Los reflejos y las ventanillas transparentes son difíciles para cualquier herramienta automática: revisa cada resultado."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Quita el fondo que se ve a través de las ventanillas?",
-          "a": "El cristal es difícil para la eliminación automática de fondos; usa el pincel Borrar para corregir lo que quede."
-        },
-        {
-          "q": "¿Puedo usar una foto de nuestra exposición como fondo?",
-          "a": "Todavía no: puedes elegir un color, una de nuestras fotos gratuitas o un desenfoque del original. Los fondos personalizados están previstos."
-        }
-      ]
     }
   }
 }

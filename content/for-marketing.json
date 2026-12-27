@@ -81,46 +81,6 @@
           "a": "Les plateformes changent leurs règles : vérifiez les règles actuelles avant de publier."
         }
       ]
-    },
-    "es": {
-      "path": "/es/para/marketing/",
-      "title": "Quitar Fondos para Creatividades de Marketing | Cutova",
-      "description": "Crea publicaciones para redes, anuncios y presentaciones con recortes limpios en los colores de tu marca y al tamaño adecuado. Gratis y privado.",
-      "h1": "Recortes limpios para tus creatividades de marketing",
-      "card": {
-        "title": "Equipos de marketing",
-        "text": "Imágenes para redes, anuncios y presentaciones en los colores de tu marca."
-      },
-      "intro": [
-        "Publicaciones, banners y diapositivas necesitan lo mismo: un sujeto sin su fondo y en el formato adecuado. Cutova hace ambas cosas en un solo lugar."
-      ],
-      "sections": [
-        {
-          "h2": "Usos habituales",
-          "list": [
-            "Publicaciones e historias para redes en tamaños predefinidos",
-            "Fotos de producto y del equipo sobre los colores de marca",
-            "Presentaciones y fichas de una página",
-            "Bocetos rápidos de anuncios"
-          ]
-        },
-        {
-          "h2": "Cómo te ayuda Cutova",
-          "paragraphs": [
-            "Elige un color de fondo una vez: se queda en tus colores recientes. Elige un tamaño predefinido (publicación cuadrada, vertical, historia, vista previa de enlace) y descarga, o exporta una serie entera en un ZIP."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Puedo usar exactamente el color de nuestra marca?",
-          "a": "Sí, introduce cualquier color en el selector; se recuerda en tu navegador."
-        },
-        {
-          "q": "¿Los tamaños de las plataformas están siempre al día?",
-          "a": "Las plataformas cambian sus normas: revisa las actuales antes de publicar."
-        }
-      ]
     }
   }
 }

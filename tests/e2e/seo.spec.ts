@@ -11,10 +11,9 @@ const SITE = JSON.parse(readFileSync(path.join(CONTENT, "site.json"), "utf8")) a
 const LOCALES = Object.keys(SITE.locales);
 const BG = toolById("remove-bg");
 const PAGES = [
-  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: p === toolPath(BG, lang) ? 3 : 2 }))),
-  ...["es"].map((lang) => ({ path: SITE.locales[lang]!.home, lang, hreflang: SITE.locales[lang]!.hreflang, legal: false, index: false, count: 3 })),
+  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: 2 }))),
   ...readdirSync(CONTENT)
-  .filter((f) => f.endsWith(".json") && f !== "site.json" && f !== "home.json")
+  .filter((f) => f.endsWith(".json") && f !== "site.json")
   .flatMap((f) => {
     const doc = JSON.parse(readFileSync(path.join(CONTENT, f), "utf8")) as { type?: string; locales: Record<string, { path: string }> };
     return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: doc.type === "legal", index: false, count: Object.keys(doc.locales).length }));
@@ -104,9 +103,9 @@ test("fichiers racine : robots.txt (robots IA autorisés), sitemap.xml (toutes l
   expect(await llms.text()).toMatch(/^# Cutova\n\n> /);
 });
 
-test("pages guides : aucune violation axe (3 langues)", async ({ page }) => {
+test("pages guides : aucune violation axe (2 langues)", async ({ page }) => {
   test.setTimeout(120_000);
-  for (const url of ["/", "/tools/", "/fr/outils/signer-pdf/", "/fr/compte/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/es/", "/es/guias/quitar-fondo-de-una-foto/"]) {
+  for (const url of ["/", "/tools/", "/fr/outils/signer-pdf/", "/fr/compte/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/"]) {
     await page.goto(url);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => `${url}: ${v.id}`)).toEqual([]);
@@ -138,7 +137,7 @@ test("archives des anciens éditeurs : ouvertes, mais hors des moteurs et du pla
 });
 
 test("exemples et démo : vraies photos optimisées (≤ 150 Ko) avec leurs sources", async ({ page, request }) => {
-  await page.goto("/es/");
+  await page.goto("/classic/tools/remove-background/");
   const thumbs = page.locator(".upload-example img");
   await expect(thumbs).toHaveCount(4);
   for (const t of await thumbs.all()) await expect.poll(() => t.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -159,33 +158,22 @@ test("pages légales : complètes, liées depuis toutes les pages", async ({ pag
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
 
-test("accueil es : l'application démarre dans la langue de la page", async ({ page }) => {
-  for (const [url, label] of [["/es/", "Elegir una imagen"]] as const) {
-    await page.goto(url);
-    await expect(page.getByRole("button", { name: label })).toBeVisible();
-  }
-  await page.getByRole("button", { name: /^Idioma/ }).click();
-  await page.locator("#dd-lang-panel").getByRole("link", { name: "Français" }).click();
-  await page.waitForURL((u) => u.pathname === "/fr/outils/supprimer-fond-image/");
-});
-
-test("menu langue (pages statiques) : 3 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
-  await page.goto("/es/para/fotografos/");
+test("menu langue (archives) : 2 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
+  await page.goto("/classic/tools/remove-background/");
   const trigger = page.locator(".site-header .dd-lang .dd-trigger").first();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   const links = page.locator("#dd-lang-panel a.dd-item");
-  await expect(links).toHaveText(["English", "Français", "Español"]);
-  await expect(links.nth(2)).toHaveAttribute("lang", "es");
-  await expect(page.locator('#dd-lang-panel a[aria-current="page"]')).toHaveAttribute("href", "/es/para/fotografos/");
+  await expect(links).toHaveText(["English", "Français"]);
+  await expect(page.locator('#dd-lang-panel a[aria-current="page"]')).toHaveAttribute("href", "/classic/tools/remove-background/");
   await links.filter({ hasText: "Français" }).click();
-  await page.waitForURL((u) => u.pathname === "/fr/pour/photographes/");
+  await page.waitForURL((u) => u.pathname === "/classic/fr/outils/supprimer-fond-image/");
 });
 
 test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, panneau dans l'écran à 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/es/guias/crear-png-transparente/", "/es/"]) {
+  for (const url of ["/classic/tools/remove-background/", "/classic/fr/outils/supprimer-fond-image/"]) {
     await page.goto(url);
     // Aucun débordement horizontal à 360 px (le bouton d'appel de l'en-tête est masqué sur mobile).
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
@@ -219,17 +207,15 @@ test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, pannea
   }
 });
 
-test("menu Outils : pages outils et guides, liens qui marchent (es)", async ({ page, request }) => {
-  for (const url of ["/es/", "/es/guias/crear-png-transparente/"]) {
-    await page.goto(url);
-    await page.locator(".dd-nav .dd-trigger").click();
-    const links = page.locator("#dd-tools-panel a.dd-item");
-    await expect(links).toHaveCount(7);
-    await expect(page.locator("#dd-tools-panel .dd-group-title")).toHaveCount(2);
-    for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")!))) {
-      expect((await request.get(href)).status(), href).toBe(200);
-    }
+test("langues retirées : chaque ancienne adresse mène à une page publiée", async ({ request }) => {
+  const published = PAGES.map((p) => p.path);
+  const rules = readFileSync(path.resolve(import.meta.dirname, "../../seo/redirects.txt"), "utf8").trim().split("\n").map((line) => line.split(" "));
+  for (const [from, to, code] of rules) {
+    expect(published, from).toContain(to);
+    expect(code, from).toBe("301");
   }
+  for (const lang of ["pt-br", "id", "es"]) expect(rules.map(([from]) => from)).toContain(`/${lang}/*`);
+  expect(await (await request.get("/_redirects")).text()).toContain("/es/fondo-blanco/ /white-background/ 301");
 });
 
 test("toutes les pages du sitemap : style du design system appliqué, en-tête visible, aucun CSS/JS en 404", async ({ page, request }) => {
@@ -272,7 +258,7 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
 test("mode sombre sur toutes les sortes de pages quand le système est en sombre", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
-  for (const url of ["/", "/es/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
+  for (const url of ["/", "/classic/tools/remove-background/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
     await page.goto(url);
     const { bg, color } = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, color: getComputedStyle(document.body).color }));
     expect(bg, url).toBe("rgb(19, 17, 19)");

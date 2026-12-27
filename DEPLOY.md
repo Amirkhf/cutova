@@ -348,9 +348,9 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
       `[cutova] GPU limits: …` s'affiche.
 - [ ] Cliquer une image d'exemple → détourage, puis télécharger PNG / WebP / JPG et un ZIP. Onglet
       *Réseau* : seulement `exemple.com` et `models.exemple.com`.
-- [ ] Ouvrir `/fr/`, `/es/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
+- [ ] Ouvrir `/fr/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
       `/llms.txt`, `/<clé IndexNow>.txt` : URL en `https://exemple.com`.
-- [ ] Lighthouse (Chrome → F12 → *Lighthouse*, mobile) sur `/`, `/es/`, `/white-background/` : ≥ 95
+- [ ] Lighthouse (Chrome → F12 → *Lighthouse*, mobile) sur `/`, `/fr/`, `/white-background/` : ≥ 95
       partout (en local : 97–100).
 - [ ] **Matériel réel** (jamais testé jusqu'ici) : un ordinateur avec carte graphique récente (noter la
       ligne `GPU limits` et le moteur affiché), un iPhone (Safari) et un Android d'entrée de gamme. Noter
@@ -386,4 +386,4 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
 - `node scripts/fetch-model.mjs` puis `npm run dev` : tout est servi par Vite, sans R2.
 - `npm run build && npx playwright test` : toute la suite ;
   `npm run test:e2e:remote` : simule la production avec un « faux R2 » (relancer `npm run build` après).
-- `node scripts/build-showcase.mjs` : régénère les images de l'accueil avec notre modèle.
+- `node scripts/build-showcase.mjs` : régénère les images d'exemple avec notre modèle.

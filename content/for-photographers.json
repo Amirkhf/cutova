@@ -81,46 +81,6 @@
           "a": "Oui, l'export PNG est sans perte."
         }
       ]
-    },
-    "es": {
-      "path": "/es/para/fotografos/",
-      "title": "Quitar Fondos para Fotógrafos — Resolución Completa | Cutova",
-      "description": "Recortes rápidos y privados para retratos y fotos de producto, a la resolución completa de tus archivos. Sin subir fotos de clientes.",
-      "h1": "Recortes rápidos para fotógrafos",
-      "card": {
-        "title": "Fotógrafos",
-        "text": "Recortes rápidos para retratos y propuestas a clientes, a resolución completa."
-      },
-      "intro": [
-        "Cuando un cliente pide un retrato con otro fondo, rara vez hace falta una sesión completa de retoque. Cutova te da un primer recorte limpio a resolución completa, listo para afinar."
-      ],
-      "sections": [
-        {
-          "h2": "Usos habituales",
-          "list": [
-            "Retratos y fotos corporativas sobre colores de estudio",
-            "Propuestas de fondos para clientes",
-            "Composiciones e imágenes para redes",
-            "Fotos de producto para marcas pequeñas"
-          ]
-        },
-        {
-          "h2": "Cómo te ayuda Cutova",
-          "paragraphs": [
-            "Las fotos de los clientes nunca se suben, algo útil cuando trabajas con acuerdos de confidencialidad. El pelo sale bien; revisa los detalles finos y usa los pinceles Borrar y Restaurar para los últimos retoques."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Cutova mantiene la resolución original?",
-          "a": "Sí. Las exportaciones usan el tamaño de tu archivo (hasta unos 50 megapíxeles en ordenador)."
-        },
-        {
-          "q": "¿Puedo exportar sin compresión?",
-          "a": "Sí, la exportación en PNG no tiene pérdida."
-        }
-      ]
     }
   }
 }
