@@ -180,3 +180,15 @@ test("rien ne part en ligne sans un clic : « Enregistrer en ligne » demande d'
   await page.getByRole("button", { name: "Enregistrer en ligne" }).click();
   await expect(page.getByRole("dialog")).toContainText("Un compte gratuit garde vos projets");
 });
+
+test("photos libres : un refus passager est réessayé tout seul", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/photos?*", (r) => (++asked < 3 ? r.fulfill({ status: 429, json: { error: "photos_busy" } }) : r.fulfill({ json: { photos: [{ id: "x", title: "Plage", by: "Léa", w: 900, h: 600 }] } })));
+  await page.route("**/api/photos/thumb/*", async (r) => r.fulfill({ contentType: "image/webp", body: await readFile("public/app/samples/person.webp").catch(() => Buffer.alloc(0)) }));
+  await open(page, "poster");
+  await page.getByRole("button", { name: "Photos", exact: true }).click();
+  await page.getByLabel("Chercher une photo libre").first().fill("plage");
+  await page.getByLabel("Chercher une photo libre").first().press("Enter");
+  await expect(page.locator(".side")).toContainText("Photos du domaine public", { timeout: 15_000 });
+  expect(asked).toBe(3);
+});
