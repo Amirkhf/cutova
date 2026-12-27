@@ -132,7 +132,6 @@ export default defineConfig(({ command }) => ({
     rollupOptions: {
       input: {
         main: "index.html",
-        seo: "src/seo/seo-page.ts",
         pages: "src/front/pages.js",
         stats: "stats/index.html",
       },

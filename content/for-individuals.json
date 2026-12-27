@@ -81,46 +81,6 @@
           "a": "Elles ne quittent jamais votre appareil. Cutova ne peut pas les voir."
         }
       ]
-    },
-    "es": {
-      "path": "/es/para/particulares/",
-      "title": "Quitar Fondos Gratis para tus Fotos Personales | Cutova",
-      "description": "Quita el fondo de tus fotos para fotos de perfil, stickers, invitaciones y trabajos del cole. Gratis, privado, sin cuenta.",
-      "h1": "Quitar fondos para tus fotos de todos los días",
-      "card": {
-        "title": "Fotos del día a día",
-        "text": "Fotos de perfil, stickers, trabajos de clase y montajes divertidos."
-      },
-      "intro": [
-        "Cambiar tu foto de perfil, hacer un sticker de tu mascota o preparar una imagen para un trabajo de clase: Cutova lo hace en unos segundos, sin cuenta y sin enviar tus fotos a ningún sitio."
-      ],
-      "sections": [
-        {
-          "h2": "Usos habituales",
-          "list": [
-            "Fotos de perfil con fondo limpio o de color",
-            "Stickers con borde blanco para mensajes e impresiones",
-            "Invitaciones, tarjetas y collages de fotos",
-            "Trabajos de clase y de asociaciones"
-          ]
-        },
-        {
-          "h2": "Cómo te ayuda Cutova",
-          "paragraphs": [
-            "Tus fotos se quedan en tu móvil o tu ordenador: la IA funciona en tu navegador. Añade varias imágenes a la vez, elige un fondo y descárgalas una a una o todas juntas en un ZIP."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Puedo usar Cutova en el móvil?",
-          "a": "Sí, en un navegador móvil reciente. Las fotos grandes pueden reducirse para caber en la memoria del teléfono."
-        },
-        {
-          "q": "¿Mis fotos familiares están seguras?",
-          "a": "Nunca salen de tu dispositivo. Cutova no puede verlas."
-        }
-      ]
     }
   }
 }

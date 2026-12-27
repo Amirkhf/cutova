@@ -128,49 +128,6 @@
           ]
         }
       ]
-    },
-    "es": {
-      "path": "/es/condiciones-de-uso/",
-      "title": "Condiciones de uso | Cutova",
-      "description": "Las condiciones que se aplican cuando usas Cutova, la herramienta gratuita para quitar fondos que funciona por completo en tu navegador.",
-      "h1": "Condiciones de uso",
-      "intro": [
-        "Al usar Cutova aceptas estas condiciones. Son breves porque el servicio es sencillo: una herramienta gratuita que funciona en tu navegador."
-      ],
-      "sections": [
-        {
-          "h2": "El servicio",
-          "paragraphs": [
-            "Cutova quita el fondo de las imágenes directamente en tu navegador. Es gratis y se ofrece tal cual, sin garantía de resultados ni de disponibilidad. Crear una cuenta es opcional y solo requiere tu dirección de correo electrónico."
-          ]
-        },
-        {
-          "h2": "Tu contenido",
-          "paragraphs": [
-            "Conservas todos los derechos sobre las imágenes que procesas y sobre los resultados. Eres responsable de tener derecho a usar las imágenes que añades (por ejemplo, fotos de otras personas u obras protegidas)."
-          ]
-        },
-        {
-          "h2": "Uso aceptable",
-          "paragraphs": [
-            "No uses Cutova para crear contenido ilegal, engañoso o que vulnere los derechos de otras personas. No intentes perturbar el funcionamiento de la web ni de su alojamiento."
-          ]
-        },
-        {
-          "h2": "Responsabilidad",
-          "paragraphs": [
-            "La eliminación automática de fondos puede equivocarse. Revisa tus resultados antes de usarlos. En la medida en que lo permita la ley, el titular no se hace responsable de los daños derivados del uso del servicio."
-          ]
-        },
-        {
-          "h2": "Ley aplicable y contacto",
-          "paragraphs": [
-            "Ley aplicable y tribunales competentes: se aplica el derecho francés. Los tribunales franceses son competentes, sin perjuicio de las normas imperativas de protección del consumidor de tu país de residencia.",
-            "Contacto: contact@cutova.app",
-            "Última actualización: 2026-12-27"
-          ]
-        }
-      ]
     }
   }
 }

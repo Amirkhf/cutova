@@ -468,8 +468,6 @@ export interface Route {
   account?: boolean;
   /** Archive de l'ancien éditeur (projets et liens de partage déjà créés). */
   classic?: boolean;
-  /** Accueil espagnol : l'outil de détourage. */
-  locale?: "es";
 }
 
 /** Ancien éditeur, gardé hors des menus et des moteurs de recherche pour ouvrir les projets existants. */
@@ -478,8 +476,6 @@ export const classicPath = (tool: Tool, lang: Lang): string => `/classic${toolPa
 export function resolveRoute(address: string): Route {
   const classic = address.startsWith("/classic/");
   const pathname = classic ? address.slice(8) : address;
-  const other = /^\/(es)\/?$/.exec(pathname)?.[1] as Route["locale"];
-  if (other) return { lang: "en", tool: toolById("remove-bg"), locale: other };
   const lang: Lang = pathname.startsWith("/fr") ? "fr" : "en";
   const tool = TOOLS.find((item) => pathname.replace(/\/?$/, "/") === toolPath(item, lang)) ?? null;
   const page = pathname.replace(/\/?$/, "/");

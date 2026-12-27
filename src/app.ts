@@ -1,10 +1,9 @@
-/** Anciens éditeurs : la page espagnole du détourage et les archives /classic/, qui ouvrent les projets et les liens de partage déjà créés. */
+/** Anciens éditeurs : les archives /classic/, qui ouvrent les projets et les liens de partage déjà créés. */
 import "./styles/base.css";
 import "./styles/site.css";
 import "./seo/seo.css";
 import "./ui/editors/editors.css";
 import { classicPath, HOME, resolveRoute, type Lang, type Tool } from "./catalog.ts";
-import { initGallery } from "./ui/home/gallery.ts";
 import { initDropdowns } from "./ui/menu/dropdown.ts";
 import { headerHtml, toolPageHtml } from "./ui/site/views.ts";
 import { track } from "./core/analytics/analytics.ts";
@@ -29,8 +28,6 @@ const LOADERS: Record<Tool["app"], () => Promise<{ mount: Mount }>> = {
 
 export interface MountOptions {
   lang: Lang;
-  /** Langue complète de la page (es pour le détourage). */
-  locale: string;
   mode: string;
   /** Fichier déjà choisi sur l'accueil. */
   file?: File;
@@ -45,7 +42,7 @@ const languages = (["fr", "en"] as const).map((l) => ({ href: route.tool ? class
 function ensureShell(html: string): void {
   const slot = document.querySelector("#site");
   if (slot) slot.outerHTML = `${headerHtml(lang, languages, route.tool?.group)}${html}`;
-  document.documentElement.lang = route.locale ?? lang;
+  document.documentElement.lang = lang;
 }
 
 async function openTool(tool: Tool, file?: File): Promise<void> {
@@ -58,7 +55,7 @@ async function openTool(tool: Tool, file?: File): Promise<void> {
     const { mount } = await LOADERS[tool.app]();
     removeEventListener("dragover", hold);
     removeEventListener("drop", hold);
-    app.replaceChildren(mount({ lang, locale: route.locale ?? lang, mode: tool.mode ?? "", file }));
+    app.replaceChildren(mount({ lang, mode: tool.mode ?? "", file }));
     app.dataset.ready = tool.id;
   } catch (error) {
     console.error(error);
@@ -71,6 +68,5 @@ if (route.tool) {
   void openTool(route.tool);
 }
 initDropdowns();
-initGallery();
 // Mesure anonyme (aucune donnée personnelle ; rien si Do Not Track / Global Privacy Control).
 track({ type: "page_view" });
