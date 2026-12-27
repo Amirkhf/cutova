@@ -2,9 +2,9 @@
 export const HOME=['/fr/','/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
 const tt=(L,fr,en)=>L?en:fr;
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-/** Vignettes qui contiennent du texte : une version anglaise existe (scripts/english-thumbs.mjs). */
+/** Vignettes qui contiennent du texte : une version anglaise existe (scripts/home-thumbs.mjs pour le carrousel, english-thumbs.mjs pour les autres). `?2` : à augmenter quand elles changent, sinon les navigateurs gardent les anciennes 4 heures. */
 export const EN_IMG=['poster-maker','flyer-maker','invitation-maker','pinterest-pin-maker','story-maker','tiktok-cover-maker','snapchat-story-maker','instagram-post-maker','facebook-post-maker','youtube-banner-maker','youtube-thumbnail-maker','linkedin-banner-maker','business-card-maker','certificate-maker','presentation-maker','chart-maker','resume-builder','cover-letter','invoice-generator','write-document','sign-pdf','edit-pdf','watermark-pdf','blur-photo','merge-pdf','split-pdf','organize-pdf','pdf-to-jpg','compress-image','compress-pdf','compress-video','add-subtitles','add-text-to-photo','video-editor'];
-export const imgSrc=(slug,L)=>`/app/img/${L&&EN_IMG.includes(slug)?'en/':''}${slug}.webp`;
+export const imgSrc=(slug,L)=>`/app/img/${L&&EN_IMG.includes(slug)?'en/':''}${slug}.webp?2`;
 export const img=(slug,L,lazy=1)=>`<img src="${imgSrc(slug,L)}" width="546" height="360" alt=""${lazy?' loading="lazy"':''} decoding="async">`;
 
 /* ---------- outils : [fr, slug fr, en, slug en] ---------- */
