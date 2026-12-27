@@ -1,3 +1,5 @@
+import { filtered, type Adjust } from "./filters.ts";
+
 /** Modèle d'un design et son dessin sur canvas : même code pour l'écran, les vignettes et l'export. */
 export type Align = "left" | "center" | "right";
 
@@ -46,12 +48,17 @@ export interface El {
   flipY?: boolean;
   /** Dessin à la main : x, y, x, y… de 0 à 1 dans le cadre. */
   pts?: number[];
+  adjust?: Adjust;
+  /** Texte en arc : de -1 (vers le bas) à 1 (cercle vers le haut). */
+  curve?: number;
+  anim?: Anim;
   rows?: string[][];
   chart?: ChartKind;
   locked?: boolean;
   group?: string;
 }
 export type Effect = "shadow" | "lift" | "neon" | "hollow" | "box" | "echo";
+export type Anim = "fade" | "rise" | "slide" | "pop" | "zoom" | "type";
 export type ChartKind = "bars" | "line" | "ring";
 
 /** Une page. */
@@ -64,6 +71,8 @@ export interface Design {
   bg2: string;
   els: El[];
   notes?: string;
+  /** Durée à l'écran, en secondes, pour la vidéo. */
+  seconds?: number;
 }
 
 /** Un projet : plusieurs pages du même format. */
@@ -100,10 +109,19 @@ export function wrap(ctx: Ctx, el: El): string[] {
   return out;
 }
 
+/** Texte en arc : un cercle dont la longueur utile est celle du texte. */
+function arc(ctx: Ctx, el: El): { text: string; turn: number; radius: number; height: number } {
+  wrap(ctx, el);
+  const text = shown(el).replace(/\n/g, " ");
+  const turn = Math.abs(el.curve!) * 2 * Math.PI;
+  const radius = ctx.measureText(text).width / turn;
+  return { text, turn, radius, height: el.size! * el.lineHeight! + radius * (1 - Math.cos(Math.min(Math.PI, turn / 2))) };
+}
+
 /** La hauteur d'un texte dépend de ses lignes ; le haut du bloc reste en place. */
 export function fitText(ctx: Ctx, el: El): void {
   if (el.type !== "text") return;
-  const height = wrap(ctx, el).length * el.size! * el.lineHeight!;
+  const height = el.curve ? arc(ctx, el).height : wrap(ctx, el).length * el.size! * el.lineHeight!;
   const angle = (el.r * Math.PI) / 180;
   const shift = (height - el.h) / 2;
   el.x -= Math.sin(angle) * shift;
@@ -139,7 +157,8 @@ function shadow(ctx: Ctx, color: string, blur: number, dx: number, dy: number): 
   Object.assign(ctx, { shadowColor: color, shadowBlur: blur * k, shadowOffsetX: dx * k, shadowOffsetY: dy * k });
 }
 
-function drawText(ctx: Ctx, el: El): void {
+/** `part` : part du texte déjà écrite (animation « machine à écrire »). */
+function drawText(ctx: Ctx, el: El, part = 1): void {
   const size = el.size!;
   const step = size * el.lineHeight!;
   const color = el.fxColor ?? "#131a33";
@@ -150,8 +169,28 @@ function drawText(ctx: Ctx, el: El): void {
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.lineJoin = "round";
-  const write = (dx = 0, dy = 0) => { for (const { line, x, y } of rows) ctx.fillText(line, x + dx, y + dy); };
-  if (el.fx === "box") {
+  let left = part < 1 ? Math.ceil(rows.reduce((sum, row) => sum + row.line.length, 0) * part) : Infinity;
+  if (part < 1) for (const row of rows) { const keep = Math.max(0, left); left -= row.line.length; row.line = row.line.slice(0, keep); }
+  const bend = el.curve ? arc(ctx, el) : null;
+  const put = (mode: "fillText" | "strokeText", dx = 0, dy = 0) => {
+    if (!bend) { for (const { line, x, y } of rows) ctx[mode](line, x + dx, y + dy); return; }
+    const up = el.curve! > 0 ? 1 : -1;
+    const middle = up * (bend.radius + step / 2 - el.h / 2);
+    let angle = -bend.turn / 2;
+    const chars = [...bend.text];
+    chars.slice(0, Math.ceil(chars.length * part)).forEach((char) => {
+      const width = ctx.measureText(char).width;
+      const a = (angle + width / bend.radius / 2) * up;
+      ctx.save();
+      ctx.translate(Math.sin(a) * bend.radius * up + dx, middle - Math.cos(a) * bend.radius * up + dy);
+      ctx.rotate(a);
+      ctx[mode](char, -width / 2, size * 0.34);
+      ctx.restore();
+      angle += width / bend.radius;
+    });
+  };
+  const write = (dx = 0, dy = 0) => put("fillText", dx, dy);
+  if (el.fx === "box" && !bend) {
     ctx.fillStyle = color;
     for (const { width, x, y } of rows) if (width) { ctx.beginPath(); ctx.roundRect(x - size * 0.22, y - size * 0.34 - step / 2, width + size * 0.44, step + 1, size * 0.12); ctx.fill(); }
   }
@@ -160,14 +199,14 @@ function drawText(ctx: Ctx, el: El): void {
   if (el.fx === "lift") shadow(ctx, "rgba(0,0,0,.45)", size * 0.25, 0, size * 0.06);
   if (el.fx === "neon") { ctx.fillStyle = color; for (const blur of [0.6, 0.3, 0.15]) { shadow(ctx, color, size * blur, 0, 0); write(); } }
   ctx.fillStyle = ctx.strokeStyle = paint(ctx, el);
-  if (el.fx === "hollow") { ctx.lineWidth = el.strokeW || size * 0.03; for (const { line, x, y } of rows) ctx.strokeText(line, x, y); }
+  if (el.fx === "hollow") { ctx.lineWidth = el.strokeW || size * 0.03; put("strokeText"); }
   else {
     // Contour derrière le texte : il épaissit la lettre sans la manger.
-    if (el.strokeW) { ctx.strokeStyle = el.stroke; ctx.lineWidth = el.strokeW * 2; for (const { line, x, y } of rows) ctx.strokeText(line, x, y); ctx.shadowColor = "transparent"; }
+    if (el.strokeW) { ctx.strokeStyle = el.stroke; ctx.lineWidth = el.strokeW * 2; put("strokeText"); ctx.shadowColor = "transparent"; }
     write();
   }
   ctx.shadowColor = "transparent";
-  for (const { width, x, y } of rows) {
+  if (!bend && part >= 1) for (const { width, x, y } of rows) {
     if (el.underline) ctx.fillRect(x, y + size * 0.1, width, size * 0.06);
     if (el.strike) ctx.fillRect(x, y - size * 0.28, width, size * 0.06);
   }
@@ -244,23 +283,42 @@ function drawChart(ctx: Ctx, el: El): void {
   data.forEach((x, i) => { const [px, py] = point(i); ctx.fillText(x.text, px, py - size * 0.9, w); ctx.fillText(x.label, px, top + el.h - size * 0.6, w * 0.96); });
 }
 
-/** `final` : à l'export, un cadre sans photo ne laisse aucune trace. */
-export function drawElement(ctx: Ctx, el: El, images: Images, final = false): void {
+const LENGTH = 0.65;
+const GAP = 0.18;
+const typing = (el: El) => Math.min(2.5, (el.text?.length ?? 0) * 0.045);
+const animated = (page: Design) => page.els.filter((el) => el.anim);
+/** Moment où toutes les entrées d'une page sont finies. */
+export const settled = (page: Design): number => animated(page).reduce((end, el, i) => Math.max(end, i * GAP + (el.anim === "type" ? typing(el) : LENGTH)), 0);
+export const secondsOf = (page: Design): number => page.seconds ?? Math.max(4, Math.ceil(settled(page) + 2));
+
+/** `final` : à l'export, un cadre sans photo ne laisse aucune trace. `since` : temps depuis l'entrée de l'élément. */
+export function drawElement(ctx: Ctx, el: El, images: Images, final = false, since = Infinity): void {
+  const p = Math.max(0, Math.min(1, since / (el.anim === "type" ? typing(el) || 1 : LENGTH)));
+  if (el.anim && p <= 0) return;
+  const ease = 1 - (1 - p) ** 3;
   ctx.save();
-  ctx.globalAlpha = el.opacity;
+  ctx.globalAlpha = el.opacity * (el.anim && p < 1 && el.anim !== "type" ? Math.min(1, ease * 1.2) : 1);
   ctx.translate(el.x, el.y);
+  if (p < 1) {
+    if (el.anim === "rise") ctx.translate(0, (1 - ease) * Math.max(el.h * 0.5, el.w * 0.08));
+    if (el.anim === "slide") ctx.translate((ease - 1) * el.w * 0.35, 0);
+    // Un léger dépassement à l'arrivée : l'élément rebondit.
+    const k = el.anim === "pop" ? 0.4 + 0.6 * (1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2) : el.anim === "zoom" ? 1.3 - 0.3 * ease : 1;
+    ctx.scale(k, k);
+  }
   ctx.rotate((el.r * Math.PI) / 180);
   if (el.flipX || el.flipY) ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
   ctx.lineWidth = el.strokeW;
   ctx.strokeStyle = el.stroke;
   ctx.fillStyle = paint(ctx, el);
-  if (el.type === "text") drawText(ctx, el);
+  if (el.type === "text") drawText(ctx, el, el.anim === "type" ? p : 1);
   else if (el.type === "draw") drawStroke(ctx, el);
   else if (el.type === "table") drawTable(ctx, el);
   else if (el.type === "chart") drawChart(ctx, el);
   else {
     const path = outline(el);
-    const image = el.src ? images.get(el.src) : undefined;
+    const source = el.src ? images.get(el.src) : undefined;
+    const image = source && filtered(source, el.adjust, final ? 3000 : 1100);
     const side = Math.min(el.w, el.h);
     if (el.fx) shadow(ctx, el.fx === "shadow" ? (el.fxColor ?? "#131a33") : "rgba(19,26,51,.45)", el.fx === "shadow" ? 0 : side * 0.12, el.fx === "shadow" ? side * 0.04 : 0, side * 0.04);
     if (el.type !== "image") ctx.fill(path);
@@ -293,8 +351,8 @@ export function drawElement(ctx: Ctx, el: El, images: Images, final = false): vo
   ctx.restore();
 }
 
-export interface DrawOptions { scale?: number; final?: boolean; clear?: boolean; skip?: string | null }
-export function drawDesign(ctx: Ctx, design: Design, images: Images, { scale = 1, final = false, clear = false, skip }: DrawOptions = {}): void {
+export interface DrawOptions { scale?: number; final?: boolean; clear?: boolean; skip?: string | null; /** Secondes depuis l'arrivée de la page : joue les animations. */ time?: number }
+export function drawDesign(ctx: Ctx, design: Design, images: Images, { scale = 1, final = false, clear = false, skip, time = Infinity }: DrawOptions = {}): void {
   ctx.save();
   ctx.scale(scale, scale);
   if (clear) ctx.clearRect(0, 0, design.w, design.h);
@@ -308,7 +366,8 @@ export function drawDesign(ctx: Ctx, design: Design, images: Images, { scale = 1
     }
     ctx.fillRect(0, 0, design.w, design.h);
   }
-  for (const el of design.els) if (el.id !== skip) drawElement(ctx, el, images, final);
+  let turn = 0;
+  for (const el of design.els) { const since = el.anim ? time - turn++ * GAP : Infinity; if (el.id !== skip) drawElement(ctx, el, images, final, since); }
   ctx.restore();
 }
 

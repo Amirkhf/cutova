@@ -47,7 +47,17 @@ export interface Ed {
   resizeAll(format: string, w: number, h: number): void;
   open(doc: Doc): Promise<void>;
   saveBrand(): void;
-  showTab(tab: string): void;
+  showTab(tab: string, query?: string): void;
+  /** Joue les animations de la page. */
+  play(): void;
+  /** Range les éléments à intervalles égaux. */
+  spread(way: "x" | "y"): void;
+  /** Copie du projet dans un autre format ; l'original ne change pas. */
+  copyAs(format: string): Promise<void>;
+  /** Nouvelle page : le design en cours, posé dans une maquette. */
+  mock(id: string): void;
+  /** Un pas de l'aide est fait. */
+  step(step: "text" | "look" | "save"): void;
   pop: Pop;
 }
 export type Align2 = "left" | "centerX" | "right" | "top" | "centerY" | "bottom";
@@ -90,8 +100,10 @@ export function createPop(root: HTMLElement): Pop {
     if (!a) { close(); return; }
     a.setAttribute("aria-expanded", "true");
     el.setAttribute("aria-label", current);
+    // Contenu calculé avant l'affichage : une fenêtre rouverte repart de zéro.
+    const nodes = builds.get(current)!();
     el.hidden = false;
-    redraw(el, ...builds.get(current)!());
+    redraw(el, ...nodes);
     const r = a.getBoundingClientRect();
     // Sous le bouton ; au-dessus s'il est dans la moitié basse de l'écran.
     const up = r.top > innerHeight / 2;
@@ -128,7 +140,7 @@ const PALETTE = ["#131a33", "#535d78", "#ffffff", "#f4e9cd", "#2546eb", "#17255c
 export function usedColors(doc: Doc): string[] {
   const count = new Map<string, number>();
   const see = (c?: string) => { if (c && /^#[0-9a-f]{6}$/i.test(c)) count.set(c.toLowerCase(), (count.get(c.toLowerCase()) ?? 0) + 1); };
-  for (const p of doc.pages) { see(p.bg); see(p.bg2); for (const el of p.els) { if (el.type !== "image") { see(el.fill); see(el.fill2); } if (el.strokeW && el.type !== "draw") see(el.stroke); if (el.fx) see(el.fxColor); } }
+  for (const p of doc.pages) { see(p.bg); see(p.bg2); for (const el of p.els) { if (el.type !== "image") { see(el.fill); see(el.fill2); } if (el.strokeW && el.type !== "draw") see(el.stroke); if (el.fx && el.fx !== "lift") see(el.fxColor); } }
   return [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 export function swatch(color: string, label: string, onclick: () => void, on = false): HTMLButtonElement {

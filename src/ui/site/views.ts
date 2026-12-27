@@ -7,8 +7,8 @@ export const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `
 const STR = {
   fr: {
     nav: "Principale", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
-    h1: "Vos photos, PDF, vidéos et documents, au même endroit", sub: "36 outils gratuits, sans compte. Vos fichiers restent sur votre appareil.",
-    search: "Que voulez-vous faire ?", searchHint: "Exemple : signer un PDF", popular: "Les plus utilisés", more: "Voir tout",
+    h1: "Tout pour créer et retoucher, gratuitement", sub: "Photos, présentations, vidéos, CV et PDF : 37 outils sans compte, et vos fichiers restent sur votre appareil.",
+    search: "Que voulez-vous faire ?", searchHint: "Exemple : signer un PDF", popular: "Commencer tout de suite", models: "Partir d'un modèle", modelsSub: "Cliquez, changez le texte, téléchargez.", need: "Vous êtes ici pour…", more: "Voir tout",
     drop: "Ou déposez un fichier n'importe où : on vous propose les outils qui conviennent.",
     whyTitle: "Pourquoi Cutova",
     why: [["Rien n'est envoyé", "Vos fichiers sont traités par votre navigateur. Ils ne passent par aucun serveur."], ["Gratuit jusqu'au téléchargement", "Pas de paiement surprise à la fin, pas de filigrane, pas de compte à créer."], ["Fait pour aller vite", "Une page par tâche. Vous arrivez, vous déposez le fichier, vous repartez avec le résultat."]],
@@ -21,8 +21,8 @@ const STR = {
   },
   en: {
     nav: "Main", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
-    h1: "Your photos, PDFs, videos and documents, in one place", sub: "36 free tools, no account. Your files stay on your device.",
-    search: "What do you want to do?", searchHint: "Example: sign a PDF", popular: "Most used", more: "See all",
+    h1: "Everything to create and edit, for free", sub: "Photos, presentations, videos, resumes and PDFs: 37 tools with no account, and your files stay on your device.",
+    search: "What do you want to do?", searchHint: "Example: sign a PDF", popular: "Start right away", models: "Start from a template", modelsSub: "Click, change the text, download.", need: "You are here to…", more: "See all",
     drop: "Or drop a file anywhere: we suggest the tools that fit.",
     whyTitle: "Why Cutova",
     why: [["Nothing is uploaded", "Your files are processed by your browser. They never go through a server."], ["Free up to the download", "No surprise payment at the end, no watermark, no account to create."], ["Made to be quick", "One page per task. Arrive, drop your file, leave with the result."]],
@@ -66,23 +66,36 @@ export const card = (tool: Tool, lang: Lang, heading = "h3"): string =>
 const faqHtml = (title: string, faq: readonly (readonly [string, string])[]): string =>
   `<section class="s-block" aria-labelledby="faq-title"><h2 id="faq-title">${title}</h2><div class="s-faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div></section>`;
 
+/** Modèles montrés sur l'accueil : [id du modèle, outil qui l'ouvre, nom français, nom anglais]. Images : public/templates (scripts/template-shots.mjs). */
+export const HOME_TEMPLATES: [id: string, tool: string, fr: string, en: string][] = [
+  ["deck-internship", "presentation", "Rapport de stage", "Internship report"], ["concert", "poster", "Affiche de concert", "Concert poster"], ["new-year", "instagram", "Bonne année", "Happy new year"], ["story-open", "story", "Story d'ouverture", "Opening story"], ["deck-pitch", "presentation", "Présenter un projet", "Project pitch"], ["market", "poster", "Affiche de brocante", "Flea market poster"],
+  ["sale", "instagram", "Promotion", "Sale post"], ["thumb-reaction", "thumbnail", "Miniature YouTube", "YouTube thumbnail"], ["card-dark", "business-card", "Carte de visite", "Business card"], ["quote", "instagram", "Citation", "Quote"], ["class", "poster", "Affiche de cours", "Class poster"], ["deck-lesson", "presentation", "Exposé", "Class talk"],
+];
+/** Les besoins les plus courants, dans les mots des gens. */
+const NEEDS: { group: GroupId; fr: string; en: string; tools: string[] }[] = [
+  { group: "doc", fr: "Trouver un travail", en: "Find a job", tools: ["cv", "letter", "profile-photo", "pdf-merge"] },
+  { group: "design", fr: "Réussir un exposé", en: "Ace a presentation", tools: ["presentation", "chart", "pdf-compress", "photo-text"] },
+  { group: "image", fr: "Vendre en ligne", en: "Sell online", tools: ["remove-bg", "upscale", "invoice", "qr"] },
+  { group: "video", fr: "Publier sur les réseaux", en: "Post on social media", tools: ["video-editor", "instagram", "story", "video-subtitles"] },
+];
+
 export function homeHtml(lang: Lang): string {
   const s = STR[lang];
-  const tile = (id: string, eager = true) => `<a class="h-tile g-${toolById(id).group}" href="${toolPath(toolById(id), lang)}"><img src="/previews/${lang}/${id}.webp" alt="" width="600" height="400" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" /><span>${esc(toolById(id)[lang].name)}</span></a>`;
-  const popular = ["remove-bg", "cv", "presentation", "pdf-merge", "qr"].map(toolById);
+  const name = (id: string) => esc(toolById(id)[lang].name);
+  const href = (id: string) => toolPath(toolById(id), lang);
+  const start = ["remove-bg", "cv", "presentation", "video-editor", "poster", "pdf-sign", "instagram", "invoice"];
   return `<main id="main" class="home">
-<section class="h-hero"><div class="h-text"><h1>${s.h1}</h1><p class="h-sub">${s.sub}</p>
-<form class="h-search" role="search" action="${INDEX[lang]}"><label for="q">${s.search}</label><div class="h-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="q" name="q" type="search" autocomplete="off" placeholder="${s.searchHint}" /><label class="btn btn-primary h-open"><span>${s.open}</span><input type="file" class="sr-only" /></label></div><div class="h-results" aria-live="polite"></div></form>
-<ul class="h-popular">${popular.map((x) => `<li><a href="${toolPath(x, lang)}">${esc(x[lang].name)}</a></li>`).join("")}</ul><p class="h-drop">${s.drop}</p></div>
-<div class="h-mosaic">${tile("remove-bg")}${tile("cv")}${tile("poster")}${tile("pdf-sign", false)}${tile("video-vertical", false)}</div></section>
-${GROUP_IDS.map((id) => {
-    const [name, desc] = GROUPS[id][lang];
-    const tools = TOOLS.filter((x) => x.group === id);
-    return `<section class="h-group g-${id}" aria-labelledby="g-${id}"><div class="h-group-head">${groupIcon(id)}<div><h2 id="g-${id}">${name}</h2><p>${desc}</p></div><a href="${INDEX[lang]}#${id}" aria-label="${s.more} : ${name}">${s.more} (${tools.length})</a></div><ul class="t-grid">${tools.slice(0, 4).map((x) => card(x, lang)).join("")}</ul></section>`;
-  }).join("\n")}
+<section class="h-hero"><h1>${s.h1}</h1><p class="h-sub">${s.sub}</p>
+<form class="h-search" role="search" action="${INDEX[lang]}"><label for="q">${s.search}</label><div class="h-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="q" name="q" type="search" autocomplete="off" placeholder="${s.searchHint}" /><label class="btn btn-primary h-open"><span>${s.open}</span><input type="file" class="sr-only" /></label></div><div class="h-results" aria-live="polite"></div><p class="h-drop">${s.drop}</p></form></section>
+<section aria-labelledby="start-title"><h2 id="start-title" class="sr-only">${s.popular}</h2><div class="h-start">${start.map((id, i) => `<a class="h-tile g-${toolById(id).group}" href="${href(id)}"><img src="/previews/${lang}/${id}.webp" alt="" width="600" height="400" ${i < 4 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" /><span>${name(id)}</span></a>`).join("")}</div></section>
+<section class="h-group h-models" aria-labelledby="models-title"><div class="h-group-head"><div><h2 id="models-title">${s.models}</h2><p>${s.modelsSub}</p></div></div><ul>${HOME_TEMPLATES.map(([id, tool, fr, en]) => `<li><a href="${href(tool)}?template=${id}" rel="nofollow"><img src="/templates/${lang}/${id}.webp" alt="" loading="lazy" decoding="async" width="${SHOT[tool][0]}" height="${SHOT[tool][1]}" /><span>${esc(lang === "fr" ? fr : en)}</span></a></li>`).join("")}</ul></section>
+<section class="h-group" aria-labelledby="need-title"><h2 id="need-title" class="h-title">${s.need}</h2><div class="h-needs">${NEEDS.map((n) => `<div class="g-${n.group}">${groupIcon(n.group)}<h3>${n[lang]}</h3><ul>${n.tools.map((id) => `<li><a href="${href(id)}">${name(id)}</a></li>`).join("")}</ul></div>`).join("")}</div></section>
+<section class="h-group" aria-labelledby="all-title"><div class="h-group-head"><h2 id="all-title">${s.all}</h2><a href="${INDEX[lang]}">${s.more} (${TOOLS.length})</a></div><div class="h-all">${GROUP_IDS.map((id) => `<div class="g-${id}"><h3>${GROUPS[id][lang][0]}</h3><ul>${TOOLS.filter((x) => x.group === id).map((x) => `<li><a href="${toolPath(x, lang)}">${esc(x[lang].name)}</a></li>`).join("")}</ul></div>`).join("")}</div></section>
 <section class="s-block" aria-labelledby="why-title"><h2 id="why-title">${s.whyTitle}</h2><div class="h-why">${s.why.map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join("")}</div></section>
 ${faqHtml(s.faqTitle, s.faq)}</main>`;
 }
+/** Taille des vignettes de modèles, pour que la page ne saute pas. */
+const SHOT: Record<string, [number, number]> = { presentation: [400, 225], poster: [283, 400], instagram: [400, 400], story: [225, 400], thumbnail: [400, 225], "business-card": [400, 259] };
 
 export function indexHtml(lang: Lang): string {
   const s = STR[lang];
@@ -96,7 +109,7 @@ export function toolPageHtml(tool: Tool, lang: Lang, extra = ""): string {
   const s = STR[lang];
   const x = tool[lang];
   const related = [...TOOLS.filter((o) => o.group === tool.group && o !== tool), ...TOOLS.filter((o) => o.group !== tool.group && o.popular)].slice(0, 4);
-  return `<main id="main" class="tool g-${tool.group}${tool.app === "design" ? " tool--studio" : ""}">
+  return `<main id="main" class="tool g-${tool.group}${tool.app === "design" || tool.app === "montage" ? " tool--studio" : ""}">
 <div class="tool-head"><nav aria-label="${s.crumbs}"><ol><li><a href="${HOME[lang]}">${s.home}</a></li><li><a href="${INDEX[lang]}#${tool.group}">${GROUPS[tool.group][lang][0]}</a></li><li aria-current="page">${esc(x.name)}</li></ol></nav><h1>${esc(x.name)}</h1><p>${esc(x.desc)}</p></div>
 <div id="app" class="tool-app"></div>
 <div class="tool-more"><p class="tool-trust">${s.trust}</p>

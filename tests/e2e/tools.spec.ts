@@ -266,14 +266,19 @@ async function design(page: Page, id: string, blank = true) {
 }
 const tab = (page: Page, name: string) => page.locator(".st-rail").getByRole("button", { name }).click();
 async function saveDesign(page: Page, name: RegExp) {
+  const again = page.getByRole("button", { name: "Choisir un autre type de fichier" });
+  if (await again.isVisible()) { await again.click(); await expect(page.locator(".st-download").first()).toBeVisible(); }
   if (!(await page.locator(".st-download").first().isVisible())) await page.locator(".st-top").getByRole("button", { name: "Télécharger" }).click();
-  return save(page, name);
+  const file = await save(page, name);
+  await expect(page.locator(".st-success")).toBeVisible();
+  return file;
 }
 /** Couleur au milieu de la page à l'écran. */
 const middle = (page: Page) => page.locator(".dz-page > canvas").evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(c.width / 2, c.height / 2, 1, 1).data]);
 
 for (const [id, [w, h]] of Object.entries(DESIGNS)) {
   test(`design ${id}`, async ({ page }) => {
+    test.setTimeout(90_000);
     await design(page, id, false);
     expect(await look(page, (await saveDesign(page, /en PNG/)).data)).toMatchObject({ w, h });
     const size = (await PDFDocument.load((await saveDesign(page, /en PDF/)).data)).getPage(0).getSize();
@@ -425,9 +430,10 @@ test("design : dessiner et gommer", async ({ page }) => {
 
 test("design : marque, code QR, projets", async ({ page }) => {
   await design(page, "instagram");
-  await tab(page, "Marque");
+  await tab(page, "Style");
   await page.getByLabel("Nouvelle couleur de marque").fill("#12ab34");
   await expect(page.getByRole("button", { name: "Retirer #12ab34" })).toBeVisible();
+  await expect(page.locator(".st-coach")).toContainText("1/4");
   await tab(page, "Applis");
   await page.getByLabel("Lien ou texte").fill("https://cutova.app/");
   await page.getByRole("button", { name: "Ajouter le code QR" }).click();
@@ -500,6 +506,166 @@ test("design : supprimer le fond d'une image", async ({ page }) => {
   await page.getByRole("button", { name: "Supprimer le fond" }).click();
   await expect(page.getByRole("status")).toHaveText("Fond supprimé.", { timeout: 150_000 });
   await saveDesign(page, /en PNG/);
+});
+
+const screen = (page: Page) => page.locator(".dz-page > canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+
+test("design : style en un clic, sans perdre de couleur ni de lisibilité", async ({ page }) => {
+  await design(page, "poster", false);
+  await tab(page, "Style");
+  const before = await screen(page);
+  for (const name of ["Océan", "Corail", "Encre"]) { const was = await screen(page); await page.getByRole("button", { name, exact: true }).click(); await expect.poll(() => screen(page)).not.toBe(was); }
+  const after = await screen(page);
+  await page.getByRole("button", { name: "Océan", exact: true }).click();
+  await page.getByRole("button", { name: "Encre", exact: true }).click();
+  expect(await screen(page)).toBe(after);
+  await page.getByRole("button", { name: "Playfair Display + Poppins" }).click();
+  await expect.poll(() => screen(page)).not.toBe(after);
+  await page.getByRole("button", { name: "Surprenez-moi" }).click();
+  await page.getByRole("button", { name: "Prendre les couleurs de la photo" }).click();
+  for (let i = 0; i < 12; i++) { const undo = page.getByRole("button", { name: "Annuler", exact: true }); if (await undo.isEnabled()) await undo.click(); }
+  expect(await screen(page)).toBe(before);
+});
+
+test("design : filtres photo, texte en arc", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Importer");
+  await page.locator(".st-panel input[type=file]").setInputFiles(PERSON);
+  await page.getByRole("button", { name: "Filtres" }).click();
+  let was = await screen(page);
+  for (const name of ["Noir et blanc", "Cinéma", "Corail"]) { await page.locator(".st-pop").getByRole("button", { name }).click(); await expect.poll(() => screen(page)).not.toBe(was); was = await screen(page); }
+  await page.locator(".st-pop").getByRole("button", { name: "Noir et blanc" }).click();
+  await expect.poll(async () => { const [r, g, b] = await middle(page); return Math.abs(r - g) + Math.abs(g - b); }).toBeLessThan(4);
+  await page.keyboard.press("Escape");
+  await tab(page, "Texte");
+  await page.getByRole("button", { name: "Sous-titre" }).click();
+  const flat = (await page.locator(".dz-frame").boundingBox())!;
+  await page.getByRole("button", { name: "Effets", exact: true }).click();
+  await page.getByLabel("Courber le texte").fill("0.5");
+  expect((await page.locator(".dz-frame").boundingBox())!.height).toBeGreaterThan(flat.height * 1.5);
+});
+
+test("design : animations, vidéo, GIF et PowerPoint", async ({ page }) => {
+  test.setTimeout(150_000);
+  await design(page, "instagram", false);
+  await page.getByRole("button", { name: "Animer" }).click();
+  await page.locator(".st-pop").getByRole("button", { name: "Joyeuse" }).click();
+  await page.getByLabel(/Durée de cette page/).fill("2");
+  await page.getByLabel(/Durée de cette page/).blur();
+  const video = await probe(page, (await saveDesign(page, /en MP4/)).data);
+  expect([video.w, video.h]).toEqual([1080, 1080]);
+  expect(video.d).toBeCloseTo(2, 0);
+  await expect(page.locator(".st-success")).toContainText("bravo");
+  expect((await saveDesign(page, /en GIF/)).data.toString("latin1", 0, 6)).toBe("GIF89a");
+  const deck = (await saveDesign(page, /en PowerPoint/)).data;
+  expect(deck.subarray(0, 2).toString()).toBe("PK");
+  expect(deck.length).toBeGreaterThan(20_000);
+});
+
+test("design : maquette, création en série, recherche, vérification", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Texte");
+  await page.getByRole("button", { name: "Grand titre" }).click();
+  await page.locator(".dz-page").focus();
+  await page.keyboard.press("Enter");
+  await page.locator(".dz-edit").fill("Bravo {Nom} !");
+  await page.keyboard.press("Escape");
+  await tab(page, "Applis");
+  await page.getByLabel("Votre tableau").fill('nom;ville\n"Inès";Lyon\nMalo;Nantes\nZoé;Brest');
+  await page.getByRole("button", { name: "Créer les pages" }).click();
+  await expect(page.locator(".st-count")).toHaveText("1 / 4");
+  await page.getByRole("button", { name: "Page 3", exact: true }).click();
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer")).toHaveText(["Bravo Malo !"]);
+  await tab(page, "Applis");
+  await page.getByRole("button", { name: "Téléphone", exact: true }).click();
+  await expect(page.locator(".st-count")).toHaveText("4 / 5");
+  await page.locator(".dz-page").focus();
+  await page.keyboard.press("Control+k");
+  await page.locator(".st-finder input").fill("ajouter une page");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".st-count")).toHaveText("5 / 6");
+  await page.getByRole("button", { name: "Rechercher" }).click();
+  await page.locator(".st-finder input").fill("sapin");
+  await page.getByRole("button", { name: /Voir les éléments/ }).click();
+  await page.getByRole("button", { name: "sapin noël" }).click();
+  await tab(page, "Texte");
+  await page.getByRole("button", { name: "Texte courant" }).click();
+  await page.getByRole("button", { name: "Couleur", exact: true }).click();
+  await page.locator(".st-pop").getByRole("button", { name: "Couleur #ffffff" }).first().click();
+  await page.locator(".st-top").getByRole("button", { name: "Télécharger" }).click();
+  await expect(page.locator(".st-review")).toContainText("se lit mal");
+  await page.locator(".st-review").getByRole("button", { name: "Corriger" }).first().click();
+  await expect(page.locator(".st-review")).toHaveCount(0);
+});
+
+test("design : modèle ouvert depuis l'accueil, copie dans un autre format, aide", async ({ page }) => {
+  await page.goto("/fr/");
+  await page.getByRole("link", { name: "Bonne année" }).click();
+  await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
+  await page.getByRole("button", { name: "Changez un texte" }).click();
+  await page.locator(".dz-edit").fill("2028");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".st-coach")).toContainText("2/4");
+  await saveDesign(page, /en PNG/);
+  await expect(page.locator(".st-coach")).toContainText("3/4");
+  await page.locator(".st-pop").getByRole("button", { name: "Story" }).click();
+  await expect.poll(async () => { const b = (await page.locator(".dz-page").boundingBox())!; return b.width / b.height; }).toBeCloseTo(9 / 16, 1);
+  await tab(page, "Style");
+  await page.getByRole("button", { name: "Océan", exact: true }).click();
+  await expect(page.locator(".st-coach")).toBeHidden();
+});
+
+test("video-editor : assembler, couper, texte, musique, exporter", async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, "video-editor");
+  await page.locator("#app input[type=file]").first().setInputFiles(["tests/fixtures/son.mp4", PERSON]);
+  await expect(page.locator(".mt-clip")).toHaveCount(2);
+  await expect(page.locator(".mt-time")).toContainText("0:07.0");
+  await page.locator(".mt-ruler").click({ position: { x: 150, y: 10 } });
+  await page.getByRole("button", { name: "Couper ici" }).click();
+  await expect(page.locator(".mt-clip")).toHaveCount(3);
+  await page.getByRole("button", { name: "2 ×" }).click();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(page.locator(".mt-clip")).toHaveCount(2);
+  // Raccourcir la photo par son bord droit.
+  const edge = (await page.locator(".mt-clip").nth(1).locator(".mt-edge--right").boundingBox())!;
+  await page.mouse.move(edge.x + 5, edge.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 220, edge.y + 20, { steps: 6 });
+  await page.mouse.up();
+  const seconds = async () => { const [m, s] = (await page.locator(".mt-time").textContent())!.split("/ ")[1].split(":"); return Number(m) * 60 + Number(s); };
+  const all = await seconds();
+  expect(all).toBeLessThan(6.5);
+  // Mettre la photo en premier.
+  const a = (await page.locator(".mt-clip").nth(1).boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(a.x - 420, a.y + 20, { steps: 8 });
+  await page.mouse.up();
+  await page.locator(".mt-clip").first().click();
+  await expect(page.getByLabel("Secondes à l'écran")).toBeVisible();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.locator(".st-panel input[accept='audio/*']").setInputFiles("tests/fixtures/musique.mp3");
+  await expect(page.locator(".mt-sound")).toHaveCount(1);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.getByLabel("Fondu enchaîné").check();
+  await page.getByRole("button", { name: "Titre choc" }).click();
+  await page.getByRole("textbox", { name: "Votre texte" }).fill("Salut");
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.getByRole("button", { name: "720p" }).click();
+  await page.getByRole("button", { name: "Lire", exact: true }).click();
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.locator(".mt-time")).not.toContainText("0:00.0 /");
+  const file = await save(page, "Exporter la vidéo");
+  const out = await probe(page, file.data);
+  expect([out.w, out.h]).toEqual([1280, 720]);
+  expect(Math.abs(out.d - all)).toBeLessThan(0.25);
+  // Le fichier contient bien du son.
+  const loud = await page.evaluate(async (bytes) => { const b = await new AudioContext().decodeAudioData(new Uint8Array(bytes).buffer); return Math.max(...b.getChannelData(0).slice(0, 48000)); }, [...file.data]);
+  expect(loud).toBeGreaterThan(0.02);
 });
 
 test("qr", async ({ page }) => {

@@ -2,11 +2,15 @@
 import type { MountOptions } from "../../../main.ts";
 import { isFrench, tr } from "../../../i18n/tr.ts";
 import { h } from "../../dom.ts";
+import { createCoach } from "./coach.ts";
 import { button, createPop, redraw, type Ed } from "./ed.ts";
+import { openFinder, type Action } from "./finder.ts";
+import { MOCKUPS } from "./mockups.ts";
 import { downloadPanel, present } from "./output.ts";
-import { LIVE, loadLibrary, PANELS, stickerFile, TABS } from "./panels.ts";
-import { bounds, drawDesign, fitText, FONTS, fontOf, hit, reformat, resize, snap, strokeBox, type Design, type Doc, type El, type Images } from "./scene.ts";
+import { applyPalette, LIVE, loadLibrary, PANELS, searchElements, stickerFile, TABS } from "./panels.ts";
+import { bounds, drawDesign, fitText, FONTS, fontOf, hit, reformat, resize, settled, snap, strokeBox, type Design, type Doc, type El, type Images } from "./scene.ts";
 import { allDocs, erase, get, prune, put, type Brand } from "./store.ts";
+import { PALETTES } from "./styles.ts";
 import { contextMenu, miniBar, toolbar } from "./toolbar.ts";
 import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newDoc, newId, TEMPLATES } from "./templates.ts";
 import "./design-maker.css";
@@ -27,6 +31,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   let past: string[] = [];
   let future: string[] = [];
   let saved = "";
+  let playing = 0;
 
   const canvas = h("canvas");
   const ctx = canvas.getContext("2d")!;
@@ -164,7 +169,51 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
       renderPanel();
     },
     saveBrand() { void put("brand", ed.brand).catch(() => undefined); },
-    showTab(next) { tab = next; renderPanel(); },
+    showTab(next, query) { if (query !== undefined) searchElements(query); tab = next; renderPanel(); },
+    play() {
+      cancelAnimationFrame(playing);
+      const start = performance.now();
+      const end = settled(ed.page);
+      overlay.hidden = true;
+      const tick = (now: number) => {
+        const t = (now - start) / 1000;
+        if (t < end) { drawDesign(ctx, ed.page, ed.images, { scale: canvas.width / ed.page.w, time: t }); playing = requestAnimationFrame(tick); } else { overlay.hidden = false; draw(); }
+      };
+      playing = requestAnimationFrame(tick);
+    },
+    spread(way) {
+      const size = way === "x" ? "w" : "h";
+      const list = ed.sel.map((el) => ({ el, b: bounds([el]) })).sort((a, b) => a.b[way] - b.b[way]);
+      const all = bounds(ed.sel);
+      const gap = (all[size] - list.reduce((sum, { b }) => sum + b[size], 0)) / (list.length - 1);
+      let from = all[way] - all[size] / 2;
+      for (const { el, b } of list) { el[way] += from + b[size] / 2 - b[way]; from += b[size] + gap; }
+      commit();
+    },
+    async copyAs(id) {
+      const f = DESIGN_FORMATS[id];
+      const label = f.name.split(" ")[0].toLowerCase();
+      await ed.open(newDoc(structuredClone(ed.doc.pages).map((p) => ({ ...reformat(p, id, f.w, f.h), els: fresh(reformat(p, id, f.w, f.h).els) })), `${ed.doc.name || tr("Sans titre", "Untitled")} ${label}`));
+      schedule();
+      ed.say(tr("Copie créée. L'original est dans Projets.", "Copy created. The original is in Projects."));
+    },
+    mock(id) {
+      const { w, h: height } = ed.page;
+      const k = Math.min(1, 1600 / Math.max(w, height));
+      const shot = h("canvas", { width: Math.round(w * k), height: Math.round(height * k) });
+      drawDesign(shot.getContext("2d")!, ed.page, ed.images, { scale: k, final: true });
+      const src = `img:${newId()}`;
+      ed.images.set(src, shot);
+      // La maquette s'affiche tout de suite ; l'image s'enregistre derrière.
+      shot.toBlob((blob) => { if (blob) void put(src, blob).catch(() => undefined); }, "image/png");
+      const m = MOCKUPS.find((x) => x.id === id)!;
+      const size = Math.min(w * 0.82, height * 0.82 * m.ratio);
+      ed.doc.pages.splice(ed.index + 1, 0, { ...blankDesign(ed.page.format), w, h: height, bg: "#dfe7ff", bg2: "#ffe3ea", els: m.make(size, w / 2, height / 2, src) });
+      ed.index++;
+      ids = [];
+      commit();
+    },
+    step(step) { coach.done(step); },
   };
 
   /* ── Images et polices ──────────────────────────────────────────────────── */
@@ -387,6 +436,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     editing = null;
     inline.replaceChildren();
     if (!keep) return;
+    if (el?.text?.trim()) ed.step("text");
     if (el && !el.text?.trim()) { ed.page.els = ed.page.els.filter((e) => e !== el); ids = []; }
     commit();
   }
@@ -427,6 +477,8 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     if (ed.pen) { drawByHand(e); return; }
     const [px, py] = at(e);
     const handle = target.dataset.handle;
+    // Un texte déjà choisi que l'on touche encore : on l'écrit (le double-clic n'existe pas sur tous les téléphones).
+    const again = !handle && ids.length === 1 && !e.shiftKey && hit(ed.page, px, py)?.id === ids[0];
     if (!handle) {
       const under = hit(ed.page, px, py);
       const family = under ? (under.group ? ed.page.els.filter((el) => el.group === under.group).map((el) => el.id) : [under.id]) : [];
@@ -472,7 +524,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
       }
       draw();
       drawOverlay(guides, true);
-    }, () => { if (moved) commit(); });
+    }, () => { if (moved) commit(); else if (again) edit(el); });
   };
   page.ondblclick = (e) => { if ((e.target as HTMLElement).closest(".st-mini, .dz-edit")) return; const under = hit(ed.page, ...at(e)); if (under) { ed.select([under.id]); edit(under); } };
   view.onpointerdown = (e) => { if (e.target === view) { stopEditing(); ed.select([]); } };
@@ -511,6 +563,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     const letter = e.key.toLowerCase();
     const run = (act: () => void) => { e.preventDefault(); act(); };
     if (command) {
+      if (letter === "k") { run(find); return; }
       const act = ({ z: e.shiftKey ? redo : undo, y: redo, d: () => ed.duplicate(), c: () => ed.copy(), x: () => { ed.copy(); ed.remove(); }, a: () => ed.select(ed.page.els.filter((el) => !el.locked).map((el) => el.id)), g: () => ed.group(), "+": () => setZoom(scale * 1.2), "=": () => setZoom(scale * 1.2), "-": () => setZoom(scale / 1.2), "0": () => setZoom(null) } as Record<string, () => void>)[letter];
       if (act && (!["d", "c", "x", "g"].includes(letter) || ids.length)) run(act);
       return;
@@ -545,7 +598,34 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     PANELS[tab](ed, panel, { loadImages, loadFonts });
   }
 
-  function renderBar(): void { redraw(bar, ...toolbar(ed)); ed.pop.update(); }
+  function renderBar(): void { redraw(bar, ...toolbar(ed)); tighten(); ed.pop.update(); }
+  /** Barre trop longue pour l'écran : les noms laissent la place aux icônes seules, rien n'est caché. */
+  function tighten(): void { bar.classList.remove("is-tight"); bar.classList.toggle("is-tight", bar.scrollWidth > bar.clientWidth + 1); }
+
+  const find = () => openFinder(ed, actions());
+  function actions(): Action[] {
+    const write = (size: number, label: string) => ed.add(element("text", { text: label, w: ed.page.w * 0.8, align: "center", size: ed.page.w * size, font: ed.brand.title }));
+    const photo = () => ed.sel.find((el) => el.type === "image" && el.src) ?? ed.page.els.find((el) => el.type === "image" && el.src);
+    return [
+      { name: tr("Ajouter un titre", "Add a title"), keys: "texte ecrire text heading", icon: "text-t", run: () => write(0.12, tr("Grand titre", "Big title")) },
+      { name: tr("Ajouter une photo", "Add a photo"), keys: "image importer upload picture", icon: "image", run: () => ed.showTab("uploads") },
+      { name: tr("Changer les couleurs et les polices", "Change colours and fonts"), keys: "palette style theme fond police couleur font", icon: "palette", run: () => ed.showTab("style") },
+      { name: tr("Supprimer le fond d'une photo", "Remove a photo's background"), keys: "detourer arriere plan background cutout", icon: "magic-wand", run: () => { const el = photo(); if (el) { ed.select([el.id]); void ed.cutOut(el); } else ed.showTab("uploads"); } },
+      { name: tr("Animer le projet", "Animate the project"), keys: "animation video gif mouvement motion", icon: "film-strip", run: () => { ed.select([]); ed.pop.open(tr("Animer", "Animate")); } },
+      { name: tr("Télécharger", "Download"), keys: "enregistrer exporter pdf png jpg powerpoint pptx mp4 gif video save export", icon: "download-simple", run: () => ed.pop.open(tr("Télécharger", "Download")) },
+      { name: tr("Présenter en plein écran", "Present full screen"), keys: "diaporama slide", icon: "play", run: () => present(ed) },
+      { name: tr("Changer la taille", "Resize"), keys: "format dimension story instagram a4 size", icon: "resize", run: () => ed.pop.open(tr("Taille", "Resize")) },
+      { name: tr("Ajouter une page", "Add a page"), keys: "nouvelle diapositive slide new", icon: "plus", run: () => ed.addPage() },
+      { name: tr("Choisir un modèle", "Choose a template"), keys: "exemple template", icon: "layout", run: () => ed.showTab("templates") },
+      { name: tr("Voir dans une maquette", "See it in a mockup"), keys: "telephone tee shirt cadre ordinateur mockup phone", icon: "device-mobile", run: () => ed.showTab("apps") },
+      { name: tr("Créer en série", "Bulk create"), keys: "excel csv tableau badges invitations publipostage bulk", icon: "stack", run: () => ed.showTab("apps") },
+      { name: tr("Ajouter un code QR", "Add a QR code"), keys: "qrcode lien link", icon: "qr-code", run: () => ed.showTab("apps") },
+      { name: tr("Dessiner ou signer", "Draw or sign"), keys: "signature crayon stylo pen", icon: "pencil-line", run: () => ed.showTab("draw") },
+      { name: tr("Ouvrir un autre projet", "Open another project"), keys: "nouveau new fichier", icon: "folder", run: () => ed.showTab("projects") },
+      { name: tr("Annuler la dernière action", "Undo last action"), keys: "retour erreur undo", icon: "arrow-u-up-left", run: undo },
+      ...PALETTES.map(([label, list]): Action => ({ name: `${tr("Couleurs", "Colours")} ${label}`, keys: "palette style theme", icon: "palette", run: () => applyPalette(ed, list) })),
+    ];
+  }
 
   let views = new Map<string, HTMLCanvasElement>();
   /** Vignettes des pages : on ne redessine que celles qui ont changé. */
@@ -618,6 +698,11 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   ed.pop = createPop(root);
   root.addEventListener("pointerdown", (e) => { if (!menu.contains(e.target as Node)) closeMenu(); });
 
+  const coach = createCoach((step) => {
+    if (step === "text") { const el = ed.page.els.filter((e) => e.type === "text" && !e.locked).sort((a, b) => b.size! - a.size!)[0]; if (el) { ed.select([el.id]); edit(el); } else ed.showTab("text"); }
+    if (step === "look") ed.showTab("style");
+    if (step === "save") ed.pop.open(tr("Télécharger", "Download"));
+  });
   const undoButton = button(tr("Annuler", "Undo"), "arrow-u-up-left", { onclick: undo });
   const redoButton = button(tr("Rétablir", "Redo"), "arrow-u-up-right", { onclick: redo });
   const cloud = h("span.st-cloud", { title: tr("Enregistré sur cet appareil", "Saved on this device") }, button("", "cloud-check").firstChild);
@@ -628,15 +713,15 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   const print = !!DESIGN_FORMATS[format].mm || format === "presentation";
   const logo = h("a.st-logo", { href: isFrench ? "/fr/" : "/", title: tr("Accueil de Cutova", "Cutova home"), aria: { label: tr("Accueil de Cutova", "Cutova home") } }, h("img", { src: "/favicon.svg", alt: "", width: 28, height: 28 }));
   root.append(
-    h("div.st-top", {}, logo, name, cloud, undoButton, redoButton, status,
-      h("div.st-actions", {}, ed.pop.button(tr("Taille", "Resize"), "resize", sizes, { text: true, cls: "st-soft" }), button(tr("Présenter", "Present"), "play", { text: true, cls: "st-soft", onclick: () => { stopEditing(); present(ed); } }), ed.pop.button(tr("Télécharger", "Download"), "download-simple", () => { stopEditing(); return downloadPanel(ed, print ? "pdf" : "png"); }, { text: true, cls: "st-key" }))),
+    h("div.st-top", {}, logo, name, cloud, undoButton, redoButton, button(tr("Rechercher", "Search"), "magnifying-glass", { text: true, cls: "st-soft st-find", onclick: find }), status,
+      h("div.st-actions", {}, ed.pop.button(tr("Taille", "Resize"), "resize", sizes, { text: true, cls: "st-soft" }), button(tr("Présenter", "Present"), "play", { text: true, cls: "st-soft", onclick: () => { stopEditing(); present(ed); } }), ed.pop.button(tr("Télécharger", "Download"), "download-simple", () => { stopEditing(); return downloadPanel(ed, format === "presentation" ? "pptx" : print ? "pdf" : "png"); }, { text: true, cls: "st-key" }))),
     h("nav.st-rail", { aria: { label: tr("Outils de l'éditeur", "Editor tools") } }, ...tabs),
     aside,
-    h("div.st-main", {}, bar, view, notes, strip, h("div.st-foot", {}, button("Notes", "note", { text: true, onclick: (e) => { notes.hidden = !notes.hidden; (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(!notes.hidden)); if (!notes.hidden) notes.focus(); } }), count, h("span.st-space"), zoomer, zoomText, button(tr("Ajuster à l'écran", "Fit to screen"), "frame-corners", { onclick: () => setZoom(null) }), button(tr("Plein écran", "Full screen"), "corners-out", { onclick: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen?.().catch(() => undefined); } }))),
+    h("div.st-main", {}, bar, h("div.st-stage", {}, view, phone.matches ? coach.el : null), notes, strip, h("div.st-foot", {}, button("Notes", "note", { text: true, onclick: (e) => { notes.hidden = !notes.hidden; (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(!notes.hidden)); if (!notes.hidden) notes.focus(); } }), count, h("span.st-space"), zoomer, zoomText, button(tr("Ajuster à l'écran", "Fit to screen"), "frame-corners", { onclick: () => setZoom(null) }), button(tr("Plein écran", "Full screen"), "corners-out", { onclick: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen?.().catch(() => undefined); } }))),
     ed.pop.el, menu);
-  aside.append(panel, closer);
+  aside.append(panel, ...(phone.matches ? [] : [coach.el]), closer);
 
-  new ResizeObserver(() => layout()).observe(view);
+  new ResizeObserver(() => { layout(); tighten(); }).observe(view);
   addEventListener("pagehide", () => void flush());
   document.addEventListener("visibilitychange", () => { if (document.hidden) void flush(); });
   renderPanel();
@@ -645,13 +730,15 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     const [brand, list, last, old] = await Promise.all([get<Brand>("brand"), get<string[]>("uploads"), get<string>(`last:${format}`), get<Design>(`design:${format}`)]).catch(() => []);
     if (brand) ed.brand = brand;
     ed.uploads = list ?? [];
-    const wanted = new URLSearchParams(location.search).get("doc") ?? last;
+    const query = new URLSearchParams(location.search);
+    const model = TEMPLATES.find((t) => t.id === query.get("template"));
+    const wanted = model ? undefined : (query.get("doc") ?? last);
     const doc = wanted ? await get<Doc>(`doc:${wanted}`).catch(() => undefined) : undefined;
     // Avant les projets, il y avait un seul design par format : on le reprend.
-    const first = doc ?? (old?.els?.length ? newDoc([old]) : newDoc(format === "presentation" ? fromTemplate("deck-internship") : fromTemplate(TEMPLATES.find((t) => t.format === format)!.id)));
+    const first = model ? newDoc(fromTemplate(model.id)) : doc ?? (old?.els?.length ? newDoc([old]) : newDoc(format === "presentation" ? fromTemplate("deck-internship") : fromTemplate(TEMPLATES.find((t) => t.format === format)!.id)));
     await ed.open(first);
-    if (old?.els?.length && !doc) { schedule(); await flush(); }
-    if (old) void erase(`design:${format}`).catch(() => undefined);
+    if (old?.els?.length && !doc && !model) { schedule(); await flush(); }
+    if (old && !model) void erase(`design:${format}`).catch(() => undefined);
     root.dataset.ready = "1";
     if (tab) renderPanel();
     if (file) await ed.importFiles([file]);

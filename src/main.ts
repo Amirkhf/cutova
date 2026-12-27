@@ -21,6 +21,7 @@ const LOADERS: Record<Tool["app"], () => Promise<{ mount: Mount }>> = {
   design: () => import("./ui/tools/design-maker/design-maker.ts"),
   qr: () => import("./ui/tools/qr/qr.ts"),
   chart: () => import("./ui/tools/chart-editor/chart-editor.ts"),
+  montage: () => import("./ui/tools/montage/montage.ts"),
   video: () => import("./ui/tools/video-trimmer/video-trimmer.ts"),
 };
 

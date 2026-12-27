@@ -6,6 +6,9 @@ import { encode } from "uqr";
 import { button, colors, range, swatch, title, usedColors, type Ed } from "./ed.ts";
 import { icon, svg, type IconName } from "./icons.ts";
 import { drawDesign, fitText, FONTS, fontOf, reformat, type Design, type El } from "./scene.ts";
+import { mainColors } from "./filters.ts";
+import { MOCKUPS } from "./mockups.ts";
+import { luminance, mapColors, PAIRS, PALETTES, paletteMap } from "./styles.ts";
 import { CIRCLE, FRAMES, GRIDS, SHAPES } from "./shapes.ts";
 import { allDocs, erase, get, type SavedDoc } from "./store.ts";
 import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newDoc, newId, TEMPLATES } from "./templates.ts";
@@ -13,12 +16,12 @@ import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newDoc, newId, TEMP
 export interface PanelTools { loadImages(pages: Design[]): Promise<void>; loadFonts(names: Iterable<string>): Promise<unknown> }
 type Panel = (ed: Ed, body: HTMLElement, tools: PanelTools) => void;
 export const TABS: [id: string, label: string, icon: IconName][] = [
-  ["templates", tr("Modèles", "Templates"), "layout"], ["elements", tr("Éléments", "Elements"), "shapes"], ["text", tr("Texte", "Text"), "text-t"], ["brand", tr("Marque", "Brand"), "palette"], ["uploads", tr("Importer", "Uploads"), "upload-simple"],
+  ["templates", tr("Modèles", "Templates"), "layout"], ["elements", tr("Éléments", "Elements"), "shapes"], ["text", tr("Texte", "Text"), "text-t"], ["style", "Style", "palette"], ["uploads", tr("Importer", "Uploads"), "upload-simple"],
   ["draw", tr("Dessin", "Draw"), "pencil-line"], ["projects", tr("Projets", "Projects"), "folder"], ["apps", tr("Applis", "Apps"), "squares-four"], ["layers", tr("Calques", "Layers"), "stack"],
 ];
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const matches = (keys: string, query: string) => plain(query).split(/\s+/).every((word) => plain(keys).includes(word.replace(/s$/, "")));
+export const matches = (keys: string, query: string) => plain(query).split(/\s+/).every((word) => plain(keys).includes(word.replace(/s$/, "")));
 function search(label: string, value: string, set: (value: string) => void): HTMLElement {
   const input = h("input", { type: "search", placeholder: label, value, aria: { label }, oninput: () => set(input.value) });
   input.dataset.k = label;
@@ -95,6 +98,7 @@ const stickerUrls = new Map<string, string>();
 const PHOTOS = ["dusk", "sea", "city", "field", "sky", "bokeh"].map((n) => [`/backgrounds/${n}.webp`, `/backgrounds/${n}-thumb.webp`]);
 
 let elementQuery = "";
+export const searchElements = (query: string): void => { elementQuery = query; };
 const elements: Panel = (ed, body) => {
   const w = ed.page.w;
   const out = h("div.st-sections");
@@ -114,10 +118,18 @@ const elements: Panel = (ed, body) => {
   const table = (rows: number, cols: number) => tile(ed, `${tr("Tableau", "Table")} ${cols} × ${rows}`, icon("table") as unknown as Node, () => [element("table", { w: w * 0.7, h: w * 0.075 * rows, size: w * 0.022, font: "Schibsted Grotesk", fill: "#131a33", fill2: "#2546eb", stroke: "#cdd5e6", strokeW: w * 0.001, rows: Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => (r ? "" : `${tr("Titre", "Heading")} ${c + 1}`))) })]);
   const chart = (kind: "bars" | "line" | "ring", label: string) => { const text = h("span", {}, label); return tile(ed, label, text, () => [element("chart", { chart: kind, w: w * 0.6, h: w * 0.34, size: w * 0.02, fill: "#2546eb", rows: [["A", "12"], ["B", "24"], ["C", "18"], ["D", "30"]] })], "st-tile--word"); };
   const lines = () => [tile(ed, tr("Ligne", "Line"), svg("M0 46H100V54H0Z", 100) as unknown as Node, () => [element("rect", { w: w * 0.5, h: w * 0.005 })]), tile(ed, tr("Flèche fine", "Thin arrow"), svg("M0 46H86L70 32 76 26 100 50 76 74 70 68 86 54H0Z", 100) as unknown as Node, () => [element("shape", { d: "M0 46H86L70 32 76 26 100 50 76 74 70 68 86 54H0Z", w: w * 0.3, h: w * 0.3 })]), tile(ed, tr("Pastille", "Dot"), svg(CIRCLE, 100) as unknown as Node, () => [element("ellipse", { w: w * 0.2, h: w * 0.2, fill: "#ffb627" })])];
+  const mockups = () => MOCKUPS.map((m) => {
+    // L'aperçu est dessiné par le même code que la page.
+    const small = h("canvas", { width: 140, height: 140 });
+    const size = m.ratio > 1 ? 122 : 122 * m.ratio;
+    drawDesign(small.getContext("2d")!, { ...blankDesign("square"), w: 140, h: 140, bg: "#e4eafb", els: m.make(size, 70, 70) }, ed.images);
+    return tile(ed, m.name, small, () => m.make(ed.page.w * (m.ratio > 1 ? 0.6 : 0.6 * m.ratio), ed.page.w / 2, ed.page.h / 2), "st-tile--mock");
+  });
   sections.push(
     { id: "shapes", name: tr("Formes", "Shapes"), icon: "shapes", tiles: () => [...lines(), ...SHAPES.flatMap((g) => g.list.map((d, i) => shape(d, i, g.name)))] },
     { id: "frames", name: tr("Cadres photo", "Photo frames"), icon: "image", tiles: frames },
     { id: "grids", name: tr("Grilles de photos", "Photo grids"), icon: "layout", tiles: grids },
+    { id: "mockups", name: tr("Maquettes", "Mockups"), icon: "device-mobile", tiles: mockups },
     { id: "photos", name: "Photos", icon: "image", wide: true, tiles: () => PHOTOS.map(([src, small], i) => image(small, `Photo ${i + 1}`, () => { ed.placeImage(src); return []; })) },
     { id: "charts", name: tr("Graphiques", "Charts"), icon: "chart-bar", wide: true, tiles: () => [chart("bars", tr("Barres", "Bars")), chart("line", tr("Courbe", "Line")), chart("ring", tr("Anneau", "Ring"))] },
     { id: "tables", name: tr("Tableaux", "Tables"), icon: "table", tiles: () => [table(3, 2), table(4, 3), table(5, 4)] });
@@ -198,6 +210,40 @@ const texts: Panel = (ed, body, tools) => {
     title(tr("Polices", "Fonts")), ...Object.keys(FONTS).map((font) => { const b = h("button.st-font-row", { type: "button", onclick: () => { void tools.loadFonts([font]).then(() => { if (ed.sel.some((e) => e.type === "text")) ed.patch((e) => (e.type === "text" ? { font } : {})); else ed.add(element("text", { text: font, font, w: w * 0.8, size: w * 0.08, align: "center" })); }); } }, font); b.style.font = fontOf({ font, size: 21, bold: true }); return b; }));
 };
 
+/* ── Style ─────────────────────────────────────────────────────────────────── */
+/** Couleurs d'avant le premier essai : essayer dix palettes ne perd aucune nuance. */
+let before: { doc: string; look: string; pages: string } | null = null;
+const lookOf = (ed: Ed) => usedColors(ed.doc).join();
+export function applyPalette(ed: Ed, palette: string[]): void {
+  if (!before || before.doc !== ed.doc.id || before.look !== lookOf(ed)) before = { doc: ed.doc.id, look: "", pages: JSON.stringify(ed.doc.pages.map((p) => ({ bg: p.bg, bg2: p.bg2, els: p.els.map(({ id, fill, fill2, stroke, fxColor }) => ({ id, fill, fill2, stroke, fxColor })) }))) };
+  const origin = JSON.parse(before.pages) as Design[];
+  ed.doc.pages.forEach((p, i) => { const o = origin[i]; if (!o) return; Object.assign(p, { bg: o.bg, bg2: o.bg2 }); for (const el of p.els) { const was = o.els.find((x) => x.id === el.id); if (was) Object.assign(el, was); } });
+  const map = paletteMap(usedColors(ed.doc), palette);
+  mapColors(ed.doc.pages, (c) => map.get(c) ?? c);
+  before.look = lookOf(ed);
+  ed.commit();
+  ed.step("look");
+}
+export async function applyFonts(ed: Ed, loadFonts: PanelTools["loadFonts"], [big, small]: [string, string]): Promise<void> {
+  await loadFonts([big, small]);
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  for (const p of ed.doc.pages) for (const el of p.els) if (el.type === "text" && !el.locked) { el.font = el.size! > Math.min(p.w, p.h) * 0.055 ? big : small; fitText(ctx, el); }
+  ed.commit();
+}
+const style: Panel = (ed, body, tools) => {
+  const surprise = () => { const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]; applyPalette(ed, pick(PALETTES)[1]); void applyFonts(ed, tools.loadFonts, pick(PAIRS)); };
+  const photo = ed.page.els.find((el) => el.type === "image" && el.src && ed.images.has(el.src));
+  const own = h("div.st-brandbox");
+  const cell = ([name, list]: [string, string[]]) => { const row = h("span.st-palette", {}, ...list.map((c) => { const i = h("i"); i.style.background = c; return i; })); return h("button.st-look", { type: "button", onclick: () => applyPalette(ed, list) }, row, name); };
+  const pair = (p: [string, string]) => { const [a, b] = p.map((font, i) => { const s = h("span", {}, i ? tr("et son texte", "and its text") : tr("Un titre", "A title")); s.style.font = fontOf({ font, size: i ? 14 : 23, bold: !i }); return s; }); return h("button.st-look.st-look--font", { type: "button", aria: { label: p.join(" + ") }, onclick: () => void applyFonts(ed, tools.loadFonts, p) }, a, b); };
+  void tools.loadFonts(PAIRS.flat());
+  redraw2(body, button(tr("Surprenez-moi", "Surprise me"), "shuffle", { text: true, cls: "st-key", onclick: surprise }), h("p.st-small", {}, tr("Un clic change tout le projet. Vous pouvez toujours annuler.", "One click changes the whole project. You can always undo.")),
+    title(tr("Couleurs", "Colours")), h("div.st-grid2", {}, ...PALETTES.map(cell)),
+    !!photo && button(tr("Prendre les couleurs de la photo", "Use the photo's colours"), "eyedropper", { text: true, onclick: () => { const list = mainColors(ed.images.get(photo.src!)!, 5); applyPalette(ed, [...new Set([...list, "#131a33", "#ffffff"])].sort((a, b) => luminance(a) - luminance(b))); } }),
+    title(tr("Polices", "Fonts")), h("div.st-grid2", {}, ...PAIRS.map(pair)), h("h2", {}, tr("Ma marque", "My brand")), own);
+  brand(ed, own, tools);
+};
+
 /* ── Marque ───────────────────────────────────────────────────────────────── */
 const brand: Panel = (ed, body, tools) => {
   const again = () => { ed.saveBrand(); brand(ed, body, tools); };
@@ -208,11 +254,11 @@ const brand: Panel = (ed, body, tools) => {
     title(tr("Couleurs", "Colours")), h("div.st-swatches", {}, ...b.colors.map((c) => swatch(c, tr("Retirer", "Remove"), () => { b.colors = b.colors.filter((x) => x !== c); again(); })), h("label.st-add", { title: tr("Ajouter une couleur", "Add a colour") }, "+", add)),
     button(tr("Prendre les couleurs du projet", "Use this project's colours"), null, { onclick: () => { b.colors = [...new Set([...b.colors, ...usedColors(ed.doc)])].slice(0, 16); again(); } }),
     title(tr("Polices", "Fonts")), h("div.st-grid2", {}, font(tr("Titres", "Titles"), "title"), font(tr("Textes", "Body"), "body")),
-    button(tr("Appliquer les polices au projet", "Apply fonts to the project"), null, { onclick: () => { void tools.loadFonts([b.title, b.body]).then(() => { const ctx = document.createElement("canvas").getContext("2d")!; for (const p of ed.doc.pages) for (const el of p.els) if (el.type === "text" && !el.locked) { el.font = el.size! > p.w * 0.045 ? b.title : b.body; fitText(ctx, el); } ed.commit(); }); } }),
+    button(tr("Appliquer les polices au projet", "Apply fonts to the project"), null, { onclick: () => void applyFonts(ed, tools.loadFonts, [b.title, b.body]) }),
     title("Logos"), h("div.st-tiles", {}, ...b.logos.map((src) => uploadTile(ed, src, () => { b.logos = b.logos.filter((x) => x !== src); again(); }))),
     filePicker(tr("Ajouter un logo", "Add a logo"), "image/*", (files) => { const before = ed.uploads.length; void ed.importFiles(files).then(() => { b.logos.push(...ed.uploads.slice(0, ed.uploads.length - before)); again(); }); }, { multiple: true }),
     title(tr("Changer une couleur partout", "Change a colour everywhere")), h("p.st-small", {}, tr("Touchez une couleur : elle change sur toutes les pages.", "Pick a colour: it changes on every page.")),
-    h("div.st-swatches", {}, ...usedColors(ed.doc).slice(0, 14).map((from) => { const input = h("input", { type: "color", value: from, aria: { label: `${tr("Remplacer", "Replace")} ${from}` }, onchange: () => { const swap = (c: string) => (c?.toLowerCase() === from ? input.value : c); for (const p of ed.doc.pages) { p.bg = swap(p.bg); p.bg2 = swap(p.bg2); for (const el of p.els) { el.fill = swap(el.fill); el.stroke = swap(el.stroke); if (el.fill2) el.fill2 = swap(el.fill2); if (el.fxColor) el.fxColor = swap(el.fxColor); } } ed.commit(); brand(ed, body, tools); } }); return input; })));
+    h("div.st-swatches", {}, ...usedColors(ed.doc).slice(0, 14).map((from) => { const input = h("input", { type: "color", value: from, aria: { label: `${tr("Remplacer", "Replace")} ${from}` }, onchange: () => { mapColors(ed.doc.pages, (c) => (c === from ? input.value : c)); ed.commit(); brand(ed, body, tools); } }); return input; })));
 };
 
 /* ── Importer ─────────────────────────────────────────────────────────────── */
@@ -266,6 +312,29 @@ const projects: Panel = (ed, body, tools) => {
 
 /* ── Applis ───────────────────────────────────────────────────────────────── */
 let qrText = "";
+let series = "";
+/** Tableau collé depuis Excel ou un fichier CSV ; les guillemets protègent les séparateurs. */
+export function readRows(text: string): string[][] {
+  const mark = ["\t", ";", ","].find((s) => text.split("\n")[0].includes(s)) ?? "\t";
+  const rows: string[][] = [[""]];
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const row = rows.at(-1)!;
+    if (c === '"' && quoted && text[i + 1] === '"') { row[row.length - 1] += c; i++; }
+    else if (c === '"') quoted = !quoted;
+    else if (c === mark && !quoted) row.push("");
+    else if (c === "\n" && !quoted) rows.push([""]);
+    else if (c !== "\r") row[row.length - 1] += c;
+  }
+  return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some(Boolean));
+}
+/** Une page par ligne : {nom} prend la valeur de la colonne « nom ». */
+export function fillPages(page: Design, rows: string[][]): Design[] {
+  const [head, ...lines] = rows;
+  const at = new Map(head.map((name, i) => [plain(name), i]));
+  return lines.map((line) => ({ ...page, els: page.els.map((el) => ({ ...el, id: newId(), text: el.text?.replace(/\{([^{}]+)\}/g, (all, name: string) => { const i = at.get(plain(name.trim())); return i === undefined ? all : (line[i] ?? ""); }) })) }));
+}
 const apps: Panel = (ed, body) => {
   const lang = isFrench ? "fr" : "en";
   const w = ed.page.w;
@@ -279,7 +348,19 @@ const apps: Panel = (ed, body) => {
     ed.add(element("rect", { ...at, fill: "#ffffff" }), element("shape", { ...at, d, box: size, fill: "#131a33" }));
   };
   const number = () => { ed.doc.pages.forEach((p, i) => { p.els = p.els.filter((el) => !el.id.startsWith("num")); p.els.push(element("text", { id: `num${i}-${newId()}`, text: String(i + 1), size: p.w * 0.018, w: p.w * 0.08, h: p.w * 0.021, x: p.w * 0.94, y: p.h - p.w * 0.03, align: "right", bold: false, fill: "#535d78" })); }); ed.commit(); };
-  redraw2(body, title(tr("Code QR", "QR code")), h("label.st-field", {}, tr("Lien ou texte", "Link or text"), input), button(tr("Ajouter le code QR", "Add QR code"), "qr-code", { text: true, cls: "st-key", onclick: addQr }),
+  const paste = h("textarea", { rows: 4, value: series, placeholder: tr("nom\tville\nInès\tLyon\nMalo\tNantes", "name\tcity\nInes\tLeeds\nMax\tYork"), oninput: () => { series = paste.value; } });
+  paste.dataset.k = "series";
+  const message = h("p.st-small", { role: "alert" });
+  const makeSeries = () => {
+    const rows = readRows(series).slice(0, 201);
+    const texts = ed.page.els.map((el) => el.text ?? "").join(" ");
+    if (rows.length < 2) { message.textContent = tr("Collez au moins une ligne de titres et une ligne de données.", "Paste at least a header row and one data row."); return; }
+    if (!rows[0].some((name) => plain(texts).includes(`{${plain(name)}}`))) { message.textContent = `${tr("Écrivez d'abord ceci dans un texte de la page :", "First write this in a text on the page:")} {${rows[0][0]}}`; return; }
+    void ed.setPages([...ed.doc.pages.slice(0, ed.index + 1), ...fillPages(ed.page, rows), ...ed.doc.pages.slice(ed.index + 1)]);
+  };
+  redraw2(body, title(tr("Créer en série", "Bulk create")), h("p.st-small", {}, tr("Badges, invitations, diplômes : écrivez {nom} dans un texte, puis collez votre tableau. Une page est créée par ligne.", "Badges, invitations, diplomas: write {name} in a text, then paste your table. One page is made per row.")), h("label.st-field", {}, tr("Votre tableau", "Your table"), paste), button(tr("Créer les pages", "Create pages"), "stack", { text: true, cls: "st-key", onclick: makeSeries }), message,
+    title(tr("Voir dans une maquette", "See it in a mockup")), h("div.st-chips", {}, ...MOCKUPS.map((m) => button(m.name, null, { onclick: () => ed.mock(m.id) }))),
+    title(tr("Code QR", "QR code")), h("label.st-field", {}, tr("Lien ou texte", "Link or text"), input), button(tr("Ajouter le code QR", "Add QR code"), "qr-code", { text: true, cls: "st-key", onclick: addQr }),
     title(tr("Numéros de page", "Page numbers")), button(tr("Numéroter les pages", "Number the pages"), "hash", { text: true, onclick: number }),
     title(tr("Autres outils Cutova", "Other Cutova tools")), h("p.st-small", {}, tr("Ils s'ouvrent dans un nouvel onglet. Votre projet reste ici.", "They open in a new tab. Your project stays here.")),
     h("ul.st-links", {}, ...TOOLS.filter((x) => x.app !== "design").map((x) => h("li", {}, h("a", { href: toolPath(x, lang), target: "_blank" }, x[lang].name)))));
@@ -291,6 +372,6 @@ const layers: Panel = (ed, body) => {
   redraw2(body, h("p.st-small", {}, tr("Du dessus au dessous.", "Top to bottom.")), ...(ed.page.els.length ? [...ed.page.els].reverse().map((el) => button(el.type === "text" ? (el.text ?? "").replace(/\n/g, " ").slice(0, 34) || tr("Texte vide", "Empty text") : el.type === "image" && !el.src ? tr("Cadre vide", "Empty frame") : names[el.type], el.locked ? "lock-simple" : null, { text: true, k: el.id, cls: "dz-layer", pressed: ed.sel.includes(el), onclick: () => ed.select([el.id]) })) : [h("p.st-small", {}, tr("La page est vide.", "The page is empty."))]));
 };
 
-export const PANELS: Record<string, Panel> = { templates, elements, text: texts, brand, uploads, draw, projects, apps, layers };
+export const PANELS: Record<string, Panel> = { templates, elements, text: texts, style, uploads, draw, projects, apps, layers };
 /** Panneaux à refaire quand la sélection ou la page change. */
 export const LIVE = new Set(["layers"]);

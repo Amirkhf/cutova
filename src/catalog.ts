@@ -5,7 +5,7 @@
  */
 export type Lang = "fr" | "en";
 export type GroupId = "image" | "pdf" | "doc" | "design" | "video";
-type App = "remove-bg" | "image" | "convert" | "pdf" | "cv" | "letter" | "invoice" | "design" | "qr" | "chart" | "video";
+type App = "remove-bg" | "image" | "convert" | "pdf" | "cv" | "letter" | "invoice" | "design" | "qr" | "chart" | "video" | "montage";
 
 export interface ToolText {
   slug: string;
@@ -291,6 +291,15 @@ export const TOOLS: Tool[] = [
       ["Which chart should I choose?", "Bars to compare, a line to show change over time, a donut for shares of a whole, with five slices at most."]) },
 
   // ── Vidéo ────────────────────────────────────────────────────────────────
+  { id: "video-editor", group: "video", app: "montage", accepts: "video", popular: true,
+    fr: t("montage-video", "Montage vidéo", "Montage vidéo gratuit en ligne, sans filigrane", "Assemblez vos vidéos et vos photos, ajoutez des textes animés et une musique, puis exportez en MP4 sans filigrane.", "monter éditeur vidéo capcut tiktok reel short clips musique texte assembler vitesse fondu",
+      ["Déposez vos vidéos et vos photos : elles se placent sur la ligne de temps.", "Coupez, changez l'ordre et la vitesse, ajoutez des textes et une musique.", "Exportez en MP4, au format vertical, carré ou paysage."],
+      ["Mes vidéos sont-elles envoyées en ligne ?", "Non. Le montage et l'export se font dans votre navigateur. Aucune limite de temps n'est imposée, mais une longue vidéo demande un ordinateur récent."],
+      ["Peut-on ajouter sa musique ?", "Oui, avec un fichier audio que vous possédez. Pour publier, vérifiez que vous avez le droit d'utiliser le morceau."]),
+    en: t("video-editor", "Video editor", "Free Online Video Editor, No Watermark", "Put your videos and photos together, add animated text and music, then export an MP4 with no watermark.", "edit capcut tiktok reel short clips music text merge speed crossfade",
+      ["Drop your videos and photos: they land on the timeline.", "Trim, reorder, change speed, add text and music.", "Export an MP4 in vertical, square or landscape."],
+      ["Are my videos uploaded?", "No. Editing and export happen in your browser. There is no set time limit, but a long video needs a recent computer."],
+      ["Can I add my own music?", "Yes, with an audio file you own. Before publishing, check that you have the right to use the track."]) },
   { id: "video-trim", group: "video", app: "video", mode: "trim", accepts: "video", popular: true,
     fr: t("couper-video", "Couper une vidéo", "Couper une vidéo en ligne sans filigrane", "Gardez le bon passage d'une vidéo et exportez-le en MP4, sans filigrane.", "raccourcir trim découper mp4 mov",
       ["Ouvrez votre vidéo.", "Réglez le début et la fin.", "Exportez le passage en MP4."],

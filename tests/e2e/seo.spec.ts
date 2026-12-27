@@ -118,7 +118,7 @@ test("accueil : recherche, suggestion de clavier, fichier déposé vers le bon o
   await page.getByRole("button", { name: /^Langue/ }).click();
   await page.locator("#dd-lang-panel").getByRole("link", { name: "English" }).click();
   await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.locator("h1")).toContainText("photos");
+  await expect(page.locator("h1")).toContainText("create");
 });
 
 test("anciennes adresses de l'application : elles mènent à la page de l'outil", async ({ page }) => {

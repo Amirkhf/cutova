@@ -848,10 +848,13 @@ IndexNow) et tests sur matériel réel. Champs légaux remplis (voir Décisions,
   (pdf.js pour l'affichage, pdf-lib pour l'export). Vidéo : mediabunny (WebCodecs, MP4). Tests :
   `tests/e2e/documents.spec.ts`. Navigateurs sans WebCodecs : message d'erreur à l'export vidéo.
 
-### 27/12/2026 : site blanc, 36 outils, une page par outil
-- `src/catalog.ts` = source unique : adresses, titres, textes, étapes et FAQ des 36 outils (fr + en). Ajouter un outil = une entrée ici + un `mount()` (voir `LOADERS` dans `src/main.ts`) + 2 aperçus `public/previews/{fr,en}/<id>.webp` (600 × 400).
+### 27/12/2026 : site blanc, 37 outils, une page par outil
+- `src/catalog.ts` = source unique : adresses, titres, textes, étapes et FAQ des 37 outils (fr + en). Ajouter un outil = une entrée ici + un `mount()` (voir `LOADERS` dans `src/main.ts`) + 2 aperçus `public/previews/{fr,en}/<id>.webp` (600 × 400).
 - `/` et `/fr/` = accueil avec recherche ; `/tools/…` et `/fr/outils/…` = outils ; `/pt-br/`, `/es/`, `/id/` = détourage seul. Pages écrites par `seo/build.mjs` à partir de `src/ui/site/views.ts`. Redirections 301 dans `dist/_redirects`.
-- Éditeur de design (refait le 27/12/2026, plein écran, plusieurs pages) : `src/ui/tools/design-maker/`. `design-maker` = état, gestes, clavier ; `ed` = contrat `Ed` et petits composants ; `panels` = 9 panneaux de gauche ; `toolbar` = options, mini-barre, clic droit ; `output` = export et présentation ; `scene` = dessin (même code écran et export) ; `shapes` = formes calculées ; `templates` = 19 modèles ; `store` = IndexedDB (`doc:<id>`, `last:<format>`, `uploads`, `brand`, `img:<id>`).
+- Éditeur de design (refait le 27/12/2026, plein écran, plusieurs pages) : `src/ui/tools/design-maker/`. `design-maker` = état, gestes, clavier ; `ed` = contrat `Ed` et petits composants ; `panels` = 9 panneaux de gauche ; `toolbar` = options, mini-barre, clic droit ; `output` = export et présentation ; `scene` = dessin (même code écran et export) ; `shapes` = formes calculées ; `templates` = 19 modèles ; `styles` = palettes, duos de polices, vérification avant téléchargement ; `filters` = retouches photo ; `mockups`, `media` (MP4, GIF), `pptx`, `finder` (Ctrl K), `coach` (premiers pas) ; `store` = IndexedDB (`doc:<id>`, `last:<format>`, `uploads`, `brand`, `img:<id>`).
+- Montage vidéo : `src/ui/tools/montage/` (`timeline` = calculs testés seuls, `montage` = écran et export mediabunny). Rien n'est sauvegardé entre deux visites.
+- Accueil : `homeHtml()` dans `views.ts`. Vignettes `public/templates/{fr,en}/` : `node scripts/template-shots.mjs` (serveur de dev lancé). `?template=<id>` ouvre un modèle, `?doc=<id>` un projet.
+- Règles d'ergonomie et sources : `docs/UX.md`.
 - `public/elements/library.json` (icônes et illustrations MIT) et `icons.ts` : générés, ne pas lire ni modifier à la main (`scripts/build-elements.mjs`).
 - Compte mis de côté : `src/ui/auth/` et `/api/auth/*` existent encore, aucun bouton n'y mène.
 - Tests : `tests/e2e/tools.spec.ts` ouvre chaque outil, dépose un vrai fichier et relit le résultat. Lighthouse local (mobile) : 96 à 100 en performance, 100 en accessibilité et SEO.

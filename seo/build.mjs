@@ -236,7 +236,7 @@ async function main() {
     const free = locale === "fr" ? "Gratuit, sans compte, sans envoi de fichier." : "Free, no account, no file upload.";
     await publish({ paths: HOME, locale, first: true, main: homeHtml(locale),
       title: locale === "fr" ? "Cutova : outils photo, PDF, vidéo et design gratuits" : "Cutova: Free Photo, PDF, Video and Design Tools",
-      description: locale === "fr" ? "Supprimer un fond, signer un PDF, créer un CV, une facture ou une affiche : 36 outils gratuits, sans compte, qui gardent vos fichiers sur votre appareil." : "Remove a background, sign a PDF, make a resume, an invoice or a poster: 36 free tools, no account, that keep your files on your device.",
+      description: locale === "fr" ? "Supprimer un fond, signer un PDF, créer un CV, une facture ou une affiche : 37 outils gratuits, sans compte, qui gardent vos fichiers sur votre appareil." : "Remove a background, sign a PDF, make a resume, an invoice or a poster: 37 free tools, no account, that keep your files on your device.",
       jsonLd: [webSiteLd({ name: site.brand, url: url(HOME[locale]), inLanguage: locale }), app(locale, site.brand, url(HOME[locale]), s.sub), faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
     await publish({ paths: INDEX, locale, main: indexHtml(locale),
       title: locale === "fr" ? "Tous les outils gratuits : photo, PDF, design, vidéo | Cutova" : "All Free Tools: Photo, PDF, Design, Video | Cutova",
