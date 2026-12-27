@@ -4,7 +4,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## État actuel (27/12/2026)
 - En ligne sur https://cutova.app : commit `809f8e3` (27/12/2026), branche `claude/project-thread-tlhwfw` (PR 8, vers `claude/project-thread-2rup4s`, PR 7) : images du carrousel, nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `15e01c7f` (`572502b`, anciennes images), `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
-- 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
+- 49 outils en français et en anglais (une page par outil), guides et usages dans les mêmes langues. 137 pages publiées.
 - Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
 - Connu : sans carte graphique, les tests d'IA dépassent parfois leur délai (`inference.spec.ts`, `webgpu.spec.ts`).
@@ -12,7 +12,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 ## Modules
 - `src/catalog.ts` : liste unique des outils (adresses, textes, recherche). Lue aussi par Node : aucun accès au DOM.
 - `src/main.ts` : aiguillage selon l'adresse. `src/front/` : **nouveau front**, repris du zip du propriétaire (27/12/2026) : `views.js` (HTML des pages), `home.js`, `core.js` (socle, Labo), `photo.js`, `pdf.js`, `docs.js`, `design.js`, `video.js`, `charts.js`, `pages.js` (textes, compte, 404), `engines.ts` (relie nos modèles d'IA). Fichiers servis : `public/app/`.
-- **Archives `/classic/tools/{slug}/` et `/classic/fr/outils/{slug}/`** : anciens studios, non indexés, sans lien. Ils rouvrent les projets déjà enregistrés et les partages (`?p= ?doc= ?cv= #s=`). Ne pas les retirer : `src/app.ts`, `src/ui/tools/`, `editors/`, `home/`, `cloud/`, `src/ui/site/views.ts`. L'espagnol s'en sert aussi.
+- **Archives `/classic/tools/{slug}/` et `/classic/fr/outils/{slug}/`** : anciens studios, non indexés, sans lien. Ils rouvrent les projets déjà enregistrés et les partages (`?p= ?doc= ?cv= #s=`). Ne pas les retirer : `src/app.ts`, `src/ui/tools/`, `editors/`, `home/`, `cloud/`, `src/ui/site/views.ts`.
 - Labo : créations gardées sur l'appareil (IndexedDB `cutova`), pas encore dans le compte.
 - `seo/build.mjs` : écrit toutes les pages, sitemaps, robots.txt, llms.txt. Textes : `content/*.json`.
 - `src/ui/dom.ts` : `h()`. `src/i18n/tr.ts` : `tr(fr, en)`.
@@ -43,7 +43,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - IA : nom, coordonnées et photo ne partent jamais ; `check()` retire les compétences inventées.
 
 ## Pages SEO
-- Anglais à la racine, `/fr/`, `/es/`. Trois langues seulement (27/12/2026) : pt-br et id retirés, leurs adresses sont redirigées par `seo/redirects.txt`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
+- Anglais à la racine, `/fr/`. Deux langues seulement : pt-br, id et es retirés (27/12/2026, à la demande du propriétaire pour l'espagnol), leurs adresses sont redirigées par `seo/redirects.txt`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
 - `/account/` et `/fr/compte/` : noindex.
 - Vignettes anglaises : `public/app/img/en/`, liste `EN_IMG` (`src/front/views.js`), refaites par `scripts/english-thumbs.mjs`. Les 14 du carrousel, en français et en anglais : `scripts/home-thumbs.mjs`, une photo différente par outil, sans cartes penchées ni couleurs vives. Après un changement, augmenter `?2` dans `imgSrc`.
 - Titre visible plus précis que le nom du menu : `HEADS` ; exemple dans l'aide : `SHOTS` (`src/front/views.js`), images par `scripts/tool-examples.mjs`. Titres Google : `src/catalog.ts`. Comparatif remove.bg : pages officielles lues le 27/12/2026, à revérifier de temps en temps.

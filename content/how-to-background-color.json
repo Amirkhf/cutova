@@ -109,60 +109,6 @@
           "a": "Le JPG donne le fichier le plus léger et est accepté partout. Le PNG garde tous les détails. Les deux utilisent la couleur de fond choisie."
         }
       ]
-    },
-    "es": {
-      "path": "/es/guias/cambiar-color-de-fondo-de-una-foto/",
-      "title": "Cómo Poner el Fondo de una Foto Blanco o de Cualquier Color | Cutova",
-      "description": "Pon tu foto sobre un fondo blanco puro o de color en segundos: ideal para fichas de producto, fotos de perfil y fotos tipo carné. Gratis, sin subir nada.",
-      "h1": "Cómo cambiar el fondo de una foto a blanco o a cualquier color",
-      "navLabel": "Cambiar el color de fondo",
-      "intro": [
-        "Los marketplaces suelen pedir fotos de producto con fondo blanco, y un fondo de color hace que una foto de perfil destaque. Puedes hacer ambas cosas en unos segundos."
-      ],
-      "totalTime": "PT1M",
-      "steps": [
-        {
-          "name": "Añade tu foto a Cutova",
-          "text": "Abre Cutova y elige, arrastra o pega la foto."
-        },
-        {
-          "name": "Espera el recorte",
-          "text": "La IA quita el fondo original automáticamente."
-        },
-        {
-          "name": "Elige un fondo",
-          "text": "En la pestaña Fondo, elige Blanco, o elige Color y selecciona cualquier color en el selector. La vista previa se actualiza al instante."
-        },
-        {
-          "name": "Descarga",
-          "text": "Elige JPG para el archivo más ligero, o PNG para una calidad sin pérdida, y haz clic en Descargar."
-        }
-      ],
-      "sections": [
-        {
-          "h2": "Blanco puro para fotos de producto",
-          "paragraphs": [
-            "Muchos marketplaces recomiendan o exigen un fondo blanco puro (#FFFFFF) en la imagen principal del producto. La opción Blanco de Cutova usa exactamente ese valor, a la resolución completa de tu foto.",
-            "Revisa siempre las normas de imagen actuales del marketplace en el que vendes, porque cambian con el tiempo."
-          ]
-        },
-        {
-          "h2": "Colores de marca y fotos de perfil",
-          "paragraphs": [
-            "Usa la opción Color con el color de tu marca para dar un aspecto uniforme a la página del equipo, o un color suave detrás de un retrato para redes sociales."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Puedo usar una foto como fondo nuevo?",
-          "a": "Sí. En la pestaña Fondo, elige Foto para usar una de las fotos de fondo gratuitas, o Desenfoque para mantener el fondo original desenfocado detrás del sujeto."
-        },
-        {
-          "q": "¿Qué formato elijo con un fondo de color?",
-          "a": "JPG da el archivo más ligero y se acepta en todas partes. PNG conserva todos los detalles. Ambos usan el color de fondo que hayas elegido."
-        }
-      ]
     }
   }
 }

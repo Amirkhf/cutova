@@ -81,46 +81,6 @@
           "a": "Oui : ouvrez l'onglet réseau de votre navigateur pendant le traitement d'une image. Vous verrez la page et les fichiers du modèle se télécharger, et quelques petits compteurs anonymes partir ; jamais votre image."
         }
       ]
-    },
-    "es": {
-      "path": "/es/para/empresas/",
-      "title": "Quitar Fondos de Forma Privada para Empresas | Cutova",
-      "description": "Quita fondos sin enviar imágenes de la empresa a ningún servidor. Útil para productos confidenciales, fotos del personal y documentos internos.",
-      "h1": "Quitar fondos sin que las imágenes de la empresa salgan de casa",
-      "card": {
-        "title": "Empresas",
-        "text": "Edición de imágenes que nunca envía archivos fuera de tus dispositivos."
-      },
-      "intro": [
-        "Enviar imágenes confidenciales a un servicio online puede ser un problema para muchas empresas. Con Cutova, el procesamiento ocurre en el dispositivo del empleado y no se sube nada."
-      ],
-      "sections": [
-        {
-          "h2": "Usos habituales",
-          "list": [
-            "Fotos del personal para directorios y acreditaciones",
-            "Imágenes de productos aún no lanzados",
-            "Presentaciones y documentos internos",
-            "Equipos con normas estrictas de protección de datos (RGPD)"
-          ]
-        },
-        {
-          "h2": "Cómo te ayuda Cutova",
-          "paragraphs": [
-            "Sin cuenta y sin datos sobre tus usuarios: la web entrega la aplicación y el modelo de IA, y solo recibe recuentos diarios anónimos (por ejemplo, el número de recortes), nunca imágenes ni datos personales. Tu equipo de seguridad puede comprobarlo con las herramientas de red del navegador."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "¿Hay un plan de pago o un contrato de soporte?",
-          "a": "Por ahora no. Cutova es una herramienta gratuita."
-        },
-        {
-          "q": "¿Podemos comprobar que no se sube nada?",
-          "a": "Sí: abre la pestaña Red del navegador mientras procesas una imagen. Verás cómo se descargan la página y los archivos del modelo, y cómo se envían unos pocos contadores anónimos diminutos; nunca tu imagen."
-        }
-      ]
     }
   }
 }

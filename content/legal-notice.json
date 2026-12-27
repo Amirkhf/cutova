@@ -82,46 +82,6 @@
           ]
         }
       ]
-    },
-    "es": {
-      "path": "/es/aviso-legal/",
-      "title": "Aviso legal del sitio | Cutova",
-      "description": "Aviso legal de Cutova: quién publica y aloja la herramienta gratuita para quitar fondos en el navegador, y a quién pertenece cada cosa.",
-      "h1": "Aviso legal",
-      "intro": [
-        "Esta página identifica a quién publica y aloja Cutova."
-      ],
-      "sections": [
-        {
-          "h2": "Titular",
-          "paragraphs": [
-            "Nombre o empresa: Amir Khelifi",
-            "Forma jurídica y número de registro (si es una empresa): No aplicable (particular, sin registro de empresa)",
-            "Dirección postal: De conformidad con el artículo 6-III-2 de la ley francesa n.º 2004-575 (LCEN), el titular, que actúa a título no profesional, ha comunicado sus datos de identificación al proveedor de alojamiento.",
-            "Correo de contacto: contact@cutova.app",
-            "Responsable de la publicación: Amir Khelifi"
-          ]
-        },
-        {
-          "h2": "Alojamiento",
-          "paragraphs": [
-            "La web está alojada por Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, Estados Unidos (Cloudflare Pages y Cloudflare R2).",
-            "Contrato y región de alojamiento: Cloudflare Pages (sitio web), Cloudflare R2 (almacenamiento de los modelos de IA) y Cloudflare D1 (base de estadísticas anónimas, región Europa Occidental)."
-          ]
-        },
-        {
-          "h2": "Propiedad intelectual",
-          "paragraphs": [
-            "El nombre Cutova, la interfaz, los textos y el código pertenecen al titular, salvo que se indique lo contrario. Los modelos de IA utilizados los publican sus autores con licencias abiertas (MIT y Apache-2.0); consulta la página de licencias del repositorio de código fuente."
-          ]
-        },
-        {
-          "h2": "Tus imágenes",
-          "paragraphs": [
-            "Las imágenes que procesas con Cutova nunca salen de tu dispositivo y siguen siendo totalmente tuyas. El titular nunca las recibe."
-          ]
-        }
-      ]
     }
   }
 }

@@ -119,11 +119,6 @@
 .s-faq p { padding: 0 0 18px; }
 
 /* Aide repliée. */
-.s-help { margin: 28px 0 10px; border-top: 1px solid var(--color-border-subtle); }
-.s-help > summary { display: inline-flex; align-items: center; min-height: 48px; color: var(--color-text-secondary); font-weight: 700; cursor: pointer; }
-.s-help > summary::after { content: "+"; margin-left: 10px; font-size: 1.3rem; font-weight: 500; }
-.s-help[open] > summary::after { content: "−"; }
-.s-help > summary:hover { color: var(--color-accent); }
 
 /* ── Page d'outil ───────────────────────────────────────────────────────── */
 .tool-head { max-width: 1360px; margin: 0 auto; padding: 18px 20px 22px; }
@@ -138,8 +133,7 @@
 body:has(.tool--studio) { display: flex; flex-direction: column; }
 .tool--studio { display: contents; }
 .tool--studio .tool-app { order: -1; min-height: 0; border: 0; }
-.tool--studio .tool-head, .tool--studio .tool-more { width: 100%; }
-.tool-more { max-width: 1360px; margin: 0 auto; padding: 0 20px 40px; }
+.tool--studio .tool-head { width: 100%; }
 .s-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .s-steps li { counter-increment: step; padding: 20px; border-radius: 18px; background: var(--g-soft); font-weight: 500; line-height: 1.45; }
 .s-steps li::before { content: counter(step); display: block; margin-bottom: 6px; color: var(--g); font-size: 1.7rem; font-weight: 800; line-height: 1; }
@@ -187,6 +181,3 @@ body:has(.tool--studio) { display: flex; flex-direction: column; }
   .h-group-head > a { padding: 0 11px; font-size: 0.88rem; }
       .ask ul { grid-template-columns: 1fr; }
 }
-/* Pages es : pas de menu central, les boutons restent groupés à droite. */
-.site-header:has(> .seo-nav) .site-logo { margin-right: auto; }
-.site-header > .seo-nav { margin-left: 0; }

@@ -109,60 +109,6 @@
           "a": "Le PNG est sans perte : aucun détail n'est perdu. Les fichiers peuvent être lourds pour les grandes photos ; utilisez le WebP si vous avez besoin d'un fichier plus léger."
         }
       ]
-    },
-    "es": {
-      "path": "/es/guias/crear-png-transparente/",
-      "title": "Cómo Hacer un PNG con Fondo Transparente | Cutova",
-      "description": "Convierte cualquier foto en un PNG con fondo transparente en segundos, gratis y a resolución completa. Descubre qué formato conserva la transparencia.",
-      "h1": "Cómo hacer un PNG con fondo transparente",
-      "navLabel": "Crear un PNG transparente",
-      "intro": [
-        "Un PNG transparente te permite colocar a una persona o un objeto en cualquier diapositiva, web o diseño sin un recuadro blanco alrededor. Así se crea uno a partir de una foto normal."
-      ],
-      "totalTime": "PT1M",
-      "steps": [
-        {
-          "name": "Añade tu foto a Cutova",
-          "text": "Abre Cutova y elige, arrastra o pega tu imagen (PNG, JPEG, WebP, AVIF o GIF)."
-        },
-        {
-          "name": "Deja que la IA quite el fondo",
-          "text": "En unos segundos, el fondo se sustituye por un damero: ese patrón significa \"transparente\"."
-        },
-        {
-          "name": "Deja \"Transparente\" seleccionado",
-          "text": "En la pestaña Fondo, deja marcada la opción Transparente."
-        },
-        {
-          "name": "Elige PNG y descarga",
-          "text": "Selecciona el formato PNG y haz clic en Descargar. Obtienes un PNG a resolución completa con canal alfa."
-        }
-      ],
-      "sections": [
-        {
-          "h2": "PNG, WebP o JPG: ¿cuál conserva la transparencia?",
-          "paragraphs": [
-            "PNG y WebP guardan la transparencia. PNG es la opción más segura por compatibilidad (documentos de oficina, programas de diseño). WebP genera archivos más ligeros y es ideal para webs.",
-            "JPG no puede guardar transparencia. Si eliges JPG, Cutova rellena el fondo con blanco o con el color que hayas elegido."
-          ]
-        },
-        {
-          "h2": "¿Por qué aparece un damero?",
-          "paragraphs": [
-            "Los editores de imagen muestran las zonas transparentes como un damero gris y blanco. No forma parte de tu imagen: cuando colocas el PNG en una página, esas zonas dejan ver lo que haya detrás."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "Mi PNG sale con fondo blanco en otra aplicación. ¿Por qué?",
-          "a": "Algunas aplicaciones muestran la transparencia en blanco, o quizá descargaste un JPG. Comprueba que el archivo termina en .png y ábrelo en una aplicación compatible con transparencias."
-        },
-        {
-          "q": "¿El PNG está comprimido?",
-          "a": "PNG es un formato sin pérdida: no se pierde ningún detalle. Con fotos grandes los archivos pueden pesar bastante; usa WebP si necesitas un archivo más ligero."
-        }
-      ]
     }
   }
 }
