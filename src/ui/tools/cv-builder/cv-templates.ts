@@ -1,6 +1,5 @@
 import { tr } from "../../../i18n/tr.ts";
-import { IMPORTED, lookTemplate } from "./cv-look.ts";
-import type { Cv, PhotoShape, SAMPLES } from "./cv-model.ts";
+import type { PhotoShape, SAMPLES } from "./cv-model.ts";
 
 export type Kind = "simple" | "modern" | "elegant" | "creative" | "student" | "ats";
 
@@ -87,5 +86,3 @@ export const TEMPLATES: CvTemplate[] = [
 /** Anciens modèles déjà enregistrés sur les appareils. */
 const RENAMED: Record<string, string> = { colonne: "rivage", classique: "clair", bandeau: "banniere", minimal: "nordique" };
 export const templateOf = (id: string): CvTemplate => TEMPLATES.find((t) => t.id === (RENAMED[id] ?? id)) ?? TEMPLATES[0];
-/** Le modèle d'un CV : celui de la galerie, ou le style de l'ancien CV importé. */
-export const designOf = (cv: Pick<Cv, "template" | "look">): CvTemplate => (cv.template === IMPORTED && cv.look ? lookTemplate(cv.look, tr("Mon ancien CV", "My old resume")) : templateOf(cv.template));

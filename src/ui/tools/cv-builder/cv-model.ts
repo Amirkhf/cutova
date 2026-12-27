@@ -1,5 +1,4 @@
 import { tr } from "../../../i18n/tr.ts";
-import { cleanLook, type Look } from "./cv-look.ts";
 import type { Row } from "../../editors/sheet-editor.ts";
 
 export type PhotoShape = "circle" | "rounded" | "square" | "portrait" | "arch" | "hexagon" | "blob" | "squircle";
@@ -24,8 +23,6 @@ export interface Cv {
   /** Rubriques masquées et ordre des rubriques principales. */
   hidden?: string[];
   order?: string[];
-  /** Style relevé dans l'ancien CV importé (modèle « import »). */
-  look?: Look;
 }
 
 export { CV_KEY } from "./cv-store.ts";
@@ -115,6 +112,6 @@ export function cleanCv(data: Partial<Cv>): Cv {
     photo: image(data.photo), photoSource: image(data.photoSource) || undefined, photoShape: data.photoShape,
     photoView: view && [view.zoom, view.x, view.y].every(Number.isFinite) ? { zoom: view.zoom, x: view.x, y: view.y } : undefined,
     font: typeof data.font === "string" && /^[A-Z][\w ]{2,30}$/.test(data.font) ? data.font : undefined, scale: Number(data.scale) || 1,
-    fields: row(data.fields), exp: rows(data.exp), edu: rows(data.edu), projects: rows(data.projects), hidden: names(data.hidden), order: names(data.order), look: cleanLook(data.look),
+    fields: row(data.fields), exp: rows(data.exp), edu: rows(data.edu), projects: rows(data.projects), hidden: names(data.hidden), order: names(data.order),
   };
 }

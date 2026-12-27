@@ -23,9 +23,9 @@ export interface PdfFonts {
 
 const DEFAULT = "Schibsted Grotesk";
 /** Familles utilisables sur une feuille ; les mêmes que dans ui/editors/sheet-fonts.css. */
-export const SHEET_FONTS = [DEFAULT, "Lato", "Montserrat", "Poppins", "Raleway", "Space Grotesk", "Roboto Condensed", "Oswald", "Lora", "Merriweather", "Source Serif 4", "Playfair Display", "Open Sans", "Roboto", "Arimo", "Carlito", "Tinos"];
+export const SHEET_FONTS = [DEFAULT, "Lato", "Montserrat", "Poppins", "Raleway", "Space Grotesk", "Roboto Condensed", "Oswald", "Lora", "Merriweather", "Source Serif 4", "Playfair Display"];
 
-const FILES = import.meta.glob<string>("/node_modules/@fontsource/{schibsted-grotesk,lato,montserrat,poppins,raleway,space-grotesk,roboto-condensed,oswald,lora,merriweather,source-serif-4,playfair-display,open-sans,roboto,arimo,carlito,tinos}/files/*-latin{,-ext}-{400,700}-{normal,italic}.woff", { query: "?url", import: "default", eager: true });
+const FILES = import.meta.glob<string>("/node_modules/@fontsource/{schibsted-grotesk,lato,montserrat,poppins,raleway,space-grotesk,roboto-condensed,oswald,lora,merriweather,source-serif-4,playfair-display}/files/*-latin{,-ext}-{400,700}-{normal,italic}.woff", { query: "?url", import: "default", eager: true });
 
 interface Face { font: PDFFont; chars: Set<number> }
 

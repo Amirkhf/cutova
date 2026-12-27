@@ -263,7 +263,7 @@ async function main() {
       summary: `Cutova is a free website with ${TOOLS.length} tools for photos, PDFs, documents, design and video. Files are processed in the browser, no account is required and there is no watermark. Projects are stored online only when the user chooses to save or share them.`,
       details: [
         "Background removal: free, no account, full-resolution download (up to about 50 megapixels on desktop), input PNG/JPEG/WebP/AVIF/GIF up to 50 MB, output transparent PNG, WebP or JPG.",
-        "Resume builder: 50 templates, import from PDF or Word, photo, comparison with a job ad, PDF export with selectable text. Document editor: real A4 pages, automatic outline, export to PDF and Word, sharing by link with view, comment or edit rights.",
+        "Resume builder: 50 templates, photo, comparison with a job ad, PDF export with selectable text. Document editor: real A4 pages, automatic outline, export to PDF and Word, sharing by link with view, comment or edit rights.",
         "Design editor: 27 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), about 90 templates, export to PNG, JPG, PDF, PowerPoint, GIF and MP4. Video editor: several clips, titles, captions, music, voice recording, transitions, MP4 export.",
         "Cutova Plus (optional subscription): edit projects shared by other people, tailor a resume to a job ad with AI. Everything else is free.",
         "Models: BiRefNet_lite (MIT) on WebGPU, ormbg (Apache-2.0) on CPU/WebAssembly. All tools are available in English and French; background removal also in Spanish.",

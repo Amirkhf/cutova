@@ -2,8 +2,7 @@ import { h } from "../../dom.ts";
 import { tr } from "../../../i18n/tr.ts";
 import { lines, type Row } from "../../editors/sheet-editor.ts";
 import { list, MAIN_ORDER, SECTIONS, type Cv } from "./cv-model.ts";
-import type { Look } from "./cv-look.ts";
-import { designOf, type CvTemplate } from "./cv-templates.ts";
+import { templateOf, type CvTemplate } from "./cv-templates.ts";
 import "./cv-sheet.css";
 import "../../editors/sheet-fonts.css";
 
@@ -23,19 +22,15 @@ function skill(text: string, style: CvTemplate["skills"]): HTMLElement {
 class Pieces {
   readonly cv: Cv;
   readonly t: CvTemplate;
-  /** Style de l'ancien CV, seulement si c'est lui qui est affiché. */
-  readonly look?: Look;
   private rank = 0;
-  constructor(cv: Cv, t: CvTemplate) { this.cv = cv; this.t = t; if (t.layout === "import") this.look = cv.look; }
+  constructor(cv: Cv, t: CvTemplate) { this.cv = cv; this.t = t; }
 
   photo(): Item { return !!this.cv.photo && h("img.cv-photo", { src: this.cv.photo, alt: "" }); }
 
   name(split = false): HTMLElement {
-    const { prenom = "", nom: last = "" } = this.cv.fields;
-    const nom = this.look?.on.capLast ? last.toUpperCase() : last;
-    if (this.look?.on.last) return h("p.cv-name", {}, `${nom} ${prenom}`.trim() || tr("Votre nom", "Your name"));
+    const { prenom = "", nom = "" } = this.cv.fields;
     const full = [prenom, nom].filter(Boolean).join(" ") || tr("Votre nom", "Your name");
-    return (split || this.look?.on.nameMix) && prenom && nom ? h("p.cv-name", {}, h("span", {}, prenom), " ", h("b", {}, nom)) : h("p.cv-name", {}, full);
+    return split && prenom && nom ? h("p.cv-name", {}, h("span", {}, prenom), " ", h("b", {}, nom)) : h("p.cv-name", {}, full);
   }
   job(): Item { return !!this.cv.fields.titre && h("p.cv-job", {}, this.cv.fields.titre); }
   title(split = false): HTMLElement { return div("cv-title", this.name(split), this.job()); }
@@ -49,9 +44,7 @@ class Pieces {
   initials(): HTMLElement { const f = this.cv.fields; return h("p.cv-mono", {}, `${f.prenom?.[0] ?? ""}${f.nom?.[0] ?? ""}`.toUpperCase() || "CV"); }
 
   private entry(r: Row): HTMLElement {
-    // Poste et entreprise étaient sur la même ligne : ils y restent.
-    const sep = this.look?.sep;
-    const what = div("cv-what", h("h3", {}, sep ? [r.a, r.b].filter(Boolean).join(sep) : r.a || r.b || ""), !sep && !!(r.a && r.b) && h("p.cv-where", {}, r.b), lines(r.d).length > 0 && h("ul.cv-tasks", {}, ...lines(r.d).map((s) => h("li", {}, s.replace(/^[-•*]\s*/, "")))));
+    const what = div("cv-what", h("h3", {}, r.a || r.b || ""), !!(r.a && r.b) && h("p.cv-where", {}, r.b), lines(r.d).length > 0 && h("ul.cv-tasks", {}, ...lines(r.d).map((s) => h("li", {}, s.replace(/^[-•*]\s*/, "")))));
     return div("cv-item", !!r.c && h("p.cv-date", {}, r.c), h("i.cv-dot"), what);
   }
 
@@ -62,8 +55,6 @@ class Pieces {
     if (id === "contact") return this.contacts;
     if (id === "profil") return lines(cv.fields.profil).map((s) => h("p", {}, s));
     const items = list(cv.fields[id]);
-    const style = this.look?.lists[id];
-    if (style && items.length) return [style === "text" ? h("p", {}, items.join(", ")) : h((style === "chips" ? "ul.cv-list.sk-chips" : `ul.cv-list.is-${style}`) as "ul", {}, ...items.map((s) => skill(s, style === "chips" ? "chips" : "list")))];
     return items.length ? [h(`ul.cv-list.sk-${id === "skills" ? t.skills : t.skills === "inline" ? "inline" : "list"}` as "ul", {}, ...items.map((s) => skill(s, id === "skills" ? t.skills : "list")))] : [];
   }
 
@@ -72,8 +63,7 @@ class Pieces {
     const body = this.body(id);
     if (!body.length) return null;
     this.rank++;
-    const label = this.look?.labels[id] ?? SECTIONS[id];
-    return h(`section.cv-sec.sec-${id}` as "section", {}, label !== "" && h("h2", {}, this.t.head === "number" ? h("span.cv-num", {}, String(this.rank).padStart(2, "0")) : null, h("span", {}, label), h("i.cv-rule")), div("cv-content", ...body));
+    return h(`section.cv-sec.sec-${id}` as "section", {}, h("h2", {}, this.t.head === "number" ? h("span.cv-num", {}, String(this.rank).padStart(2, "0")) : null, h("span", {}, SECTIONS[id]), h("i.cv-rule")), div("cv-content", ...body));
   }
   sections(ids: string[]): Item[] { return ids.map((id) => this.section(id)); }
   /** Rubriques longues, dans l'ordre choisi par la personne. */
@@ -100,17 +90,6 @@ const LAYOUTS: Record<string, (p: Pieces) => Item[]> = {
   strip: (p) => [div("cv-band", p.initials()), div("cv-page", div("cv-head", p.title(), p.photo()), p.contactLine(), div("cv-main", ...p.main(), div("cv-pair", ...p.sections(REST))))],
   medal: (p) => [div("cv-head", p.title(true)), div("cv-seal", p.photo() || p.initials()), p.contactLine(), div("cv-main", ...p.main()), div("cv-side", ...p.sections(REST))],
   footer: (p) => [div("cv-head", p.photo(), p.title(), p.contactLine()), div("cv-main", ...p.main()), div("cv-foot", ...p.sections(REST))],
-  import: (p) => {
-    const l = p.look!;
-    const at = (where: Look["photo"][]) => where.includes(l.photo) && p.photo();
-    const placed = [...l.sideIds, ...l.mainIds];
-    // Même ordre que dans l'ancien CV ; la personne peut ensuite déplacer les rubriques principales.
-    const main = [...l.mainIds, ...[...MAIN_ORDER, ...REST].filter((id) => !placed.includes(id))];
-    const moved = [...new Set([...(p.cv.order ?? []), ...main])].filter((id) => MAIN_ORDER.includes(id) && main.includes(id));
-    const head = div(`cv-head.ph-${l.photo}`, at(["left", "right", "top"]), div("cv-title", p.name(l.on.split), p.job(), !placed.includes("contact") && p.contactLine()));
-    const mainPart = div("cv-main", l.head === "main" && head, ...p.sections(main.map((id) => (MAIN_ORDER.includes(id) ? moved.shift()! : id))));
-    return [l.head === "full" && head, l.side !== "none" ? div("cv-side", at(["side"]), l.head === "side" && head, ...p.sections(l.sideIds)) : false, mainPart];
-  },
   frame: (p) => [div("cv-page", div("cv-head", p.photo(), p.title(), p.contactLine()), div("cv-main", ...p.main()), div("cv-pair", ...p.sections(REST)))],
 };
 
@@ -123,20 +102,8 @@ export function inkOf(hex: string): string {
   return `rgb(${c.map(Math.round).join(", ")})`;
 }
 
-/** Applique à la feuille le style relevé dans l'ancien CV. */
-function dress(el: HTMLElement, l: Look, accent: string, zoom: number, font?: string): void {
-  const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-  for (const [k, v] of Object.entries(l.colors)) el.style.setProperty(`--c-${kebab(k)}`, !v ? "transparent" : v === l.accent ? accent : v);
-  for (const [k, v] of Object.entries(l.px)) el.style.setProperty(`--p-${kebab(k)}`, ["h2", "name", "job", "before", "after"].includes(k) ? `${v / l.px.text}em` : k === "line" ? String(v) : `${v}px`);
-  el.style.setProperty("--name-font", `"${font || l.fonts[2]}"`);
-  el.style.fontSize = `${l.px.text * zoom}px`;
-  el.classList.add(`side-${l.side}`, `at-${l.head}`, `rule-${l.rule}`, `date-${l.date}`, `align-${l.align}`, `salign-${l.sideAlign}`, ...Object.entries(l.on).filter(([, v]) => v).map(([k]) => `is-${kebab(k)}`));
-  if (l.colors.headBg) el.classList.add("has-band");
-  if (l.colors.h2bg) el.classList.add("has-h2bg");
-}
-
 export function sheet(cv: Cv): HTMLElement {
-  const t = designOf(cv);
+  const t = templateOf(cv.template);
   const el = h(`div.cv.lay-${t.layout}.head-${t.head}` as "div", {}, ...LAYOUTS[t.layout](new Pieces(cv, t)).filter((n): n is Node => !!n));
   const color = /^#[\da-f]{6}$/i.test(cv.color) ? cv.color : t.color;
   el.style.setProperty("--cv", color);
@@ -144,9 +111,7 @@ export function sheet(cv: Cv): HTMLElement {
   el.style.setProperty("--on", 1.05 / (light(rgb(color)) + 0.05) >= 4.5 ? "#ffffff" : "#17181c");
   el.style.setProperty("--title", `"${cv.font || t.fonts[0]}"`);
   el.style.setProperty("--text", `"${cv.font || t.fonts[1]}"`);
-  const zoom = Math.min(1.3, Math.max(0.7, cv.scale ?? 1));
-  el.style.fontSize = `${14 * zoom}px`;
-  if (t.layout === "import") dress(el, cv.look!, color, zoom, cv.font);
+  el.style.fontSize = `${14 * Math.min(1.3, Math.max(0.7, cv.scale ?? 1))}px`;
   return el;
 }
 

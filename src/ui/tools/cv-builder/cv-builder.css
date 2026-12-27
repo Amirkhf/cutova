@@ -10,8 +10,6 @@
 .cv-start-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; margin-bottom: 26px; padding: 28px 32px; border-radius: 24px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border-subtle); }
 .cv-start-top h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -0.03em; }
 .cv-start-top p { margin: 0; font-size: 16px; }
-.cv-start-do { display: grid; gap: 8px; max-width: 320px; }
-.cv-start-do .st-small { font-size: 13px; }
 
 .cv-models { display: grid; gap: 14px; }
 .cv-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 12px; }
@@ -33,9 +31,6 @@
 .cv-order { display: grid; margin: 0; padding: 0; list-style: none; }
 .cv-order li { display: flex; align-items: center; min-height: 44px; }
 .cv-order .st-check { flex: 1; }
-.cv-report { display: grid; justify-items: start; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--color-ok-soft); }
-.cv-report p { margin: 0; font-size: 13px; }
-.cv-report .st-btn { background: var(--color-surface); }
 
 .cv-shot { width: 150px; margin: 4px auto; }
 .cv-crop { display: grid; gap: 10px; }

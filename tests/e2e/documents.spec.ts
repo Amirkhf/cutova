@@ -15,31 +15,35 @@ async function samplePdf(pages: number) {
   return { name: "essai.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
 }
 
-const OLD_CV = `Camille Martin
-Chargée de clientèle
-camille@exemple.fr
-06 12 34 56 78
+/** Crée un CV à la main depuis l'écran de départ : modèle, coordonnées, expérience, formation, compétences. */
+async function writeCv(page: import("@playwright/test").Page): Promise<void> {
+  await page.locator(".cv-start .cv-gallery button").first().click();
+  for (const [name, value] of Object.entries({ prenom: "Camille", nom: "Martin", titre: "Chargée de clientèle", email: "camille@exemple.fr", tel: "06 12 34 56 78", ville: "Lyon" })) await page.locator(`.st-panel [name=${name}]`).fill(value);
+  const fill = async (block: string, values: Record<string, string>) => {
+    const box = page.locator("details.cv-block").filter({ has: page.locator("summary", { hasText: block }) });
+    if (!(await box.evaluate((d: HTMLDetailsElement) => d.open))) await box.locator("summary").first().click();
+    for (const [name, value] of Object.entries(values)) await box.locator(`[name=${name}]`).first().fill(value);
+  };
+  await fill("Expériences", { a: "Chargée de clientèle", b: "Assurances Rouget, Lyon", c: "2021 - 2025", d: "Suivi de 200 clients\nTraitement des réclamations" });
+  await fill("Formation", { a: "BTS Négociation", b: "Lycée Lumière, Lyon", c: "2019 - 2021" });
+  await fill("Compétences", { skills: "Excel, Accueil, Vente" });
+}
 
-EXPÉRIENCES
-Chargée de clientèle, Assurances Rouget, Lyon
-2021 - 2025
-- Suivi de 200 clients
-- Traitement des réclamations
-
-FORMATION
-BTS Négociation, Lycée Lumière, Lyon
-2019 - 2021
-
-COMPÉTENCES
-Excel, Accueil, Vente
-`;
-test("CV : ancien CV importé, modèle changé, PDF d'une puis de plusieurs pages, sauvegarde", async ({ page }) => {
+test("CV : créé de A à Z avec photo, modèle changé, PDF d'une puis de plusieurs pages, sauvegarde", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/fr/outils/creer-cv/");
-  await page.locator("#app input[type=file]").first().setInputFiles({ name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from(OLD_CV) });
+  await expect(page.getByText(/import/i)).toHaveCount(0);
+  await writeCv(page);
   const sheet = page.locator(".st-main .cv, .st-stage .cv").first();
   await expect(sheet).toContainText("Suivi de 200 clients");
-  await expect(page.locator("input[name=email]")).toHaveValue("camille@exemple.fr");
+  // Photo : ajoutée, puis changée de forme.
+  await page.getByRole("button", { name: "Photo", exact: true }).click();
+  await page.locator(".st-panel input[type=file]").setInputFiles("public/photos/portrait-1.webp");
+  const photo = sheet.locator(".cv-photo");
+  await expect(photo).toHaveAttribute("src", /^data:image\/png/);
+  const round = await photo.getAttribute("src");
+  await page.getByRole("button", { name: "Hexagone", exact: true }).click();
+  await expect.poll(() => photo.getAttribute("src")).not.toBe(round);
   // La CSP interdit les styles en ligne : l'aperçu doit garder sa largeur A4.
   await expect(sheet).toHaveCSS("width", "794px");
   await page.getByRole("button", { name: "Modèles", exact: true }).click();
@@ -62,7 +66,7 @@ test("CV : ancien CV importé, modèle changé, PDF d'une puis de plusieurs page
 test("CV : chacun des 50 modèles donne un PDF sur le site construit", async ({ page }) => {
   test.setTimeout(420_000);
   await page.goto("/fr/outils/creer-cv/");
-  await page.locator("#app input[type=file]").first().setInputFiles({ name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from(OLD_CV) });
+  await writeCv(page);
   await page.getByRole("button", { name: "Modèles", exact: true }).click();
   const models = page.locator(".st-panel .cv-gallery button");
   await expect(models).toHaveCount(50);
@@ -145,37 +149,20 @@ test("Rapport : téléchargé en PDF protégé, avec le mot de passe proposé", 
   expect(await opens(data, password)).toBeGreaterThan(4);
 });
 
-test("CV : l'ancien CV garde sa photo, ses couleurs, sa police et ses colonnes ; « Mes CV » les retrouve tous", async ({ page }) => {
+test("CV : « Mes CV » et « Mes projets » gardent chaque CV", async ({ page }) => {
   test.setTimeout(120_000);
   page.on("dialog", (d) => void d.accept());
   await page.goto("/fr/outils/creer-cv/");
-  const file = page.locator("#app input[type=file]").first();
-  const sheet = page.locator(".cv-view .cv");
-  await file.setInputFiles("tests/fixtures/ancien-cv.pdf");
-  await expect(sheet).toHaveClass(/lay-import/, { timeout: 20_000 });
-  await expect(sheet.locator(".cv-side .cv-photo")).toHaveAttribute("src", /^data:image\/png/);
-  await expect(sheet.locator(".cv-side")).toHaveCSS("background-color", "rgb(36, 72, 90)");
-  await expect(sheet.locator(".cv-main .cv-name")).toHaveText("Lina Morel");
-  await expect(sheet.locator(".cv-main .cv-name")).toHaveCSS("font-family", /Poppins/);
-  await expect(sheet.locator(".cv-main h3").first()).toHaveCSS("font-family", /Open Sans/);
-  await expect(sheet.locator(".sec-exp h2")).toHaveText("EXPÉRIENCES PROFESSIONNELLES");
-  expect((await saved(page, "Télécharger")).getPageCount()).toBe(1);
-
-  // Un modèle, puis retour au style d'origine.
-  await page.getByRole("button", { name: "Modèles", exact: true }).click();
-  await page.locator(".st-panel .cv-model").nth(3).click();
-  await expect(sheet).not.toHaveClass(/lay-import/);
-  await page.locator(".st-panel .cv-model").first().click();
-  await expect(sheet).toHaveClass(/lay-import/);
-
-  // Un deuxième import n'écrase pas le premier.
-  await page.getByRole("button", { name: "Mes CV", exact: true }).click();
-  await page.locator(".st-panel input[type=file]").first().setInputFiles("tests/fixtures/ancien-cv.docx");
-  await expect(sheet.locator(".cv-name")).toHaveText("Inès ROBERT", { timeout: 20_000 });
-  await expect(sheet.locator(".cv-side .cv-photo")).toBeVisible();
-  await expect(sheet.locator(".cv-side")).toHaveCSS("background-color", "rgb(227, 241, 234)");
-  await page.getByRole("button", { name: "Mes CV", exact: true }).click();
-  await expect(page.locator(".st-panel .cv-mine > li")).toHaveCount(2);
+  await writeCv(page);
+  const tab = page.getByRole("button", { name: "Mes CV", exact: true });
+  await tab.click();
+  await expect(page.locator(".st-panel .cv-mine > li input")).toHaveCount(1);
+  // Un nouveau CV n'écrase pas le premier.
+  await page.getByRole("button", { name: "Nouveau CV" }).click();
+  await writeCv(page);
+  await page.locator(".st-panel [name=prenom]").fill("Lina");
+  await tab.click();
+  await expect(page.locator(".st-panel .cv-mine > li input")).toHaveCount(2);
   await page.locator(".st-panel").getByLabel("Nom du CV").first().fill("CV boutique");
   await page.locator(".st-panel").getByLabel("Nom du CV").first().press("Enter");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -185,9 +172,9 @@ test("CV : l'ancien CV garde sa photo, ses couleurs, sa police et ses colonnes ;
   const cards = page.locator(".ac-local .h-recent > ul > li");
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText("CV boutique");
-  await expect(cards.first().locator(".cv")).toHaveClass(/lay-import/);
+  await expect(cards.first().locator(".cv")).toContainText("Lina Martin");
   await cards.nth(1).getByRole("link").click();
-  await expect(page.locator(".cv-view .cv-name")).toHaveText("Lina Morel");
+  await expect(page.locator(".cv-view .cv-name")).toHaveText("Camille Martin");
   await page.goto("/fr/compte/");
   await page.locator(".ac-local .h-recent > ul > li").first().getByRole("button").click();
   await expect(cards).toHaveCount(1);

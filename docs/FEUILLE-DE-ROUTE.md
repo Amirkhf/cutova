@@ -18,7 +18,7 @@ des licences et un budget. À décider quand le site aura des visiteurs.
 |---|---|---|---|
 | Supprimer le fond, lot, HD | remove.bg, Photoroom, Canva Pro | Fait | |
 | Agrandir, compresser, flouter, texte, réglages | Adobe Express, iLoveIMG | **Fait**, testé un par un | |
-| CV : 50 modèles, import PDF / Word, photo (8 formes), comparaison avec une annonce, vrai PDF | Canva, FlowCV, Zety | **Fait** | |
+| CV : 50 modèles, photo (8 formes), comparaison avec une annonce, vrai PDF | Canva, FlowCV, Zety | **Fait** | |
 | PDF : réunir, trier, tourner, supprimer, découper | iLovePDF, Smallpdf | **Fait** | |
 | PDF : écrire, signer, numéroter, filigrane, vers JPG, depuis image | iLovePDF, Smallpdf | **Fait** | |
 | Vidéo : couper, vertical / carré, sous-titres, sans son, MP4 | CapCut, Adobe Express | **Fait** | |

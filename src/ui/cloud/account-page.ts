@@ -23,7 +23,7 @@ function onDevice(): HTMLElement {
     const items = await localProjects(lang);
     const card = (p: (typeof items)[number]) => localCard(p, lang, h("div.lp-do", {}, h("small", {}, day(p.updated)), h("button", { type: "button", aria: { label: `${tr("Supprimer", "Delete")} ${p.name}` }, onclick: () => { if (confirm(tr(`Supprimer « ${p.name} » de cet appareil ?`, `Delete “${p.name}” from this device?`))) void p.erase().then(draw); } }, tr("Supprimer", "Delete"))));
     zone.replaceChildren(h("h2", {}, tr("Sur cet appareil", "On this device")),
-      items.length ? h("div.h-recent", {}, h("ul", {}, ...items.map(card))) : h("p", {}, tr("Rien pour l'instant. Vos CV et vos designs se rangent ici tout seuls. ", "Nothing yet. Your resumes and designs are kept here automatically. "), h("a", { href: toolPath(toolById("cv"), lang) }, tr("Créer ou importer un CV", "Create or import a resume"))));
+      items.length ? h("div.h-recent", {}, h("ul", {}, ...items.map(card))) : h("p", {}, tr("Rien pour l'instant. Vos CV et vos designs se rangent ici tout seuls. ", "Nothing yet. Your resumes and designs are kept here automatically. "), h("a", { href: toolPath(toolById("cv"), lang) }, tr("Créer un CV", "Create a resume"))));
     if (location.hash === "#projets") zone.scrollIntoView();
   };
   void draw();
