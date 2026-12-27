@@ -22,7 +22,7 @@ async function reviewShot(page: Page, name: string): Promise<void> {
 }
 
 async function processPhoto(page: Page, files: string[] = [PHOTO]): Promise<void> {
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.setInputFiles('.upload-card input[type="file"]', files);
   await expect(page.locator(".result-panel")).toHaveAttribute("data-state", "done", { timeout: 300_000 });
 }

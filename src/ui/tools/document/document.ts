@@ -2,7 +2,7 @@ import { Editor, type JSONContent } from "@tiptap/core";
 import { SHEET_FONTS } from "../../../core/export/pdf-fonts.ts";
 import { PAGE_H } from "../../../core/export/dom-to-pdf.ts";
 import { tr } from "../../../i18n/tr.ts";
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { projectBar } from "../../cloud/project-bar.ts";
 import { filePicker, h, saveFile } from "../../dom.ts";
 import type { IconName } from "../../editors/icons.ts";

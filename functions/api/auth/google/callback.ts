@@ -95,7 +95,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
 
   if (profile.name && !user.name) {
     await env.DB.prepare("UPDATE users SET name = ?, updated_at = ? WHERE id = ?")
-      .bind(profile.name, now, user.id)
+      .bind(profile.name.slice(0, 100), now, user.id)
       .run();
   }
 

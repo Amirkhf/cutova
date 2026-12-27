@@ -38,6 +38,11 @@ Hugging Face.
 | @fontsource : satisfy, permanent-marker | voir package-lock | Apache-2.0 | champ `license` de chaque paquet | 2026-12-27 |
 | Openverse (recherche de photos, API) | service en ligne | seules les photos CC0 et domaine public sont proposées | `edge/photos.ts` | 2026-12-27 |
 | Photos `public/photos/`, sons et musiques `public/sounds/` | sans version | licence Pexels ; bruitages CC0 ; musiques composées pour Cutova avec des sons CC0 | `SOURCES.md` de chaque dossier | 2026-12-27 |
+| Bibliothèques du nouveau front, servies telles quelles dans `public/app/lib/` : fabric, fflate, @pdf-lib/fontkit, pdfmake 0.3.16, qrcode-generator, docx, gifenc, pdf-lib (dérivée avec mot de passe, version non indiquée dans le fichier) | voir l'en-tête de chaque fichier | MIT | npm registry (`npm view`) et en-tête des fichiers | 2026-12-27 |
+| pdf.js (`public/app/lib/pdf.min.js`, `pdf.worker.min.js`) ; `isEvalSupported: false` obligatoire (CVE-2024-4367) | 3.11.174 | Apache-2.0 | en-tête des fichiers | 2026-12-27 |
+| mediabunny et @mediabunny/mp3-encoder (`public/app/lib/`), utilisées sans modification ; l'encodeur MP3 contient LAME (LGPL-2.0) | 1.x | MPL-2.0 ; LAME sous LGPL | npm registry (`npm view`) et en-tête des fichiers | 2026-12-27 |
+| Polices `public/app/fonts/` (Anton, Lora, Pacifico, Playfair Display, Poppins, Schibsted Grotesk) et @fontsource-variable/schibsted-grotesk | — | OFL-1.1 | Google Fonts, champ `license` du paquet | 2026-12-27 |
+| Photos et vidéo `public/app/img/`, `public/app/samples/` | — | **NON VÉRIFIÉE** : fournies par le propriétaire, origine à confirmer | `public/app/SOURCES.md` | 2026-12-27 |
 | @axe-core/playwright (tests d'accessibilité, dev uniquement) | 4.14.0 | MPL-2.0 | npm registry (`npm view`) | 2026-10-31 |
 
 ## Données de test (non distribuées sur le site)

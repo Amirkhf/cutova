@@ -60,7 +60,7 @@ test("parcours complet : choisir, glisser, coller, exemple → détourage → ch
   const network = watchNetwork(page);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
 
   // 1. Quatre façons d'ajouter une image : exemple (tant que la carte d'envoi les montre), puis
   //    sélecteur de fichiers, glisser-déposer et collage (toujours actifs sur la page).
@@ -129,7 +129,7 @@ const pngHeader = (w: number, h: number) =>
 test("robustesse : chaque fichier piégé donne un message clair, jamais de plantage", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   const alert = page.locator(".upload-status");
   const cases: { name: string; mimeType: string; buffer: Buffer; expected: RegExp }[] = [
     { name: "vide.png", mimeType: "image/png", buffer: Buffer.alloc(0), expected: /empty/ },

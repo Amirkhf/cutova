@@ -2,14 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
-import { TOOLS, toolPath } from "../../src/catalog.ts";
+import { TOOLS, classicPath } from "../../src/catalog.ts";
 
 /** Chaque outil de bout en bout, sur le site construit : on dépose un vrai fichier et on relit ce qui est téléchargé. */
 const PERSON = "public/examples/person.webp";
 const PRODUCT = "public/examples/product.webp";
 const CLIP = "tests/fixtures/clip.mp4";
 
-const open = (page: Page, id: string, lang: "fr" | "en" = "fr") => page.goto(toolPath(TOOLS.find((t) => t.id === id)!, lang));
+const open = (page: Page, id: string, lang: "fr" | "en" = "fr") => page.goto(classicPath(TOOLS.find((t) => t.id === id)!, lang));
 const give = (page: Page, ...files: string[]) => page.locator("#app input[type=file]").first().setInputFiles(files);
 async function save(page: Page, name: string | RegExp) {
   const button = page.getByRole("button", { name, exact: typeof name === "string" });
@@ -451,7 +451,7 @@ test("design : marque, code QR, projets", async ({ page }) => {
   await page.getByRole("button", { name: "Ouvrir Mon essai" }).click();
   await expect(page.getByLabel("Nom du projet")).toHaveValue("Mon essai");
   await page.waitForTimeout(300);
-  await page.goto("/fr/");
+  await page.goto("/fr/compte/");
   await page.getByRole("link", { name: /Mon essai/ }).click();
   await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
   await expect(page.getByLabel("Nom du projet")).toHaveValue("Mon essai");
@@ -636,8 +636,7 @@ test("design : maquette, création en série, recherche, vérification", async (
 });
 
 test("design : modèle ouvert depuis l'accueil, copie dans un autre format, aide", async ({ page }) => {
-  await page.goto("/fr/");
-  await page.getByRole("link", { name: "Bonne année" }).click();
+  await page.goto("/classic/fr/outils/publication-instagram/?template=new-year");
   await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
   await page.getByRole("button", { name: "Changez un texte" }).click();
   await page.locator(".dz-edit").fill("2028");
@@ -770,7 +769,7 @@ test("toutes les pages d'outil : aucune erreur, aucune faute d'accessibilité, a
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 360, height: 780 });
   const problems: string[] = [];
-  for (const lang of ["fr", "en"] as const) for (const path of [lang === "fr" ? "/fr/" : "/", lang === "fr" ? "/fr/outils/" : "/tools/", ...TOOLS.map((t) => toolPath(t, lang))]) {
+  for (const lang of ["fr", "en"] as const) for (const path of [...TOOLS.map((t) => classicPath(t, lang))]) {
     await page.goto(path);
     await page.locator("#app > *, main.home, main.t-index").first().waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push(`${path} déborde`);

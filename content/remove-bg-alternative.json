@@ -1,13 +1,13 @@
 {
   "id": "remove-bg-alternative",
   "type": "article",
-  "$comment": "Comparatif : faits listés dans context.md > Parité (limites remove.bg). Date de fermeture du site autonome de remove.bg : source officielle citée (FAQ remove.bg), formulée avec nos mots.",
+  "$comment": "Comparatif : pages officielles de Canva, Photoroom et Pixelcut lues le 27/12/2026 (liens dans la section des sources de chaque langue). Date de fermeture du site autonome de remove.bg : FAQ officielle, formulée avec nos mots. À revérifier de temps en temps : ces offres changent.",
   "locales": {
     "en": {
       "path": "/remove-bg-alternative/",
-      "title": "Free remove.bg Alternative — Full Resolution, No Upload | Cutova",
-      "description": "Looking for a remove.bg alternative? Cutova removes backgrounds for free at full resolution, with no account and no upload: everything runs in your browser.",
-      "h1": "A free remove.bg alternative that keeps your photos on your device",
+      "title": "remove.bg Has Closed: a Free Alternative, No Account | Cutova",
+      "description": "remove.bg closed on December 1, 2026. Compare Canva, Photoroom, Pixelcut and Cutova, then remove a background for free, with no account and no upload.",
+      "h1": "remove.bg has closed: a free alternative, no account",
       "answer": {
         "label": "Quick answer:",
         "text": "remove.bg closed its standalone site on December 1, 2026; background removal moved into Canva. Cutova is a free alternative: background removal runs entirely in your browser, no account required, no upload, and downloads at full resolution."
@@ -17,42 +17,42 @@
         "That one change has practical consequences: you download at full resolution for free, you do not need an account, and your photos are never uploaded."
       ],
       "table": {
-        "caption": "remove.bg and Cutova compared",
+        "caption": "Free background removal, checked on December 27, 2026",
         "head": [
           "",
-          "remove.bg",
-          "Cutova"
+          "Cutova",
+          "Canva",
+          "Photoroom",
+          "Pixelcut"
         ],
         "rows": [
           [
-            "Where the image is processed",
-            "On remote servers",
-            "In your browser, on your device"
+            "Free use",
+            "Unlimited",
+            "First image, then Canva Pro for unlimited use",
+            "25 exports a week, 100 a month",
+            "Yes, limits not detailed"
           ],
           [
-            "Free download",
-            "Preview up to 0.25 megapixels",
-            "Full resolution"
-          ],
-          [
-            "Maximum file size",
-            "22 MB",
-            "50 MB"
-          ],
-          [
-            "Account required",
-            "For credits and full resolution",
+            "Account",
+            "No",
+            "May be asked for",
+            "Needed to save your work",
             "No"
           ],
           [
-            "Output formats",
-            "PNG, JPG and more",
-            "PNG, WebP, JPG"
+            "Your photo",
+            "Stays on your device",
+            "Uploaded",
+            "Uploaded",
+            "Uploaded"
           ],
           [
-            "Works for people, animals, products",
-            "Yes",
-            "Yes"
+            "Best for",
+            "Private photos and large batches",
+            "Continuing a design in Canva",
+            "Product photos for shops",
+            "A quick cutout on any device"
           ]
         ]
       },
@@ -69,9 +69,42 @@
           }
         },
         {
-          "h2": "When Cutova is the better choice",
+          "h2": "Canva: the official replacement",
           "paragraphs": [
-            "Choose Cutova when privacy matters (ID photos, client work, unreleased products), when you need many full-size images without paying per image, or when you simply do not want to create an account."
+            "remove.bg now leads to Canva. It makes sense if you already design there. The photo is sent to Canva, and unlimited use is part of Canva Pro."
+          ],
+          "source": {
+            "prefix": "Source:",
+            "label": "Canva background remover",
+            "url": "https://www.canva.com/features/background-remover/"
+          }
+        },
+        {
+          "h2": "Photoroom: for online shops",
+          "paragraphs": [
+            "Photoroom goes beyond the cutout, with staged backgrounds and shadows for products. The free version is limited to 25 exports a week and 100 a month."
+          ],
+          "source": {
+            "prefix": "Source:",
+            "label": "Photoroom help: free export limit",
+            "url": "https://help.photoroom.com/en/articles/7991348-export-limit-on-the-free-version"
+          }
+        },
+        {
+          "h2": "Pixelcut: quick and simple",
+          "paragraphs": [
+            "Pixelcut works without an account and downloads in high quality. It is a good choice on a slow device, because the work is done on its servers. The photo is therefore uploaded."
+          ],
+          "source": {
+            "prefix": "Source:",
+            "label": "Pixelcut pricing",
+            "url": "https://www.pixelcut.ai/pricing"
+          }
+        },
+        {
+          "h2": "Cutova: your photo stays with you",
+          "paragraphs": [
+            "With Cutova, the cutout is made on your own device. Nothing is uploaded, there is no limit on the number of images, and you download at full size. In return, the first image takes longer, because the model has to be downloaded once."
           ]
         },
         {
@@ -79,12 +112,6 @@
           "paragraphs": [
             "Because the model runs on your device, speed depends on your hardware. A computer with a recent graphics card handles a photo in a few seconds; an older laptop or a phone takes longer. The first image also downloads the model once.",
             "Quality is very good on people, hair and pets. Transparent glass, handwriting and crowded scenes are harder for any automatic tool, Cutova included."
-          ]
-        },
-        {
-          "h2": "Switching takes ten seconds",
-          "paragraphs": [
-            "There is nothing to install and nothing to migrate. Open Cutova, drop the same photo you would have sent to remove.bg, and download the result."
           ]
         }
       ],
@@ -107,7 +134,7 @@
         },
         {
           "q": "How do I remove an image background for free?",
-          "a": "Open Cutova, drop your photo (up to 50 MB), and the AI detects the subject automatically. Download the result as PNG, WebP, or JPG at full resolution — no subscription, no watermark."
+          "a": "Open Cutova, drop your photo (up to 50 MB), and the AI detects the subject automatically. Download the result as PNG, WebP, or JPG at full resolution, no subscription, no watermark."
         },
         {
           "q": "Are my images sent to a server?",
@@ -117,9 +144,9 @@
     },
     "fr": {
       "path": "/fr/alternative-remove-bg/",
-      "title": "Alternative gratuite à remove.bg — pleine résolution, sans envoi | Cutova",
-      "description": "Vous cherchez une alternative à remove.bg ? Cutova supprime l'arrière-plan gratuitement en pleine résolution, sans compte et sans envoi : tout se passe dans votre navigateur.",
-      "h1": "Une alternative gratuite à remove.bg qui garde vos photos sur votre appareil",
+      "title": "remove.bg a fermé : une alternative gratuite, sans compte | Cutova",
+      "description": "remove.bg a fermé le 1er décembre 2026. Comparez Canva, Photoroom, Pixelcut et Cutova, puis enlevez un fond gratuitement, sans compte et sans envoi.",
+      "h1": "remove.bg a fermé : une alternative gratuite, sans compte",
       "answer": {
         "label": "En bref :",
         "text": "remove.bg a fermé son site le 1er décembre 2026 ; le détourage a été déplacé dans Canva. Cutova est une alternative gratuite : détourage dans le navigateur, sans compte, sans envoi de vos photos, téléchargement en pleine résolution."
@@ -129,42 +156,42 @@
         "Ce seul changement a des conséquences concrètes : téléchargement en pleine résolution gratuit, pas de compte, et vos photos ne sont jamais envoyées."
       ],
       "table": {
-        "caption": "remove.bg et Cutova comparés",
+        "caption": "Détourage gratuit, vérifié le 27 décembre 2026",
         "head": [
           "",
-          "remove.bg",
-          "Cutova"
+          "Cutova",
+          "Canva",
+          "Photoroom",
+          "Pixelcut"
         ],
         "rows": [
           [
-            "Où l'image est traitée",
-            "Sur des serveurs distants",
-            "Dans votre navigateur, sur votre appareil"
+            "Usage gratuit",
+            "Illimité",
+            "Première image, puis Canva Pro pour un usage illimité",
+            "25 exports par semaine, 100 par mois",
+            "Oui, limites non détaillées"
           ],
           [
-            "Téléchargement gratuit",
-            "Aperçu jusqu'à 0,25 mégapixel",
-            "Pleine résolution"
-          ],
-          [
-            "Taille maximale du fichier",
-            "22 Mo",
-            "50 Mo"
-          ],
-          [
-            "Compte nécessaire",
-            "Pour les crédits et la pleine résolution",
+            "Compte",
+            "Non",
+            "Peut être demandé",
+            "Pour garder son travail",
             "Non"
           ],
           [
-            "Formats de sortie",
-            "PNG, JPG et autres",
-            "PNG, WebP, JPG"
+            "Votre photo",
+            "Reste sur votre appareil",
+            "Envoyée",
+            "Envoyée",
+            "Envoyée"
           ],
           [
-            "Personnes, animaux, produits",
-            "Oui",
-            "Oui"
+            "Idéal pour",
+            "Les photos privées et les gros lots",
+            "Continuer un design dans Canva",
+            "Les photos de produits",
+            "Un détourage rapide sur tout appareil"
           ]
         ]
       },
@@ -181,9 +208,42 @@
           }
         },
         {
-          "h2": "Quand Cutova est le meilleur choix",
+          "h2": "Canva : le remplaçant officiel",
           "paragraphs": [
-            "Choisissez Cutova quand la confidentialité compte (photos d'identité, travail pour des clients, produits pas encore sortis), quand il vous faut beaucoup d'images en pleine taille sans payer à l'image, ou simplement quand vous ne voulez pas créer de compte."
+            "L'adresse de remove.bg mène maintenant à Canva. C'est logique si vous y faites déjà vos visuels. La photo est envoyée à Canva, et l'usage illimité fait partie de Canva Pro."
+          ],
+          "source": {
+            "prefix": "Source :",
+            "label": "Canva, enlever le fond d'une image",
+            "url": "https://www.canva.com/fr_fr/outils/enlever-le-fond-d-une-image/"
+          }
+        },
+        {
+          "h2": "Photoroom : pour les boutiques en ligne",
+          "paragraphs": [
+            "Photoroom va plus loin que le détourage, avec des décors et des ombres pour les produits. La version gratuite est limitée à 25 exports par semaine et 100 par mois."
+          ],
+          "source": {
+            "prefix": "Source :",
+            "label": "Aide de Photoroom, limite de la version gratuite (en anglais)",
+            "url": "https://help.photoroom.com/en/articles/7991348-export-limit-on-the-free-version"
+          }
+        },
+        {
+          "h2": "Pixelcut : rapide et simple",
+          "paragraphs": [
+            "Pixelcut marche sans compte et télécharge en haute qualité. C'est un bon choix sur un appareil lent, car le travail se fait sur ses serveurs. La photo est donc envoyée."
+          ],
+          "source": {
+            "prefix": "Source :",
+            "label": "Pixelcut, enlever le fond d'une image",
+            "url": "https://www.pixelcut.ai/fr/enlever-le-fond-dune-image"
+          }
+        },
+        {
+          "h2": "Cutova : votre photo reste chez vous",
+          "paragraphs": [
+            "Avec Cutova, le détourage se fait sur votre propre appareil. Rien n'est envoyé, le nombre d'images n'est pas limité et vous téléchargez en pleine taille. En échange, la première image prend plus de temps, car le modèle doit être téléchargé une fois."
           ]
         },
         {
@@ -191,12 +251,6 @@
           "paragraphs": [
             "Comme le modèle tourne sur votre appareil, la vitesse dépend de votre matériel. Un ordinateur avec une carte graphique récente traite une photo en quelques secondes ; un ancien portable ou un téléphone prend plus de temps. La première image télécharge aussi le modèle, une seule fois.",
             "La qualité est très bonne sur les personnes, les cheveux et les animaux. Le verre transparent, l'écriture manuscrite et les scènes chargées sont plus difficiles pour tout outil automatique, Cutova compris."
-          ]
-        },
-        {
-          "h2": "Changer prend dix secondes",
-          "paragraphs": [
-            "Rien à installer, rien à migrer. Ouvrez Cutova, déposez la photo que vous auriez envoyée à remove.bg et téléchargez le résultat."
           ]
         }
       ],
@@ -219,7 +273,7 @@
         },
         {
           "q": "Comment enlever le fond d'une image gratuitement ?",
-          "a": "Ouvrez Cutova, déposez votre photo (jusqu'à 50 Mo) et l'IA détecte le sujet automatiquement. Téléchargez le résultat en PNG, WebP ou JPG en pleine résolution — sans abonnement, sans filigrane."
+          "a": "Ouvrez Cutova, déposez votre photo (jusqu'à 50 Mo) et l'IA détecte le sujet automatiquement. Téléchargez le résultat en PNG, WebP ou JPG en pleine résolution, sans abonnement, sans filigrane."
         },
         {
           "q": "Mes images sont-elles envoyées sur un serveur ?",
@@ -229,9 +283,9 @@
     },
     "es": {
       "path": "/es/alternativa-remove-bg/",
-      "title": "Alternativa Gratis a remove.bg — Resolución Completa, Sin Subir Nada | Cutova",
-      "description": "¿Buscas una alternativa a remove.bg? Cutova quita fondos gratis a resolución completa, sin cuenta y sin subir archivos: todo funciona en tu navegador.",
-      "h1": "Una alternativa gratis a remove.bg que mantiene tus fotos en tu dispositivo",
+      "title": "remove.bg ha cerrado: una alternativa gratis, sin cuenta | Cutova",
+      "description": "remove.bg cerró el 1 de diciembre de 2026. Compara Canva, Photoroom, Pixelcut y Cutova, y quita un fondo gratis, sin cuenta y sin subir la foto.",
+      "h1": "remove.bg ha cerrado: una alternativa gratis, sin cuenta",
       "answer": {
         "label": "Respuesta corta:",
         "text": "remove.bg cerró su web el 1 de diciembre de 2026; la función pasó a Canva. Cutova es una alternativa gratuita: elimina fondos en el navegador, sin cuenta, sin subir archivos y con descarga en resolución completa."
@@ -241,42 +295,42 @@
         "Ese cambio tiene consecuencias muy prácticas: descargas a resolución completa gratis, no necesitas cuenta y tus fotos nunca se suben a internet."
       ],
       "table": {
-        "caption": "remove.bg y Cutova comparados",
+        "caption": "Quitar fondos gratis, comprobado el 27 de diciembre de 2026",
         "head": [
           "",
-          "remove.bg",
-          "Cutova"
+          "Cutova",
+          "Canva",
+          "Photoroom",
+          "Pixelcut"
         ],
         "rows": [
           [
-            "Dónde se procesa la imagen",
-            "En servidores remotos",
-            "En tu navegador, en tu dispositivo"
+            "Uso gratuito",
+            "Ilimitado",
+            "Primera imagen, después Canva Pro para uso ilimitado",
+            "25 exportaciones por semana, 100 al mes",
+            "Sí, límites sin detallar"
           ],
           [
-            "Descarga gratuita",
-            "Vista previa de hasta 0,25 megapíxeles",
-            "Resolución completa"
-          ],
-          [
-            "Tamaño máximo de archivo",
-            "22 MB",
-            "50 MB"
-          ],
-          [
-            "Cuenta obligatoria",
-            "Para créditos y resolución completa",
+            "Cuenta",
+            "No",
+            "Puede pedirse",
+            "Para guardar tu trabajo",
             "No"
           ],
           [
-            "Formatos de salida",
-            "PNG, JPG y otros",
-            "PNG, WebP, JPG"
+            "Tu foto",
+            "Se queda en tu dispositivo",
+            "Se sube",
+            "Se sube",
+            "Se sube"
           ],
           [
-            "Funciona con personas, animales, productos",
-            "Sí",
-            "Sí"
+            "Ideal para",
+            "Fotos privadas y lotes grandes",
+            "Seguir un diseño en Canva",
+            "Fotos de productos",
+            "Un recorte rápido en cualquier dispositivo"
           ]
         ]
       },
@@ -293,9 +347,42 @@
           }
         },
         {
-          "h2": "Cuándo conviene más Cutova",
+          "h2": "Canva: el sustituto oficial",
           "paragraphs": [
-            "Elige Cutova cuando la privacidad importa (fotos de documentos, trabajos para clientes, productos aún no lanzados), cuando necesitas muchas imágenes a tamaño completo sin pagar por cada una, o simplemente cuando no quieres crear otra cuenta."
+            "La dirección de remove.bg lleva ahora a Canva. Tiene sentido si ya diseñas allí. La foto se envía a Canva y el uso ilimitado forma parte de Canva Pro."
+          ],
+          "source": {
+            "prefix": "Fuente:",
+            "label": "Canva, quitar el fondo (en inglés)",
+            "url": "https://www.canva.com/features/background-remover/"
+          }
+        },
+        {
+          "h2": "Photoroom: para tiendas en línea",
+          "paragraphs": [
+            "Photoroom va más allá del recorte, con escenas y sombras para productos. La versión gratuita se limita a 25 exportaciones por semana y 100 al mes."
+          ],
+          "source": {
+            "prefix": "Fuente:",
+            "label": "Ayuda de Photoroom, límite gratuito (en inglés)",
+            "url": "https://help.photoroom.com/en/articles/7991348-export-limit-on-the-free-version"
+          }
+        },
+        {
+          "h2": "Pixelcut: rápido y sencillo",
+          "paragraphs": [
+            "Pixelcut funciona sin cuenta y descarga en alta calidad. Es buena opción en un dispositivo lento, porque el trabajo se hace en sus servidores. La foto, por tanto, se sube."
+          ],
+          "source": {
+            "prefix": "Fuente:",
+            "label": "Pixelcut, precios (en inglés)",
+            "url": "https://www.pixelcut.ai/pricing"
+          }
+        },
+        {
+          "h2": "Cutova: tu foto se queda contigo",
+          "paragraphs": [
+            "Con Cutova, el recorte se hace en tu propio dispositivo. No se sube nada, no hay límite de imágenes y descargas a tamaño completo. A cambio, la primera imagen tarda más, porque hay que descargar el modelo una vez."
           ]
         },
         {
@@ -303,12 +390,6 @@
           "paragraphs": [
             "Como el modelo se ejecuta en tu dispositivo, la velocidad depende de tu equipo. Un ordenador con una tarjeta gráfica reciente procesa una foto en pocos segundos; un portátil antiguo o un móvil tarda más. La primera imagen, además, descarga el modelo una sola vez.",
             "La calidad es muy buena con personas, pelo y mascotas. El cristal transparente, la escritura a mano y las escenas abarrotadas son difíciles para cualquier herramienta automática, también para Cutova."
-          ]
-        },
-        {
-          "h2": "Cambiar lleva diez segundos",
-          "paragraphs": [
-            "No hay nada que instalar ni que migrar. Abre Cutova, suelta la misma foto que habrías enviado a remove.bg y descarga el resultado."
           ]
         }
       ],
@@ -331,7 +412,7 @@
         },
         {
           "q": "¿Cómo eliminar el fondo de una imagen gratis?",
-          "a": "Abre Cutova, arrastra tu foto (hasta 50 MB) y la IA detecta el sujeto automáticamente. Descarga el resultado en PNG, WebP o JPG a resolución completa — sin suscripción, sin marca de agua."
+          "a": "Abre Cutova, arrastra tu foto (hasta 50 MB) y la IA detecta el sujeto automáticamente. Descarga el resultado en PNG, WebP o JPG a resolución completa, sin suscripción, sin marca de agua."
         },
         {
           "q": "¿Mis imágenes se envían a un servidor?",

@@ -1,5 +1,5 @@
 /** Montage vidéo : plans, textes, sous-titres, images et sons sur une ligne de temps. Tout se passe dans le navigateur. */
-import type { MountOptions } from "../../../main.ts";
+import type { MountOptions } from "../../../app.ts";
 import { isFrench, tr } from "../../../i18n/tr.ts";
 import { dropZone, filePicker, h, saveFile } from "../../dom.ts";
 import type { IconName } from "../../editors/icons.ts";

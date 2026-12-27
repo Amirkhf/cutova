@@ -31,7 +31,7 @@ async function writeCv(page: import("@playwright/test").Page): Promise<void> {
 
 test("CV : créé de A à Z avec photo, modèle changé, PDF d'une puis de plusieurs pages, sauvegarde", async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/fr/outils/creer-cv/");
+  await page.goto("/classic/fr/outils/creer-cv/");
   await expect(page.getByText(/import/i)).toHaveCount(0);
   await writeCv(page);
   const sheet = page.locator(".st-main .cv, .st-stage .cv").first();
@@ -65,7 +65,7 @@ test("CV : créé de A à Z avec photo, modèle changé, PDF d'une puis de plusi
 
 test("CV : chacun des 50 modèles donne un PDF sur le site construit", async ({ page }) => {
   test.setTimeout(420_000);
-  await page.goto("/fr/outils/creer-cv/");
+  await page.goto("/classic/fr/outils/creer-cv/");
   await writeCv(page);
   await page.getByRole("button", { name: "Modèles", exact: true }).click();
   const models = page.locator(".st-panel .cv-gallery button");
@@ -80,7 +80,7 @@ test("CV : chacun des 50 modèles donne un PDF sur le site construit", async ({ 
 test("PDF : réunir, supprimer, tourner, écrire, numéroter ; aucun envoi de fichier", async ({ page }) => {
   const posts: string[] = [];
   page.on("request", (r) => r.method() !== "GET" && !r.url().endsWith("/api/event") && posts.push(r.url()));
-  await page.goto("/fr/outils/fusionner-pdf/");
+  await page.goto("/classic/fr/outils/fusionner-pdf/");
   await page.locator(".ed input[type=file]").setInputFiles([await samplePdf(2), await samplePdf(1)]);
   await expect(page.locator(".pdf-card")).toHaveCount(3);
   await page.getByRole("button", { name: "Supprimer la page 1" }).click();
@@ -96,7 +96,7 @@ test("PDF : réunir, supprimer, tourner, écrire, numéroter ; aucun envoi de fi
 });
 
 test("PDF : un fichier illisible est refusé avec un message", async ({ page }) => {
-  await page.goto("/fr/outils/fusionner-pdf/");
+  await page.goto("/classic/fr/outils/fusionner-pdf/");
   await page.locator(".ed input[type=file]").setInputFiles({ name: "faux.pdf", mimeType: "application/pdf", buffer: Buffer.from("rien") });
   await expect(page.getByRole("status")).toContainText("faux.pdf");
 });
@@ -111,7 +111,7 @@ test("PDF : mot de passe mis puis retiré, rien n'est envoyé", async ({ page })
   page.on("request", (r) => r.method() !== "GET" && !r.url().endsWith("/api/event") && posts.push(r.url()));
   const get = async (button: string) => { const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).click()]); return { name: file.suggestedFilename(), data: await readFile(await file.path()) }; };
   const secret = "été-lampe-citron-42";
-  await page.goto("/fr/outils/proteger-pdf/");
+  await page.goto("/classic/fr/outils/proteger-pdf/");
   await page.locator("#app input[type=file]").setInputFiles(await samplePdf(3));
   const go = page.getByRole("button", { name: "Protéger et télécharger" });
   await expect(go).toBeDisabled();
@@ -125,7 +125,7 @@ test("PDF : mot de passe mis puis retiré, rien n'est envoyé", async ({ page })
   expect(locked.data.toString("latin1")).toContain("/AESV3");
   expect([await opens(locked.data), await opens(locked.data, "1234"), await opens(locked.data, secret)]).toEqual([0, 0, 3]);
 
-  await page.goto("/fr/outils/deverrouiller-pdf/");
+  await page.goto("/classic/fr/outils/deverrouiller-pdf/");
   await page.locator("#app input[type=file]").setInputFiles({ name: locked.name, mimeType: "application/pdf", buffer: locked.data });
   await page.getByLabel("Mot de passe actuel").fill("faux mot de passe");
   await page.getByRole("button", { name: "Retirer le mot de passe" }).click();
@@ -136,7 +136,7 @@ test("PDF : mot de passe mis puis retiré, rien n'est envoyé", async ({ page })
 });
 
 test("Rapport : téléchargé en PDF protégé, avec le mot de passe proposé", async ({ page }) => {
-  await page.goto("/fr/outils/rapport-document/?template=stage");
+  await page.goto("/classic/fr/outils/rapport-document/?template=stage");
   await expect(page.locator(".dc-text")).toContainText("Remerciements");
   await page.locator(".st-top").getByRole("button", { name: "Télécharger" }).click();
   await page.getByRole("button", { name: /PDF protégé/ }).click();
@@ -152,7 +152,7 @@ test("Rapport : téléchargé en PDF protégé, avec le mot de passe proposé", 
 test("CV : « Mes CV » et « Mes projets » gardent chaque CV", async ({ page }) => {
   test.setTimeout(120_000);
   page.on("dialog", (d) => void d.accept());
-  await page.goto("/fr/outils/creer-cv/");
+  await page.goto("/classic/fr/outils/creer-cv/");
   await writeCv(page);
   const tab = page.getByRole("button", { name: "Mes CV", exact: true });
   await tab.click();
@@ -179,6 +179,6 @@ test("CV : « Mes CV » et « Mes projets » gardent chaque CV", async ({ page }
   await page.locator(".ac-local .h-recent > ul > li").first().getByRole("button").click();
   await expect(cards).toHaveCount(1);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.goto("/fr/outils/creer-cv/");
+  await page.goto("/classic/fr/outils/creer-cv/");
   await expect(page.locator(".cv-start .cv-mine > li")).toHaveCount(1);
 });

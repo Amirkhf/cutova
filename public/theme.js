@@ -6,7 +6,7 @@
   const apply = () => {
     const dark = (saved() ?? (system.matches ? "dark" : "light")) === "dark";
     root.dataset.theme = dark ? "dark" : "light";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1424" : "#ffffff");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#131113" : "#fefefb");
     for (const button of document.querySelectorAll(".site-theme")) button.setAttribute("aria-pressed", String(dark));
   };
   apply();

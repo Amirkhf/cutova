@@ -40,7 +40,7 @@ describe("seo/render", () => {
     expect(head).toContain('<link rel="canonical" href="https://c.app/fr/" />');
     expect(head).toContain('hreflang="en" href="https://c.app/"');
     expect(head).toContain('hreflang="x-default" href="https://c.app/"');
-    expect(head).toContain('<meta property="og:image" content="https://c.app/previews/en/home.webp" />');
+    expect(head).toContain('<meta property="og:image" content="https://c.app/app/img/remove-background.webp" />');
     expect(head).toContain('<meta name="twitter:card" content="summary_large_image" />');
   });
 

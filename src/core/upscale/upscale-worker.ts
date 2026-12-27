@@ -261,13 +261,13 @@ function writeTileToOutput(
   }
 }
 
-async function runUpscale(requestId: number, bitmap: ImageBitmap): Promise<void> {
+async function runUpscale(requestId: number, bitmap: ImageBitmap, maxPixels = MAX_UPSCALE_INPUT_PIXELS): Promise<void> {
   try {
     const { session, inputName, outputName } = await ensureSession();
 
     const { width: inW, height: inH } = fitWithinPixelBudget(
       { width: bitmap.width, height: bitmap.height },
-      MAX_UPSCALE_INPUT_PIXELS,
+      maxPixels,
     );
 
     const srcCanvas = new OffscreenCanvas(inW, inH);
@@ -317,7 +317,7 @@ async function runUpscale(requestId: number, bitmap: ImageBitmap): Promise<void>
 }
 
 let processing = false;
-const queue: { requestId: number; bitmap: ImageBitmap }[] = [];
+const queue: { requestId: number; bitmap: ImageBitmap; maxPixels?: number }[] = [];
 
 async function drain(): Promise<void> {
   if (processing) return;
@@ -325,7 +325,7 @@ async function drain(): Promise<void> {
   try {
     let job;
     while ((job = queue.shift())) {
-      await runUpscale(job.requestId, job.bitmap);
+      await runUpscale(job.requestId, job.bitmap, job.maxPixels);
     }
   } finally {
     processing = false;
@@ -341,7 +341,7 @@ self.addEventListener("message", (event: MessageEvent<UpscaleMainToWorker>) => {
     return;
   }
   if (msg.type === "run") {
-    queue.push({ requestId: msg.requestId, bitmap: msg.bitmap });
+    queue.push({ requestId: msg.requestId, bitmap: msg.bitmap, maxPixels: msg.maxPixels });
     void drain();
   }
 });

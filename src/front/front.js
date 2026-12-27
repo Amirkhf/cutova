@@ -1,0 +1,25 @@
+/** Pages du site : accueil, liste et outils. Le HTML est déjà dans la page (seo/build.mjs) ; en développement, il est créé ici. */
+import './chrome.css';
+import './tools.css';
+import './home.css';
+import { track } from '../core/analytics/analytics.ts';
+import { footerHtml, headerHtml, homeHtml, INDEX, indexHtml, LEGACY, TOOLS, url } from './views.js';
+import { initChrome, L } from './chrome.js';
+
+const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], home = !k && !index;
+if (!document.getElementById('head')) {
+  const other = k ? url(TOOLS.find(t => t[3] === k), 1 - L) : index ? INDEX[1 - L] : undefined;
+  document.documentElement.lang = L ? 'en' : 'fr';
+  document.body.innerHTML = headerHtml(L, { home, other }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : homeHtml(L)) + footerHtml(L);
+  document.body.classList.toggle('in-tool', !!k);
+}
+const chrome = initChrome();
+if (k) {
+  // Projets et liens de partage créés avec les anciens éditeurs : ils s'ouvrent toujours, à leur adresse d'archive.
+  if (['p', 'doc', 'cv'].some(x => q.has(x)) || location.hash.startsWith('#s=')) location.replace('/classic' + location.pathname + location.search + location.hash);
+  else import('./app.js').then(a => a.open(k, q.get('open')));
+} else if (home && (LEGACY[q.get('tool') ?? q.get('editor')] || q.has('bg'))) {
+  // Très anciennes adresses : /?tool=…, /?editor=… et /?bg=…
+  location.replace(url(TOOLS.find(t => t[3] === (LEGACY[q.get('tool') ?? q.get('editor')] ?? 'remove-background')), L) + (q.has('bg') ? `?bg=${encodeURIComponent(q.get('bg'))}` : ''));
+} else if (home) import('./home.js').then(h => h.initHome(chrome));
+track({ type: 'page_view' });

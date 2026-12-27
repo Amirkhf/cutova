@@ -34,11 +34,11 @@ say("4/6  Base de données (si on vous demande de confirmer : touche Y puis Entr
 run(["wrangler", "d1", "migrations", "apply", "cutova-stats", "--remote"]);
 
 say("5/6  Construction et envoi du site");
-execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...vars, STRICT_DEPLOY: "1" } });
+execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...vars, STRICT_DEPLOY: "1", CUTOVA_PRODUCTION: "1" } });
 run(["wrangler", "pages", "deploy", "dist", "--project-name", "cutova", "--branch", "main", "--commit-dirty=true"]);
 
 say("6/6  Contrôle");
-const checks = [["/fr/outils/proteger-pdf/", 200, "Protéger un PDF"], ["/fr/", 200, "h-shelf"], ["/api/auth/me", 401, ""], ["/api/projects", 401, ""]];
+const checks = [["/fr/outils/proteger-pdf/", 200, "Protéger un PDF"], ["/fr/", 200, 'id="outils"'], ["/api/auth/me", 401, ""], ["/api/projects", 401, ""]];
 let bad = [];
 for (let i = 0; i < 12; i++) {
   bad = [];

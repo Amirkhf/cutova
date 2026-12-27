@@ -39,7 +39,7 @@ async function captureEvents(page: Page) {
 
 test("parcours : événements anonymes, champs autorisés seulement, aucune image envoyée", async ({ page }) => {
   const cap = await captureEvents(page);
-  await page.goto("/tools/remove-background/");
+  await page.goto("/classic/tools/remove-background/");
   await page.setInputFiles('.upload-card input[type="file"]', path.join(ROOT, "tests/images/fur-12162.jpg"));
   await expect(page.locator(".result-panel")).toHaveAttribute("data-state", "done", { timeout: 280_000 });
   await page.getByRole("tab", { name: "Background" }).click();
@@ -54,7 +54,7 @@ test("parcours : événements anonymes, champs autorisés seulement, aucune imag
     const allowed = ["type", ...FIELDS_BY_TYPE[event.type as EventType]];
     expect(Object.keys(event).filter((k) => !allowed.includes(k)), JSON.stringify(event)).toEqual([]);
   }
-  expect(events.find((e) => e.type === "page_view")).toEqual({ type: "page_view", page: "/tools/remove-background/", lang: "en", source: "direct" });
+  expect(events.find((e) => e.type === "page_view")).toEqual({ type: "page_view", page: "/classic/tools/remove-background/", lang: "en", source: "direct" });
   expect(events.find((e) => e.type === "cutout_done")).toMatchObject({ engine: "wasm", model: "ormbg", size: "1-4mp" });
   expect(events.find((e) => e.type === "tool_used")).toEqual({ type: "tool_used", tool: "background", lang: "en" });
   // Aucun octet d'image, aucun nom de fichier : chaque envoi est minuscule et ne mentionne pas la photo.
@@ -73,7 +73,7 @@ for (const [name, script] of [
   test(`${name} activé : aucun envoi`, async ({ page }) => {
     await page.addInitScript(script);
     const cap = await captureEvents(page);
-    await page.goto("/tools/remove-background/");
+    await page.goto("/classic/tools/remove-background/");
     await page.waitForTimeout(300);
     expect(await cap.raw()).toEqual([]);
     await page.goto("/remove-bg-alternative/");
