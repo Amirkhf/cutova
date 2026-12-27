@@ -4,7 +4,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## État actuel (27/12/2026)
 - Branche `feat/site-blanc`, en ligne sur https://cutova.app depuis le 27/12/2026 (envoi : `mettre-en-ligne.command`).
-- 49 outils en français et en anglais (une page par outil), détourage aussi en pt-br, es, id. 194 pages dans `dist/`.
+- 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
 - Quatre studios plein écran : design, montage vidéo, CV, document. Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
 - Connu : sans carte graphique, les tests d'IA dépassent parfois leur délai (`inference.spec.ts`, `webgpu.spec.ts`).
@@ -39,7 +39,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - IA : nom, coordonnées et photo ne partent jamais ; `check()` retire les compétences inventées.
 
 ## Pages SEO
-- Anglais à la racine, `/fr/`, `/pt-br/`, `/es/`, `/id/`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
+- Anglais à la racine, `/fr/`, `/es/`. Trois langues seulement (27/12/2026) : pt-br et id retirés, leurs adresses sont redirigées par `seo/redirects.txt`. Outils : `/tools/{slug}/` et `/fr/outils/{slug}/`. Guides, segments, fonds, alternative remove.bg : `content/`.
 - `/account/` et `/fr/compte/` : noindex.
 
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)

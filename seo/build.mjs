@@ -12,15 +12,13 @@
  * URL absolue du site : SITE_URL (seo/site-url.mjs) — obligatoire et vérifiée en production (CF_PAGES=1
  * ou CUTOVA_PRODUCTION=1) ; sinon http://localhost:4173 (preview local), annoncé clairement.
  */
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { en } from "../src/i18n/locales/en.ts";
 import { fr } from "../src/i18n/locales/fr.ts";
 import { es } from "../src/i18n/locales/es.ts";
-import { ptBr } from "../src/i18n/locales/pt-br.ts";
-import { id } from "../src/i18n/locales/id.ts";
 import { resolveSiteUrl } from "./site-url.mjs";
 import { toolsGroups } from "./nav.mjs";
 import { ACCOUNT, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
@@ -47,7 +45,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 const CONTENT = path.join(ROOT, "content");
-const DICTS = { en, fr, "pt-br": ptBr, es, id };
+const DICTS = { en, fr, es };
 const DEFAULT_LOCALE = "en";
 
 let SITE_URL;
@@ -105,7 +103,7 @@ async function main() {
   const languagesOf = (doc, locale) =>
     locales
       .filter((l) => doc.locales[l])
-      .map((l) => ({ href: doc.locales[l].path, hreflang: site.locales[l].hreflang, label: site.locales[l].languageName, code: l === "pt-br" ? "PT" : l.toUpperCase(), current: l === locale }));
+      .map((l) => ({ href: doc.locales[l].path, hreflang: site.locales[l].hreflang, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
   const linksOf = (locale, types, tool = false) =>
     pages
       .filter((p) => types.includes(p.type ?? "article") && Boolean(p.tool) === tool && p.locales[locale])
@@ -214,13 +212,13 @@ async function main() {
     if (html.includes('id="site"') || !html.includes('rel="canonical"')) throw new Error("[seo] dist/index.html n'a pas la structure attendue (#site / title).");
     await writePage(urlPath, html);
   };
-  /** Adresses d'une page fr/en (et, pour le détourage, des accueils pt-br, es et id). */
-  const pathsOf = (pick, others = false) => ({ en: pick("en"), fr: pick("fr"), ...(others ? Object.fromEntries(["pt-br", "es", "id"].map((l) => [l, site.locales[l].home])) : {}) });
+  /** Adresses d'une page fr/en (et, pour le détourage, de l'accueil espagnol). */
+  const pathsOf = (pick, others = false) => ({ en: pick("en"), fr: pick("fr"), ...(others ? { es: site.locales.es.home } : {}) });
   const publish = async ({ paths, locale, title, description, jsonLd, main, group, preload, image, first, hidden }) => {
     const canonical = url(paths[locale]);
     const alternates = Object.entries(paths).map(([l, p]) => ({ hreflang: site.locales[l].hreflang, href: url(p) }));
     const xDefault = url(paths.en);
-    const languages = Object.entries(paths).map(([l, p]) => ({ href: p, hreflang: site.locales[l].hreflang, lang: site.locales[l].hreflang, label: site.locales[l].languageName, code: l === "pt-br" ? "PT" : l.toUpperCase(), current: l === locale }));
+    const languages = Object.entries(paths).map(([l, p]) => ({ href: p, hreflang: site.locales[l].hreflang, lang: site.locales[l].hreflang, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
     const chrome = site.locales[locale];
     const header = locale === "fr" || locale === "en" ? siteHeader(locale, languages, group) : headerHtml({ lang: locale, brand: site.brand, chrome, homePath: chrome.home, languages, tools: toolsGroups({ site, pages }, locale), labels: { toolsMenu: DICTS[locale].header.toolsMenu } });
     const head = headTags({ title, description, canonical, alternates, xDefault, ogLocale: chrome.ogLocale, siteName: site.brand, jsonLd, image });
@@ -254,8 +252,8 @@ async function main() {
         jsonLd: [app(locale, `${text.name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name: text.name, url: address }]), faqPageLd(toolFaq(tool, locale).map(([q, a]) => ({ q, a })))] });
     }
   }
-  // pt-br, es et id : l'accueil est l'outil de détourage, avec ses textes traduits.
-  for (const locale of ["pt-br", "es", "id"]) {
+  // es : l'accueil est l'outil de détourage, avec ses textes traduits.
+  for (const locale of ["es"]) {
     const content = home.locales[locale];
     const dict = DICTS[locale];
     const uses = pages.filter((p) => p.type === "segment" && p.locales[locale]).map((p) => ({ path: p.locales[locale].path, ...p.locales[locale].card }));
@@ -263,8 +261,8 @@ async function main() {
       main: `<main id="main" class="tool g-image"><div class="tool-head"><h1>${dict.hero.title}</h1><p>${dict.hero.subtitle}</p></div>\n<div id="app" class="tool-app"></div>\n<div class="tool-more">${helpHtml(site.locales[locale].footerHelp, homeSectionsHtml({ chrome: site.locales[locale], home: content, uses, galleryItems }))}</div></main>`,
       jsonLd: [webSiteLd({ name: site.brand, url: url(content.path), inLanguage: locale }), app(locale, site.brand, url(content.path), content.description), faqPageLd(content.faq)] });
   }
-  // Anciennes adresses remplacées par une page d'outil.
-  await writeFile(path.join(DIST, "_redirects"), "/upscale-image/ /tools/upscale-image/ 301\n/fr/agrandir-image/ /fr/outils/agrandir-image/ 301\n");
+  // Anciennes adresses (pages remplacées, langues retirées).
+  await copyFile(path.join(import.meta.dirname, "redirects.txt"), path.join(DIST, "_redirects"));
 
   sitemap.unshift(...homeEntries);
   // Un sitemap par langue (avec alternances hreflang) + index `sitemap.xml` (cité par robots.txt).
@@ -283,7 +281,7 @@ async function main() {
         "Resume builder: 50 templates, import from PDF or Word, photo, comparison with a job ad, PDF export with selectable text. Document editor: real A4 pages, automatic outline, export to PDF and Word, sharing by link with view, comment or edit rights.",
         "Design editor: 27 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), about 90 templates, export to PNG, JPG, PDF, PowerPoint, GIF and MP4. Video editor: several clips, titles, captions, music, voice recording, transitions, MP4 export.",
         "Cutova Plus (optional subscription): edit projects shared by other people, tailor a resume to a job ad with AI. Everything else is free.",
-        "Models: BiRefNet_lite (MIT) on WebGPU, ormbg (Apache-2.0) on CPU/WebAssembly. All tools are available in English and French; background removal also in Brazilian Portuguese, Spanish and Indonesian.",
+        "Models: BiRefNet_lite (MIT) on WebGPU, ormbg (Apache-2.0) on CPU/WebAssembly. All tools are available in English and French; background removal also in Spanish.",
       ],
       sections: [
         {

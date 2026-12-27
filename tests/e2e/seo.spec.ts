@@ -11,8 +11,8 @@ const SITE = JSON.parse(readFileSync(path.join(CONTENT, "site.json"), "utf8")) a
 const LOCALES = Object.keys(SITE.locales);
 const BG = toolById("remove-bg");
 const PAGES = [
-  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === INDEX[lang], count: p === toolPath(BG, lang) ? 5 : 2 }))),
-  ...["pt-br", "es", "id"].map((lang) => ({ path: SITE.locales[lang]!.home, lang, hreflang: SITE.locales[lang]!.hreflang, legal: false, index: false, count: 5 })),
+  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === INDEX[lang], count: p === toolPath(BG, lang) ? 3 : 2 }))),
+  ...["es"].map((lang) => ({ path: SITE.locales[lang]!.home, lang, hreflang: SITE.locales[lang]!.hreflang, legal: false, index: false, count: 3 })),
   ...readdirSync(CONTENT)
   .filter((f) => f.endsWith(".json") && f !== "site.json" && f !== "home.json")
   .flatMap((f) => {
@@ -103,9 +103,9 @@ test("fichiers racine : robots.txt (robots IA autorisés), sitemap.xml (toutes l
   expect(await llms.text()).toMatch(/^# Cutova\n\n> /);
 });
 
-test("pages guides : aucune violation axe (5 langues)", async ({ page }) => {
+test("pages guides : aucune violation axe (3 langues)", async ({ page }) => {
   test.setTimeout(120_000);
-  for (const url of ["/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/pt-br/", "/es/guias/quitar-fondo-de-una-foto/", "/id/untuk/toko-online/"]) {
+  for (const url of ["/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/es/", "/es/guias/quitar-fondo-de-una-foto/"]) {
     await page.goto(url);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => `${url}: ${v.id}`)).toEqual([]);
@@ -174,29 +174,29 @@ test("pages légales : complètes, liées depuis toutes les pages", async ({ pag
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
 
-test("accueils pt-br, es, id : l'application démarre dans la langue de la page", async ({ page }) => {
-  for (const [url, label] of [["/pt-br/", "Escolher uma imagem"], ["/es/", "Elegir una imagen"], ["/id/", "Pilih gambar"]] as const) {
+test("accueil es : l'application démarre dans la langue de la page", async ({ page }) => {
+  for (const [url, label] of [["/es/", "Elegir una imagen"]] as const) {
     await page.goto(url);
     await expect(page.getByRole("button", { name: label })).toBeVisible();
   }
-  await page.getByRole("button", { name: /^Bahasa/ }).click();
-  await page.locator("#dd-lang-panel").getByRole("link", { name: "Español" }).click();
-  await page.waitForURL((u) => u.pathname === "/es/");
+  await page.getByRole("button", { name: /^Idioma/ }).click();
+  await page.locator("#dd-lang-panel").getByRole("link", { name: "Français" }).click();
+  await page.waitForURL((u) => u.pathname === "/fr/outils/supprimer-fond-image/");
 });
 
-test("menu langue (pages statiques) : 5 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
+test("menu langue (pages statiques) : 3 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
   await page.goto("/es/para/fotografos/");
   const trigger = page.locator(".site-header .dd-lang .dd-trigger").first();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   const links = page.locator("#dd-lang-panel a.dd-item");
-  await expect(links).toHaveText(["English", "Français", "Português (Brasil)", "Español", "Bahasa Indonesia"]);
-  await expect(links.nth(2)).toHaveAttribute("lang", "pt-BR");
+  await expect(links).toHaveText(["English", "Français", "Español"]);
+  await expect(links.nth(2)).toHaveAttribute("lang", "es");
   await expect(page.locator('#dd-lang-panel a[aria-current="page"]')).toHaveAttribute("href", "/es/para/fotografos/");
-  await links.filter({ hasText: "Bahasa Indonesia" }).click();
-  await page.waitForURL((u) => u.pathname === "/id/untuk/fotografer/");
-  await expect(page.locator(".seo-footer-lang-list a")).toHaveCount(5);
+  await links.filter({ hasText: "Français" }).click();
+  await page.waitForURL((u) => u.pathname === "/fr/pour/photographes/");
+  await expect(page.locator(".seo-footer-lang-list a")).toHaveCount(3);
 });
 
 test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, panneau dans l'écran à 360 px", async ({ page }) => {
@@ -235,8 +235,8 @@ test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, pannea
   }
 });
 
-test("menu Outils : pages outils et guides, liens qui marchent (pt-br, es, id)", async ({ page, request }) => {
-  for (const url of ["/pt-br/", "/es/", "/id/", "/es/guias/crear-png-transparente/"]) {
+test("menu Outils : pages outils et guides, liens qui marchent (es)", async ({ page, request }) => {
+  for (const url of ["/es/", "/es/guias/crear-png-transparente/"]) {
     await page.goto(url);
     await page.locator(".dd-nav .dd-trigger").click();
     const links = page.locator("#dd-tools-panel a.dd-item");

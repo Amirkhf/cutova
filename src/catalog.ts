@@ -463,12 +463,12 @@ export interface Route {
   tool: Tool | null;
   index?: boolean;
   account?: boolean;
-  /** Accueils pt-br, es et id : l'outil de détourage, dans leur langue. */
-  locale?: "pt-br" | "es" | "id";
+  /** Accueil espagnol : l'outil de détourage. */
+  locale?: "es";
 }
 
 export function resolveRoute(pathname: string): Route {
-  const other = /^\/(pt-br|es|id)\/?$/.exec(pathname)?.[1] as Route["locale"];
+  const other = /^\/(es)\/?$/.exec(pathname)?.[1] as Route["locale"];
   if (other) return { lang: "en", tool: toolById("remove-bg"), locale: other };
   const lang: Lang = pathname.startsWith("/fr") ? "fr" : "en";
   const tool = TOOLS.find((item) => pathname.replace(/\/?$/, "/") === toolPath(item, lang)) ?? null;

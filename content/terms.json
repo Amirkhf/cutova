@@ -129,49 +129,6 @@
         }
       ]
     },
-    "pt-br": {
-      "path": "/pt-br/termos-de-uso/",
-      "title": "Termos de uso | Cutova",
-      "description": "Os termos que valem quando você usa o Cutova, o removedor de fundo grátis que funciona inteiramente no seu navegador.",
-      "h1": "Termos de uso",
-      "intro": [
-        "Ao usar o Cutova, você aceita estes termos. Eles são curtos porque o serviço é simples: uma ferramenta grátis que roda no seu navegador."
-      ],
-      "sections": [
-        {
-          "h2": "O serviço",
-          "paragraphs": [
-            "O Cutova remove o fundo de imagens direto no seu navegador. Ele é grátis e é oferecido no estado em que se encontra, sem garantia de resultado ou de disponibilidade. A criação de uma conta é opcional e exige apenas o seu endereço de e-mail."
-          ]
-        },
-        {
-          "h2": "Seu conteúdo",
-          "paragraphs": [
-            "Você mantém todos os direitos sobre as imagens que processa e sobre os resultados. Você é responsável por ter o direito de usar as imagens que adiciona (por exemplo, fotos de outras pessoas ou obras protegidas)."
-          ]
-        },
-        {
-          "h2": "Uso aceitável",
-          "paragraphs": [
-            "Não use o Cutova para criar conteúdo ilegal, enganoso ou que viole direitos de outras pessoas. Não tente prejudicar o funcionamento do site ou da sua hospedagem."
-          ]
-        },
-        {
-          "h2": "Responsabilidade",
-          "paragraphs": [
-            "A remoção automática de fundo pode errar. Confira os resultados antes de usá-los. Na medida permitida pela lei, o responsável pela publicação não responde por danos resultantes do uso do serviço."
-          ]
-        },
-        {
-          "h2": "Lei aplicável e contato",
-          "paragraphs": [
-            "Lei aplicável e foro competente: aplica-se a lei francesa. Os tribunais franceses têm competência, sem prejuízo das regras imperativas de proteção ao consumidor do seu país de residência.",
-            "Contato: contact@cutova.app",
-            "Última atualização: 2026-12-27"
-          ]
-        }
-      ]
-    },
     "es": {
       "path": "/es/condiciones-de-uso/",
       "title": "Condiciones de uso | Cutova",
@@ -211,49 +168,6 @@
             "Ley aplicable y tribunales competentes: se aplica el derecho francés. Los tribunales franceses son competentes, sin perjuicio de las normas imperativas de protección del consumidor de tu país de residencia.",
             "Contacto: contact@cutova.app",
             "Última actualización: 2026-12-27"
-          ]
-        }
-      ]
-    },
-    "id": {
-      "path": "/id/syarat-penggunaan/",
-      "title": "Syarat penggunaan | Cutova",
-      "description": "Syarat yang berlaku saat Anda memakai Cutova, alat hapus background gratis yang berjalan sepenuhnya di browser Anda.",
-      "h1": "Syarat penggunaan",
-      "intro": [
-        "Dengan memakai Cutova, Anda menyetujui syarat ini. Isinya singkat karena layanannya sederhana: alat gratis yang berjalan di browser Anda."
-      ],
-      "sections": [
-        {
-          "h2": "Layanan",
-          "paragraphs": [
-            "Cutova menghapus background gambar langsung di browser Anda. Layanan ini gratis dan diberikan apa adanya, tanpa jaminan hasil maupun ketersediaan. Membuat akun bersifat opsional dan hanya memerlukan alamat email Anda."
-          ]
-        },
-        {
-          "h2": "Konten Anda",
-          "paragraphs": [
-            "Anda tetap memegang semua hak atas gambar yang Anda proses dan hasilnya. Anda bertanggung jawab memastikan bahwa Anda berhak memakai gambar yang ditambahkan (misalnya foto orang lain atau karya yang dilindungi)."
-          ]
-        },
-        {
-          "h2": "Penggunaan yang diperbolehkan",
-          "paragraphs": [
-            "Jangan memakai Cutova untuk membuat konten yang melanggar hukum, menyesatkan, atau melanggar hak orang lain. Jangan mencoba mengganggu situs atau layanan hosting-nya."
-          ]
-        },
-        {
-          "h2": "Tanggung jawab",
-          "paragraphs": [
-            "Penghapusan background otomatis bisa keliru. Periksa hasil sebelum memakainya. Sejauh diizinkan oleh hukum, penerbit tidak bertanggung jawab atas kerugian akibat penggunaan layanan."
-          ]
-        },
-        {
-          "h2": "Hukum yang berlaku dan kontak",
-          "paragraphs": [
-            "Hukum yang berlaku dan pengadilan yang berwenang: hukum Prancis berlaku. Pengadilan Prancis berwenang, tanpa mengurangi aturan wajib perlindungan konsumen di negara tempat tinggal Anda.",
-            "Kontak: contact@cutova.app",
-            "Pembaruan terakhir: 2026-12-27"
           ]
         }
       ]

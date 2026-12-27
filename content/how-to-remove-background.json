@@ -110,60 +110,6 @@
         }
       ]
     },
-    "pt-br": {
-      "path": "/pt-br/tutoriais/remover-fundo-de-foto/",
-      "title": "Como Remover o Fundo de uma Foto (Grátis, Sem Upload) | Cutova",
-      "description": "Remova o fundo de uma foto em poucos passos, de graça e sem fazer upload. Um guia simples com dicas para cabelo, bichos de estimação e produtos.",
-      "h1": "Como remover o fundo de uma foto",
-      "navLabel": "Remover o fundo de uma foto",
-      "intro": [
-        "Você não precisa de Photoshop nem de cadastro para recortar uma pessoa ou um objeto. Com o Cutova, tudo leva poucos passos e acontece no navegador, então a foto nunca sai do seu aparelho."
-      ],
-      "totalTime": "PT1M",
-      "steps": [
-        {
-          "name": "Abra o Cutova",
-          "text": "Entre na página inicial do Cutova. Não há nada para instalar."
-        },
-        {
-          "name": "Adicione sua foto",
-          "text": "Clique em \"Escolher uma imagem\", arraste o arquivo para a página ou cole com Ctrl+V (Cmd+V no Mac)."
-        },
-        {
-          "name": "Espere alguns segundos",
-          "text": "A IA encontra o objeto principal e remove todo o resto. Na primeira vez, o modelo é baixado uma única vez no navegador."
-        },
-        {
-          "name": "Confira o resultado",
-          "text": "Arraste o controle antes/depois sobre a imagem para comparar o recorte com o original."
-        },
-        {
-          "name": "Baixe",
-          "text": "Escolha PNG para manter o fundo transparente e clique em Baixar. O arquivo tem a mesma resolução da foto original."
-        }
-      ],
-      "sections": [
-        {
-          "h2": "Dicas para um recorte limpo",
-          "list": [
-            "Use uma foto em que o objeto esteja nítido e bem separado do fundo.",
-            "Cabelo e pelos funcionam bem; evite fotos tremidas nas bordas.",
-            "Para produtos, não é preciso ter fundo liso, mas uma boa iluminação ajuda.",
-            "Se faltar algum pedaço, use a ferramenta Restaurar, ou recorte a foto mais perto do objeto antes de adicioná-la."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "Remover o fundo diminui a qualidade?",
-          "a": "Não. O recorte é feito na resolução da foto original, e a exportação em PNG não tem perda."
-        },
-        {
-          "q": "Posso remover o fundo de várias fotos?",
-          "a": "Sim. Adicione várias imagens de uma vez: elas são processadas uma após a outra, e você pode baixar todas em um único ZIP."
-        }
-      ]
-    },
     "es": {
       "path": "/es/guias/quitar-fondo-de-una-foto/",
       "title": "Cómo Quitar el Fondo de una Foto (Gratis, Sin Subirla) | Cutova",
@@ -215,60 +161,6 @@
         {
           "q": "¿Puedo quitar el fondo de varias fotos?",
           "a": "Sí. Añade varias imágenes a la vez: se procesan una tras otra y puedes descargarlas todas en un único ZIP."
-        }
-      ]
-    },
-    "id": {
-      "path": "/id/panduan/cara-hapus-background-foto/",
-      "title": "Cara Menghapus Background Foto (Gratis, Tanpa Upload) | Cutova",
-      "description": "Hapus background foto dalam beberapa langkah, gratis dan tanpa upload. Panduan sederhana dengan tips untuk rambut, hewan peliharaan, dan foto produk.",
-      "h1": "Cara menghapus background foto",
-      "navLabel": "Hapus background foto",
-      "intro": [
-        "Anda tidak butuh Photoshop atau akun untuk memotong objek dari foto. Dengan Cutova, prosesnya hanya beberapa langkah dan berlangsung di browser, jadi foto tidak pernah keluar dari perangkat Anda."
-      ],
-      "totalTime": "PT1M",
-      "steps": [
-        {
-          "name": "Buka Cutova",
-          "text": "Buka halaman utama Cutova. Tidak ada yang perlu dipasang."
-        },
-        {
-          "name": "Tambahkan foto",
-          "text": "Klik \"Pilih gambar\", seret file ke halaman, atau tempel dengan Ctrl+V (Cmd+V di Mac)."
-        },
-        {
-          "name": "Tunggu beberapa detik",
-          "text": "AI menemukan objek utama dan menghapus sisanya. Pada pemakaian pertama, model diunduh satu kali ke browser Anda."
-        },
-        {
-          "name": "Periksa hasilnya",
-          "text": "Geser penggeser sebelum/sesudah di atas gambar untuk membandingkan hasil potongan dengan foto asli."
-        },
-        {
-          "name": "Unduh",
-          "text": "Pilih PNG agar background tetap transparan, lalu klik Unduh. Resolusi file sama dengan foto asli."
-        }
-      ],
-      "sections": [
-        {
-          "h2": "Tips agar hasil potongan rapi",
-          "list": [
-            "Gunakan foto dengan objek yang tajam dan terpisah jelas dari background.",
-            "Rambut dan bulu hewan bisa terpotong dengan baik; hindari foto yang buram karena gerakan di bagian tepi.",
-            "Untuk foto produk, background polos tidak wajib, tetapi pencahayaan yang baik sangat membantu.",
-            "Kalau ada bagian yang hilang, pakai alat Pulihkan, atau potong foto lebih dekat ke objek sebelum menambahkannya."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "Apakah menghapus background menurunkan kualitas?",
-          "a": "Tidak. Hasil potongan dibuat dengan resolusi foto asli, dan ekspor PNG tidak mengurangi kualitas."
-        },
-        {
-          "q": "Bisakah menghapus background beberapa foto sekaligus?",
-          "a": "Bisa. Tambahkan beberapa gambar sekaligus: gambar diproses satu per satu, dan Anda bisa mengunduh semuanya dalam satu file ZIP."
         }
       ]
     }

@@ -83,46 +83,6 @@
         }
       ]
     },
-    "pt-br": {
-      "path": "/pt-br/aviso-legal/",
-      "title": "Aviso legal do site | Cutova",
-      "description": "Aviso legal do Cutova: quem publica e hospeda o removedor de fundo grátis que funciona no navegador, e a quem pertence cada coisa.",
-      "h1": "Aviso legal",
-      "intro": [
-        "Esta página identifica quem publica e hospeda o Cutova."
-      ],
-      "sections": [
-        {
-          "h2": "Responsável pela publicação",
-          "paragraphs": [
-            "Nome ou empresa: Amir Khelifi",
-            "Forma jurídica e número de registro (se for empresa): Não aplicável (pessoa física, sem registro de empresa)",
-            "Endereço postal: Em conformidade com o artigo 6-III-2 da lei francesa n° 2004-575 (LCEN), o responsável pela publicação, agindo a título não profissional, informou seus dados de identificação ao provedor de hospedagem.",
-            "E-mail de contato: contact@cutova.app",
-            "Diretor de publicação: Amir Khelifi"
-          ]
-        },
-        {
-          "h2": "Hospedagem",
-          "paragraphs": [
-            "O site é hospedado pela Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, Estados Unidos (Cloudflare Pages e Cloudflare R2).",
-            "Contrato e região de hospedagem: Cloudflare Pages (site), Cloudflare R2 (armazenamento dos modelos de IA) e Cloudflare D1 (banco de estatísticas anônimas, região Europa Ocidental)."
-          ]
-        },
-        {
-          "h2": "Propriedade intelectual",
-          "paragraphs": [
-            "O nome Cutova, a interface, os textos e o código pertencem ao responsável pela publicação, salvo indicação em contrário. Os modelos de IA usados são publicados pelos seus autores sob licenças abertas (MIT e Apache-2.0); veja a página de licenças no repositório do código-fonte."
-          ]
-        },
-        {
-          "h2": "Suas imagens",
-          "paragraphs": [
-            "As imagens que você processa com o Cutova nunca saem do seu aparelho e continuam sendo totalmente suas. O responsável pela publicação nunca as recebe."
-          ]
-        }
-      ]
-    },
     "es": {
       "path": "/es/aviso-legal/",
       "title": "Aviso legal del sitio | Cutova",
@@ -159,46 +119,6 @@
           "h2": "Tus imágenes",
           "paragraphs": [
             "Las imágenes que procesas con Cutova nunca salen de tu dispositivo y siguen siendo totalmente tuyas. El titular nunca las recibe."
-          ]
-        }
-      ]
-    },
-    "id": {
-      "path": "/id/informasi-hukum/",
-      "title": "Informasi hukum | Cutova",
-      "description": "Informasi hukum Cutova: siapa yang menerbitkan dan meng-hosting alat hapus background gratis di browser ini, dan siapa pemilik setiap bagiannya.",
-      "h1": "Informasi hukum",
-      "intro": [
-        "Halaman ini menjelaskan siapa yang menerbitkan dan meng-hosting Cutova."
-      ],
-      "sections": [
-        {
-          "h2": "Penerbit",
-          "paragraphs": [
-            "Nama atau perusahaan: Amir Khelifi",
-            "Bentuk badan hukum dan nomor registrasi (jika perusahaan): Tidak berlaku (perseorangan, tanpa registrasi usaha)",
-            "Alamat pos: Sesuai Pasal 6-III-2 undang-undang Prancis No. 2004-575 (LCEN), penerbit, yang bertindak secara non-profesional, telah menyampaikan data identitasnya kepada penyedia hosting.",
-            "Email kontak: contact@cutova.app",
-            "Penanggung jawab publikasi: Amir Khelifi"
-          ]
-        },
-        {
-          "h2": "Hosting",
-          "paragraphs": [
-            "Situs ini di-hosting oleh Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, Amerika Serikat (Cloudflare Pages dan Cloudflare R2).",
-            "Kontrak dan wilayah hosting: Cloudflare Pages (situs), Cloudflare R2 (penyimpanan model AI), dan Cloudflare D1 (basis data statistik anonim, wilayah Eropa Barat)."
-          ]
-        },
-        {
-          "h2": "Hak kekayaan intelektual",
-          "paragraphs": [
-            "Nama Cutova, antarmuka, teks, dan kode adalah milik penerbit, kecuali dinyatakan lain. Model AI yang dipakai diterbitkan oleh pembuatnya dengan lisensi terbuka (MIT dan Apache-2.0); lihat halaman lisensi di repositori kode sumber."
-          ]
-        },
-        {
-          "h2": "Gambar Anda",
-          "paragraphs": [
-            "Gambar yang Anda proses dengan Cutova tidak pernah keluar dari perangkat Anda dan sepenuhnya tetap milik Anda. Penerbit tidak pernah menerimanya."
           ]
         }
       ]

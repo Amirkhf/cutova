@@ -110,60 +110,6 @@
         }
       ]
     },
-    "pt-br": {
-      "path": "/pt-br/tutoriais/mudar-cor-do-fundo-da-foto/",
-      "title": "Como Colocar Fundo Branco ou de Qualquer Cor em uma Foto | Cutova",
-      "description": "Coloque sua foto em um fundo branco puro ou colorido em segundos: ideal para anúncios de produtos, foto de perfil e foto 3x4. Grátis, sem upload.",
-      "h1": "Como mudar o fundo de uma foto para branco ou qualquer cor",
-      "navLabel": "Mudar a cor do fundo",
-      "intro": [
-        "Marketplaces costumam pedir fotos de produto com fundo branco, e um fundo colorido faz a foto de perfil se destacar. Dá para fazer as duas coisas em poucos segundos."
-      ],
-      "totalTime": "PT1M",
-      "steps": [
-        {
-          "name": "Adicione sua foto no Cutova",
-          "text": "Abra o Cutova e escolha, arraste ou cole a foto."
-        },
-        {
-          "name": "Espere o recorte",
-          "text": "A IA remove o fundo original automaticamente."
-        },
-        {
-          "name": "Escolha um fundo",
-          "text": "Na aba Fundo, escolha Branco, ou escolha Cor e selecione qualquer cor no seletor. A prévia se atualiza na hora."
-        },
-        {
-          "name": "Baixe",
-          "text": "Escolha JPG para o arquivo mais leve, ou PNG para qualidade sem perda, e clique em Baixar."
-        }
-      ],
-      "sections": [
-        {
-          "h2": "Branco puro para fotos de produto",
-          "paragraphs": [
-            "Muitos marketplaces recomendam ou exigem um fundo branco puro (#FFFFFF) na foto principal do produto. A opção Branco do Cutova usa exatamente esse valor, na resolução total da sua foto.",
-            "Confira sempre as regras de imagem atuais do marketplace onde você vende, porque elas mudam com o tempo."
-          ]
-        },
-        {
-          "h2": "Cores da marca e fotos de perfil",
-          "paragraphs": [
-            "Use a opção Cor com a cor da sua marca para deixar a página da equipe com um visual uniforme, ou uma cor suave atrás de um retrato para as redes sociais."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "Posso usar uma foto como novo fundo?",
-          "a": "Sim. Na aba Fundo, escolha Foto para usar uma das fotos de fundo grátis, ou Desfoque para manter o fundo original desfocado atrás do objeto."
-        },
-        {
-          "q": "Qual formato escolher com fundo colorido?",
-          "a": "O JPG gera o arquivo mais leve e é aceito em todo lugar. O PNG preserva todos os detalhes. Os dois usam a cor de fundo escolhida."
-        }
-      ]
-    },
     "es": {
       "path": "/es/guias/cambiar-color-de-fondo-de-una-foto/",
       "title": "Cómo Poner el Fondo de una Foto Blanco o de Cualquier Color | Cutova",
@@ -215,60 +161,6 @@
         {
           "q": "¿Qué formato elijo con un fondo de color?",
           "a": "JPG da el archivo más ligero y se acepta en todas partes. PNG conserva todos los detalles. Ambos usan el color de fondo que hayas elegido."
-        }
-      ]
-    },
-    "id": {
-      "path": "/id/panduan/cara-ganti-warna-background-foto/",
-      "title": "Cara Mengganti Background Foto Jadi Putih atau Warna Lain | Cutova",
-      "description": "Ganti background foto menjadi putih bersih atau warna lain dalam hitungan detik: cocok untuk foto produk marketplace, foto profil, dan pas foto. Gratis, tanpa upload.",
-      "h1": "Cara mengganti background foto menjadi putih atau warna apa pun",
-      "navLabel": "Ganti warna background",
-      "intro": [
-        "Marketplace sering meminta foto produk dengan background putih, dan background berwarna membuat foto profil lebih menonjol. Keduanya bisa dilakukan dalam beberapa detik."
-      ],
-      "totalTime": "PT1M",
-      "steps": [
-        {
-          "name": "Tambahkan foto ke Cutova",
-          "text": "Buka Cutova lalu pilih, seret, atau tempel foto."
-        },
-        {
-          "name": "Tunggu hasil potongan",
-          "text": "AI menghapus background asli secara otomatis."
-        },
-        {
-          "name": "Pilih background",
-          "text": "Di tab Background, pilih Putih, atau pilih Warna lalu tentukan warna apa saja di pemilih warna. Pratinjau langsung berubah."
-        },
-        {
-          "name": "Unduh",
-          "text": "Pilih JPG untuk file paling ringan, atau PNG untuk kualitas tanpa kompresi yang merusak, lalu klik Unduh."
-        }
-      ],
-      "sections": [
-        {
-          "h2": "Putih bersih untuk foto produk",
-          "paragraphs": [
-            "Banyak marketplace menyarankan atau mewajibkan background putih bersih (#FFFFFF) untuk foto utama produk. Opsi Putih di Cutova memakai nilai persis itu, dalam resolusi penuh foto Anda.",
-            "Selalu cek aturan gambar terbaru di marketplace tempat Anda berjualan, karena aturannya bisa berubah."
-          ]
-        },
-        {
-          "h2": "Warna brand dan foto profil",
-          "paragraphs": [
-            "Gunakan opsi Warna dengan warna brand Anda agar foto tim terlihat seragam, atau warna lembut di belakang potret untuk media sosial."
-          ]
-        }
-      ],
-      "faq": [
-        {
-          "q": "Bisakah memakai foto sebagai background baru?",
-          "a": "Bisa. Di tab Background, pilih Foto untuk memakai salah satu foto background gratis, atau Blur untuk mempertahankan background asli dalam keadaan buram di belakang objek."
-        },
-        {
-          "q": "Format apa yang sebaiknya dipilih untuk background berwarna?",
-          "a": "JPG menghasilkan file paling ringan dan diterima di mana saja. PNG mempertahankan semua detail. Keduanya memakai warna background yang Anda pilih."
         }
       ]
     }

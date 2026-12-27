@@ -187,7 +187,7 @@ export function headerHtml({ lang, brand, chrome, homePath, languages = [], tool
   if (lang === "fr" || lang === "en") return siteHeaderHtml(lang, languages);
   return `<header class="site-header">
   <a class="site-logo" href="${esc(homePath)}">${BRAND_ICON}<span>${esc(brand.toLowerCase())}</span></a>
-  ${themeButton({ es: "Modo oscuro", "pt-br": "Modo escuro", id: "Mode gelap" }[lang] ?? "Dark mode")}
+  ${themeButton(lang === "es" ? "Modo oscuro" : "Dark mode")}
   <nav aria-label="${esc(chrome.nav)}" class="seo-nav">
     ${headerMenusHtml({ chrome, languages, tools, labels })}
   </nav>

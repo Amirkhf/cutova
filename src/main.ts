@@ -29,7 +29,7 @@ const LOADERS: Record<Tool["app"], () => Promise<{ mount: Mount }>> = {
 
 export interface MountOptions {
   lang: Lang;
-  /** Langue complète de la page (pt-br, es et id pour le détourage). */
+  /** Langue complète de la page (es pour le détourage). */
   locale: string;
   mode: string;
   /** Fichier déjà choisi sur l'accueil. */

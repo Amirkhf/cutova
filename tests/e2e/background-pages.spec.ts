@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
-/** Pages /white-background et /photo-background (5 langues) + présélection du fond dans l'outil. */
+/** Pages /white-background et /photo-background (3 langues) + présélection du fond dans l'outil. */
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PHOTO = path.join(ROOT, "tests/images/product-6346.jpg");
 
@@ -14,9 +14,9 @@ const PAGES = await Promise.all(
   }),
 ).then((all) => all.flat());
 
-test("10 pages : réponse directe juste sous le h1, CTA vers l'outil avec le fond présélectionné, HowTo + FAQ", async ({ page }) => {
-  expect(PAGES).toHaveLength(10);
-  const homes: Record<string, string> = { en: "/tools/remove-background/", fr: "/fr/outils/supprimer-fond-image/", "pt-br": "/pt-br/", es: "/es/", id: "/id/" };
+test("6 pages : réponse directe juste sous le h1, CTA vers l'outil avec le fond présélectionné, HowTo + FAQ", async ({ page }) => {
+  expect(PAGES).toHaveLength(6);
+  const homes: Record<string, string> = { en: "/tools/remove-background/", fr: "/fr/outils/supprimer-fond-image/", es: "/es/" };
   for (const p of PAGES) {
     await page.goto(p.path);
     await expect(page.locator("main > h1 + .seo-answer")).toBeVisible();

@@ -1,4 +1,4 @@
-/** Menu Outils des langues sans catalogue complet (pt-br, es, id) : détourage, pages outils et guides. */
+/** Menu Outils de l'espagnol (sans catalogue complet) : détourage, pages outils et guides. */
 /** Groupes du menu Outils pour une langue : outils (accueil + pages outils) puis guides how-to. */
 export function toolsGroups({ site, pages }, locale) {
   const chrome = site.locales[locale];

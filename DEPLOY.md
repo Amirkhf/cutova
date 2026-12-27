@@ -348,7 +348,7 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
       `[cutova] GPU limits: …` s'affiche.
 - [ ] Cliquer une image d'exemple → détourage, puis télécharger PNG / WebP / JPG et un ZIP. Onglet
       *Réseau* : seulement `exemple.com` et `models.exemple.com`.
-- [ ] Ouvrir `/fr/`, `/pt-br/`, `/es/`, `/id/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
+- [ ] Ouvrir `/fr/`, `/es/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
       `/llms.txt`, `/<clé IndexNow>.txt` : URL en `https://exemple.com`.
 - [ ] Lighthouse (Chrome → F12 → *Lighthouse*, mobile) sur `/`, `/es/`, `/white-background/` : ≥ 95
       partout (en local : 97–100, `docs/review/lighthouse-n5.json`).
