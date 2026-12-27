@@ -21,7 +21,21 @@ function askTool(file: File, lang: Lang, open: OpenTool): void {
   dialog.showModal();
 }
 
+/** Projets de l'éditeur de design gardés sur cet appareil : on les reprend depuis l'accueil. */
+async function showRecent(lang: Lang): Promise<void> {
+  const { allDocs } = await import("../tools/design-maker/store.ts");
+  const docs = (await allDocs()).slice(0, 6);
+  if (!docs.length) return;
+  const fr = lang === "fr";
+  const link = (d: (typeof docs)[number]) => {
+    const tool = TOOLS.find((x) => x.app === "design" && x.mode === d.pages[0]?.format) ?? TOOLS.find((x) => x.app === "design")!;
+    return h("li", {}, h("a", { href: `${toolPath(tool, lang)}?doc=${encodeURIComponent(d.id)}` }, h("img", { src: d.thumb ? URL.createObjectURL(d.thumb) : "", alt: "" }), h("strong", {}, d.name || (fr ? "Sans titre" : "Untitled")), h("span", {}, tool[lang].name)));
+  };
+  document.querySelector(".h-hero")?.after(h("section.h-group.h-recent", { aria: { labelledby: "recent-title" } }, h("h2", { id: "recent-title" }, fr ? "Reprendre un projet" : "Pick up where you left off"), h("ul", {}, ...docs.map(link))));
+}
+
 export function initHome(lang: Lang, open: OpenTool): void {
+  void showRecent(lang).catch(() => undefined);
   const form = document.querySelector<HTMLFormElement>(".h-search")!;
   const input = form.querySelector<HTMLInputElement>("#q")!;
   const results = form.querySelector<HTMLElement>(".h-results")!;

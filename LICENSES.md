@@ -28,6 +28,9 @@ Hugging Face.
 | uqr (codes QR) | 0.1.3 | MIT | npm registry (`npm view`) | 2026-12-27 |
 | gifenc (GIF) | 1.0.3 | MIT | npm registry (`npm view`) | 2026-12-27 |
 | @fontsource/anton, @fontsource/playfair-display (polices de l'éditeur de design) | voir package-lock | OFL-1.1 | npm registry (`npm view`) | 2026-12-27 |
+| @fontsource/poppins, bebas-neue, pacifico, lora, oswald, dancing-script, abril-fatface, space-grotesk (polices de l'éditeur de design) | voir package-lock | OFL-1.1 | champ `license` de chaque paquet | 2026-12-27 |
+| Phosphor Icons (icônes de l'éditeur : `icons.ts` et `public/elements/library.json`) | via @iconify-json/ph, non installé | MIT | `info.json` du paquet, github.com/phosphor-icons/core | 2026-12-27 |
+| Fluent Emoji Flat, Microsoft (illustrations : `public/elements/library.json`) | via @iconify-json/fluent-emoji-flat, non installé | MIT | `info.json` du paquet, github.com/microsoft/fluentui-emoji | 2026-12-27 |
 | @axe-core/playwright (tests d'accessibilité, dev uniquement) | 4.14.0 | MPL-2.0 | npm registry (`npm view`) | 2026-10-31 |
 
 ## Données de test (non distribuées sur le site)

@@ -1,0 +1,31 @@
+/* Polices de l'éditeur (OFL), chargées seulement quand un projet ou le menu des polices s'en sert. */
+@font-face { font-family: "Anton"; font-display: swap; font-weight: 400; src: url("@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; font-display: swap; font-weight: 400; src: url("@fontsource/anton/files/anton-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Playfair Display"; font-display: swap; font-weight: 700; src: url("@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Playfair Display"; font-display: swap; font-weight: 700; src: url("@fontsource/playfair-display/files/playfair-display-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Poppins"; font-display: swap; font-weight: 400; src: url("@fontsource/poppins/files/poppins-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-display: swap; font-weight: 400; src: url("@fontsource/poppins/files/poppins-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Poppins"; font-display: swap; font-weight: 700; src: url("@fontsource/poppins/files/poppins-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-display: swap; font-weight: 700; src: url("@fontsource/poppins/files/poppins-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Bebas Neue"; font-display: swap; font-weight: 400; src: url("@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bebas Neue"; font-display: swap; font-weight: 400; src: url("@fontsource/bebas-neue/files/bebas-neue-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Pacifico"; font-display: swap; font-weight: 400; src: url("@fontsource/pacifico/files/pacifico-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Pacifico"; font-display: swap; font-weight: 400; src: url("@fontsource/pacifico/files/pacifico-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Lora"; font-display: swap; font-weight: 400; src: url("@fontsource/lora/files/lora-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-display: swap; font-weight: 400; src: url("@fontsource/lora/files/lora-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Lora"; font-display: swap; font-weight: 700; src: url("@fontsource/lora/files/lora-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-display: swap; font-weight: 700; src: url("@fontsource/lora/files/lora-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Oswald"; font-display: swap; font-weight: 400; src: url("@fontsource/oswald/files/oswald-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-display: swap; font-weight: 400; src: url("@fontsource/oswald/files/oswald-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Oswald"; font-display: swap; font-weight: 700; src: url("@fontsource/oswald/files/oswald-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-display: swap; font-weight: 700; src: url("@fontsource/oswald/files/oswald-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Dancing Script"; font-display: swap; font-weight: 400; src: url("@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Dancing Script"; font-display: swap; font-weight: 400; src: url("@fontsource/dancing-script/files/dancing-script-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Dancing Script"; font-display: swap; font-weight: 700; src: url("@fontsource/dancing-script/files/dancing-script-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Dancing Script"; font-display: swap; font-weight: 700; src: url("@fontsource/dancing-script/files/dancing-script-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Abril Fatface"; font-display: swap; font-weight: 400; src: url("@fontsource/abril-fatface/files/abril-fatface-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Abril Fatface"; font-display: swap; font-weight: 400; src: url("@fontsource/abril-fatface/files/abril-fatface-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Space Grotesk"; font-display: swap; font-weight: 400; src: url("@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-display: swap; font-weight: 400; src: url("@fontsource/space-grotesk/files/space-grotesk-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Space Grotesk"; font-display: swap; font-weight: 700; src: url("@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-display: swap; font-weight: 700; src: url("@fontsource/space-grotesk/files/space-grotesk-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }

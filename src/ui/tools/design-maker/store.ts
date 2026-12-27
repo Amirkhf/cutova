@@ -1,3 +1,5 @@
+import type { Doc } from "./scene.ts";
+
 /** Sauvegarde du design sur l'appareil (IndexedDB : les images y tiennent, contrairement à localStorage). */
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, ko) => {
@@ -26,3 +28,11 @@ export const get = <T>(key: string): Promise<T | undefined> => call("readonly", 
 export async function prune(used: Set<string>): Promise<void> {
   for (const key of await call("readonly", (s) => s.getAllKeys())) if (String(key).startsWith("img:") && !used.has(String(key))) await call("readwrite", (s) => s.delete(key));
 }
+
+/** Projet enregistré, avec sa vignette. */
+export interface SavedDoc extends Doc { updated: number; thumb?: Blob }
+export interface Brand { colors: string[]; logos: string[]; title: string; body: string }
+
+export const erase = (key: string): Promise<unknown> => call("readwrite", (s) => s.delete(key));
+/** Du plus récent au plus ancien. */
+export const allDocs = async (): Promise<SavedDoc[]> => ((await call("readonly", (s) => s.getAll(IDBKeyRange.bound("doc:", "doc:\uffff")))) as SavedDoc[]).sort((a, b) => b.updated - a.updated);

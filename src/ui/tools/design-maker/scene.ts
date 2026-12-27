@@ -3,7 +3,7 @@ export type Align = "left" | "center" | "right";
 
 export interface El {
   id: string;
-  type: "text" | "rect" | "ellipse" | "image";
+  type: "text" | "rect" | "ellipse" | "image" | "shape" | "draw" | "table" | "chart";
   /** Centre, en pixels du document. */
   x: number;
   y: number;
@@ -24,8 +24,37 @@ export interface El {
   align?: Align;
   lineHeight?: number;
   src?: string;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  caps?: boolean;
+  list?: boolean;
+  /** Espace entre les lettres, en part de la taille du texte. */
+  spacing?: number;
+  /** Deuxième couleur : dégradé. En-tête d'un tableau. */
+  fill2?: string;
+  fx?: Effect;
+  fxColor?: string;
+  /** Tracé d'une forme, ou découpe d'une image (cadre) ; `box` = taille du carré du tracé. */
+  d?: string;
+  box?: number;
+  /** Cadre : zoom (1 et plus) et décalage de la photo (de -1 à 1). */
+  zoom?: number;
+  px?: number;
+  py?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  /** Dessin à la main : x, y, x, y… de 0 à 1 dans le cadre. */
+  pts?: number[];
+  rows?: string[][];
+  chart?: ChartKind;
+  locked?: boolean;
+  group?: string;
 }
+export type Effect = "shadow" | "lift" | "neon" | "hollow" | "box" | "echo";
+export type ChartKind = "bars" | "line" | "ring";
 
+/** Une page. */
 export interface Design {
   format: string;
   w: number;
@@ -34,19 +63,33 @@ export interface Design {
   /** Deuxième couleur : dégradé vertical. */
   bg2: string;
   els: El[];
+  notes?: string;
+}
+
+/** Un projet : plusieurs pages du même format. */
+export interface Doc {
+  id: string;
+  name: string;
+  pages: Design[];
 }
 
 export type Images = Map<string, CanvasImageSource & { width: number; height: number }>;
 
-export const FONTS: Record<string, string> = { "Schibsted Grotesk": "Schibsted", Anton: "Anton", "Playfair Display": "Playfair", Caveat: "Caveat" };
-export const fontOf = (el: El): string => `${el.font === "Schibsted Grotesk" ? (el.bold ? 800 : 400) : el.font === "Playfair Display" ? 700 : el.font === "Caveat" ? 600 : 400} ${el.size}px "${el.font}", sans-serif`;
+/** Polices de l'éditeur : [graisse normale, graisse grasse]. */
+export const FONTS: Record<string, [number, number]> = {
+  "Schibsted Grotesk": [400, 800], Poppins: [400, 700], "Space Grotesk": [400, 700], Oswald: [400, 700], Anton: [400, 400], "Bebas Neue": [400, 400],
+  Lora: [400, 700], "Playfair Display": [700, 700], "Abril Fatface": [400, 400], "Dancing Script": [400, 700], Caveat: [600, 600], Pacifico: [400, 400],
+};
+export const fontOf = (el: Pick<El, "font" | "bold" | "size" | "italic">): string => `${el.italic ? "italic " : ""}${(FONTS[el.font!] ?? [400, 700])[el.bold ? 1 : 0]} ${el.size}px "${el.font}", sans-serif`;
+export const shown = (el: El): string => { const text = el.caps ? (el.text ?? "").toUpperCase() : (el.text ?? ""); return el.list ? text.replace(/^(?=.)/gm, "•  ") : text; };
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export function wrap(ctx: Ctx, el: El): string[] {
   ctx.font = fontOf(el);
+  ctx.letterSpacing = `${(el.spacing ?? 0) * el.size!}px`;
   const out: string[] = [];
-  for (const paragraph of (el.text ?? "").split("\n")) {
+  for (const paragraph of shown(el).split("\n")) {
     let line = "";
     for (const word of paragraph.split(" ")) {
       const next = line ? `${line} ${word}` : word;
@@ -68,61 +111,226 @@ export function fitText(ctx: Ctx, el: El): void {
   el.h = height;
 }
 
-export function drawElement(ctx: Ctx, el: El, images: Images): void {
+const paths = new Map<string, Path2D>();
+/** Tracé d'un élément, centré sur l'origine. */
+function outline(el: El): Path2D {
+  const path = new Path2D();
+  if (el.d) {
+    let raw = paths.get(el.d);
+    if (!raw) paths.set(el.d, (raw = new Path2D(el.d)));
+    path.addPath(raw, new DOMMatrix([el.w / (el.box ?? 100), 0, 0, el.h / (el.box ?? 100), -el.w / 2, -el.h / 2]));
+  } else if (el.type === "ellipse") path.ellipse(0, 0, el.w / 2, el.h / 2, 0, 0, 2 * Math.PI);
+  else path.roundRect(-el.w / 2, -el.h / 2, el.w, el.h, Math.min(el.radius, el.w / 2, el.h / 2));
+  return path;
+}
+
+function paint(ctx: Ctx, el: El): string | CanvasGradient {
+  if (!el.fill2 || el.type === "table" || el.type === "chart") return el.fill;
+  const gradient = ctx.createLinearGradient(-el.w / 2, -el.h / 2, el.w / 2, el.h / 2);
+  gradient.addColorStop(0, el.fill);
+  gradient.addColorStop(1, el.fill2);
+  return gradient;
+}
+
+/** Les ombres d'un canvas ignorent l'échelle : on la rajoute, l'export est identique à l'écran. */
+function shadow(ctx: Ctx, color: string, blur: number, dx: number, dy: number): void {
+  const m = ctx.getTransform();
+  const k = Math.hypot(m.a, m.b);
+  Object.assign(ctx, { shadowColor: color, shadowBlur: blur * k, shadowOffsetX: dx * k, shadowOffsetY: dy * k });
+}
+
+function drawText(ctx: Ctx, el: El): void {
+  const size = el.size!;
+  const step = size * el.lineHeight!;
+  const color = el.fxColor ?? "#131a33";
+  const rows = wrap(ctx, el).map((line, i) => {
+    const width = ctx.measureText(line).width;
+    return { line, width, x: el.align === "left" ? -el.w / 2 : el.align === "right" ? el.w / 2 - width : -width / 2, y: -el.h / 2 + step * i + step / 2 + size * 0.34 };
+  });
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  const write = (dx = 0, dy = 0) => { for (const { line, x, y } of rows) ctx.fillText(line, x + dx, y + dy); };
+  if (el.fx === "box") {
+    ctx.fillStyle = color;
+    for (const { width, x, y } of rows) if (width) { ctx.beginPath(); ctx.roundRect(x - size * 0.22, y - size * 0.34 - step / 2, width + size * 0.44, step + 1, size * 0.12); ctx.fill(); }
+  }
+  if (el.fx === "echo") { ctx.fillStyle = color; const alpha = ctx.globalAlpha; for (const i of [2, 1]) { ctx.globalAlpha = alpha * (i === 2 ? 0.3 : 0.6); write(size * 0.05 * i, size * 0.05 * i); } ctx.globalAlpha = alpha; }
+  if (el.fx === "shadow") shadow(ctx, color, 0, size * 0.05, size * 0.05);
+  if (el.fx === "lift") shadow(ctx, "rgba(0,0,0,.45)", size * 0.25, 0, size * 0.06);
+  if (el.fx === "neon") { ctx.fillStyle = color; for (const blur of [0.6, 0.3, 0.15]) { shadow(ctx, color, size * blur, 0, 0); write(); } }
+  ctx.fillStyle = ctx.strokeStyle = paint(ctx, el);
+  if (el.fx === "hollow") { ctx.lineWidth = el.strokeW || size * 0.03; for (const { line, x, y } of rows) ctx.strokeText(line, x, y); }
+  else {
+    // Contour derrière le texte : il épaissit la lettre sans la manger.
+    if (el.strokeW) { ctx.strokeStyle = el.stroke; ctx.lineWidth = el.strokeW * 2; for (const { line, x, y } of rows) ctx.strokeText(line, x, y); ctx.shadowColor = "transparent"; }
+    write();
+  }
+  ctx.shadowColor = "transparent";
+  for (const { width, x, y } of rows) {
+    if (el.underline) ctx.fillRect(x, y + size * 0.1, width, size * 0.06);
+    if (el.strike) ctx.fillRect(x, y - size * 0.28, width, size * 0.06);
+  }
+}
+
+function drawStroke(ctx: Ctx, el: El): void {
+  const at = (i: number): [number, number] => [(el.pts![i * 2] - 0.5) * el.w, (el.pts![i * 2 + 1] - 0.5) * el.h];
+  const count = el.pts!.length / 2;
+  ctx.beginPath();
+  ctx.moveTo(...at(0));
+  for (let i = 1; i < count - 1; i++) { const [a, b] = [at(i), at(i + 1)]; ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  ctx.lineTo(...at(count - 1));
+  Object.assign(ctx, { lineCap: "round", lineJoin: "round", strokeStyle: el.fill, lineWidth: el.strokeW });
+  ctx.stroke();
+}
+
+function drawTable(ctx: Ctx, el: El): void {
+  const [cw, ch, pad] = [el.w / el.rows![0].length, el.h / el.rows!.length, el.size! * 0.5];
+  el.rows!.forEach((row, r) => row.forEach((text, c) => {
+    const [x, y] = [c * cw - el.w / 2, r * ch - el.h / 2];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, cw, ch);
+    ctx.fillStyle = r ? "#ffffff" : el.fill2!;
+    ctx.fill();
+    ctx.clip();
+    ctx.translate(x + cw / 2, y + ch / 2);
+    const cell = { ...el, text, w: cw - pad * 2, bold: !r, align: "left", fill: r ? el.fill : "#ffffff", fill2: "", strokeW: 0, lineHeight: 1.2, fx: undefined } as El;
+    cell.h = wrap(ctx, cell).length * el.size! * 1.2;
+    drawText(ctx, cell);
+    ctx.restore();
+  }));
+  if (!el.strokeW) return;
+  ctx.beginPath();
+  for (let r = 0; r <= el.rows!.length; r++) { ctx.moveTo(-el.w / 2, r * ch - el.h / 2); ctx.lineTo(el.w / 2, r * ch - el.h / 2); }
+  for (let c = 0; c <= el.rows![0].length; c++) { ctx.moveTo(c * cw - el.w / 2, -el.h / 2); ctx.lineTo(c * cw - el.w / 2, el.h / 2); }
+  ctx.stroke();
+}
+
+const TINTS = ["#2546eb", "#ffb627", "#0b7a55", "#d7263d", "#7a22c9", "#1aa7c4", "#ff7a45"];
+export const numberOf = (text = ""): number => Math.max(0, Number(text.replace(/[^\d,.-]/g, "").replace(",", ".")) || 0);
+function drawChart(ctx: Ctx, el: El): void {
+  const data = el.rows!.map(([label, value]) => ({ label, value: numberOf(value), text: value }));
+  const max = Math.max(...data.map((x) => x.value)) || 1;
+  const [size, w, left, top] = [el.size!, el.w / data.length, -el.w / 2, -el.h / 2];
+  ctx.font = `400 ${size}px "Schibsted Grotesk", sans-serif`;
+  Object.assign(ctx, { letterSpacing: "0px", textAlign: "center", textBaseline: "middle" });
+  if (el.chart === "ring") {
+    const total = data.reduce((sum, x) => sum + x.value, 0) || 1;
+    const r = Math.min(el.w * 0.27, el.h / 2);
+    let a = -Math.PI / 2;
+    ctx.textAlign = "left";
+    data.forEach((x, i) => {
+      const b = a + (x.value / total) * 2 * Math.PI;
+      ctx.fillStyle = i ? TINTS[i % TINTS.length] : el.fill;
+      ctx.beginPath(); ctx.arc(left + r, 0, r, a, b); ctx.arc(left + r, 0, r * 0.58, b, a, true); ctx.fill();
+      a = b;
+      const y = (i - (data.length - 1) / 2) * size * 1.7;
+      ctx.beginPath(); ctx.arc(left + r * 2 + size * 1.3, y, size * 0.4, 0, 7); ctx.fill();
+      ctx.fillStyle = "#131a33";
+      ctx.fillText(`${x.label}  ${Math.round((x.value / total) * 100)} %`, left + r * 2 + size * 2.1, y, el.w - r * 2 - size * 2.1);
+    });
+    return;
+  }
+  const room = el.h - size * 3.2;
+  const point = (i: number): [number, number] => [left + w * (i + 0.5), top + size * 1.6 + room * (1 - data[i].value / max)];
+  ctx.fillStyle = ctx.strokeStyle = el.fill;
+  if (el.chart === "line") {
+    ctx.beginPath(); data.forEach((_, i) => ctx.lineTo(...point(i)));
+    Object.assign(ctx, { lineWidth: size * 0.25, lineJoin: "round" }); ctx.stroke();
+    data.forEach((_, i) => { ctx.beginPath(); ctx.arc(...point(i), size * 0.35, 0, 7); ctx.fill(); });
+  } else data.forEach((_, i) => { const [x, y] = point(i); ctx.beginPath(); ctx.roundRect(x - w * 0.36, y, w * 0.72, top + size * 1.6 + room - y, [size * 0.35, size * 0.35, 0, 0]); ctx.fill(); });
+  ctx.fillStyle = "#131a33";
+  data.forEach((x, i) => { const [px, py] = point(i); ctx.fillText(x.text, px, py - size * 0.9, w); ctx.fillText(x.label, px, top + el.h - size * 0.6, w * 0.96); });
+}
+
+/** `final` : à l'export, un cadre sans photo ne laisse aucune trace. */
+export function drawElement(ctx: Ctx, el: El, images: Images, final = false): void {
   ctx.save();
   ctx.globalAlpha = el.opacity;
   ctx.translate(el.x, el.y);
   ctx.rotate((el.r * Math.PI) / 180);
-  const [x, y] = [-el.w / 2, -el.h / 2];
+  if (el.flipX || el.flipY) ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
   ctx.lineWidth = el.strokeW;
   ctx.strokeStyle = el.stroke;
-  ctx.fillStyle = el.fill;
-  if (el.type === "text") {
-    const lines = wrap(ctx, el);
-    ctx.textAlign = el.align!;
-    ctx.textBaseline = "alphabetic";
-    ctx.lineJoin = "round";
-    const step = el.size! * el.lineHeight!;
-    const at = el.align === "left" ? x : el.align === "right" ? -x : 0;
-    lines.forEach((line, i) => {
-      const base = y + step * i + step / 2 + el.size! * 0.34;
-      // Contour derrière le texte : il épaissit la lettre sans la manger.
-      if (el.strokeW) { ctx.lineWidth = el.strokeW * 2; ctx.strokeText(line, at, base); }
-      ctx.fillText(line, at, base);
-    });
-  } else {
-    ctx.beginPath();
-    if (el.type === "ellipse") ctx.ellipse(0, 0, el.w / 2, el.h / 2, 0, 0, 2 * Math.PI);
-    else ctx.roundRect(x, y, el.w, el.h, Math.min(el.radius, el.w / 2, el.h / 2));
-    if (el.type === "image") {
-      const image = images.get(el.src!);
-      ctx.save();
-      ctx.clip();
-      if (image) {
-        // L'image remplit son cadre, sans déformation.
-        const k = Math.max(el.w / image.width, el.h / image.height);
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(image, (-image.width * k) / 2, (-image.height * k) / 2, image.width * k, image.height * k);
-      } else { ctx.fillStyle = "#dfe4ee"; ctx.fill(); }
+  ctx.fillStyle = paint(ctx, el);
+  if (el.type === "text") drawText(ctx, el);
+  else if (el.type === "draw") drawStroke(ctx, el);
+  else if (el.type === "table") drawTable(ctx, el);
+  else if (el.type === "chart") drawChart(ctx, el);
+  else {
+    const path = outline(el);
+    const image = el.src ? images.get(el.src) : undefined;
+    const side = Math.min(el.w, el.h);
+    if (el.fx) shadow(ctx, el.fx === "shadow" ? (el.fxColor ?? "#131a33") : "rgba(19,26,51,.45)", el.fx === "shadow" ? 0 : side * 0.12, el.fx === "shadow" ? side * 0.04 : 0, side * 0.04);
+    if (el.type !== "image") ctx.fill(path);
+    else if (image) {
+      // L'image remplit son cadre, sans déformation.
+      const k = Math.max(el.w / image.width, el.h / image.height) * (el.zoom ?? 1);
+      const [w, h] = [image.width * k, image.height * k];
+      const place = () => ctx.drawImage(image, -w / 2 + ((w - el.w) / 2) * (el.px ?? 0), -h / 2 + ((h - el.h) / 2) * (el.py ?? 0), w, h);
+      ctx.imageSmoothingQuality = "high";
+      const whole = !el.d && !el.radius && Math.abs(w - el.w) < 1 && Math.abs(h - el.h) < 1;
+      // Sans découpe, l'ombre suit la photo détourée ; avec, elle suit le cadre.
+      if (whole) place();
+      else {
+        if (el.fx) ctx.fill(path);
+        ctx.shadowColor = "transparent";
+        ctx.save(); ctx.clip(path); place(); ctx.restore();
+      }
+    } else if (!final) {
+      ctx.fillStyle = "#d9e2ff";
+      ctx.fill(path);
+      ctx.save(); ctx.clip(path); ctx.shadowColor = "transparent"; ctx.fillStyle = "#93a9f7";
+      const u = side / 100;
+      ctx.beginPath(); ctx.arc(-12 * u, -10 * u, 6 * u, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-26 * u, 18 * u); ctx.lineTo(-8 * u, 0); ctx.lineTo(2 * u, 9 * u); ctx.lineTo(12 * u, -6 * u); ctx.lineTo(28 * u, 18 * u); ctx.fill();
       ctx.restore();
-    } else ctx.fill();
-    if (el.strokeW) ctx.stroke();
+    }
+    ctx.shadowColor = "transparent";
+    if (el.strokeW) ctx.stroke(path);
   }
   ctx.restore();
 }
 
-export function drawDesign(ctx: Ctx, design: Design, images: Images, scale = 1): void {
+export interface DrawOptions { scale?: number; final?: boolean; clear?: boolean; skip?: string | null }
+export function drawDesign(ctx: Ctx, design: Design, images: Images, { scale = 1, final = false, clear = false, skip }: DrawOptions = {}): void {
   ctx.save();
   ctx.scale(scale, scale);
-  if (design.bg2) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, design.h);
-    gradient.addColorStop(0, design.bg);
-    gradient.addColorStop(1, design.bg2);
-    ctx.fillStyle = gradient;
-  } else ctx.fillStyle = design.bg;
-  ctx.fillRect(0, 0, design.w, design.h);
-  for (const el of design.els) drawElement(ctx, el, images);
+  if (clear) ctx.clearRect(0, 0, design.w, design.h);
+  else {
+    ctx.fillStyle = design.bg;
+    if (design.bg2) {
+      const gradient = ctx.createLinearGradient(0, 0, 0, design.h);
+      gradient.addColorStop(0, design.bg);
+      gradient.addColorStop(1, design.bg2);
+      ctx.fillStyle = gradient;
+    }
+    ctx.fillRect(0, 0, design.w, design.h);
+  }
+  for (const el of design.els) if (el.id !== skip) drawElement(ctx, el, images, final);
   ctx.restore();
+}
+
+/** Rectangle droit qui contient des éléments, rotation comprise. */
+export function bounds(els: El[]): { x: number; y: number; w: number; h: number } {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const el of els) {
+    const a = (el.r * Math.PI) / 180;
+    const w = (Math.abs(el.w * Math.cos(a)) + Math.abs(el.h * Math.sin(a))) / 2;
+    const h = (Math.abs(el.w * Math.sin(a)) + Math.abs(el.h * Math.cos(a))) / 2;
+    x0 = Math.min(x0, el.x - w); x1 = Math.max(x1, el.x + w); y0 = Math.min(y0, el.y - h); y1 = Math.max(y1, el.y + h);
+  }
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Un trait à la main devient un élément : cadre serré et points de 0 à 1. */
+export function strokeBox(points: number[]): Pick<El, "x" | "y" | "w" | "h" | "pts"> {
+  const xs = points.filter((_, i) => !(i % 2));
+  const ys = points.filter((_, i) => i % 2);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  const [w, h] = [Math.max(1, Math.max(...xs) - x), Math.max(1, Math.max(...ys) - y)];
+  return { x: x + w / 2, y: y + h / 2, w, h, pts: points.map((v, i) => Math.round((i % 2 ? (v - y) / h : (v - x) / w) * 1e4) / 1e4) };
 }
 
 /** Point du document → repère de l'élément (rotation annulée), origine en son centre. */
@@ -136,7 +344,9 @@ export function toLocal(el: Pick<El, "x" | "y" | "r">, px: number, py: number): 
 export function hit(design: Design, px: number, py: number): El | null {
   for (const el of [...design.els].reverse()) {
     const [x, y] = toLocal(el, px, py);
-    if (Math.abs(x) <= el.w / 2 && Math.abs(y) <= el.h / 2) return el;
+    // Un trait fin reste facile à toucher.
+    const [w, h] = [Math.max(el.w, design.w * 0.015), Math.max(el.h, design.w * 0.015)];
+    if (Math.abs(x) <= w / 2 && Math.abs(y) <= h / 2) return el;
   }
   return null;
 }
@@ -160,12 +370,12 @@ export function resize(from: El, dx: number, dy: number, px: number, py: number,
 }
 
 /** Accroche au bord et au centre de la page et des autres éléments. Renvoie le décalage et les lignes à montrer. */
-export function snap(el: El, design: Design, distance: number): { dx: number; dy: number; guides: { x?: number; y?: number }[] } {
+export function snap(el: Pick<El, "x" | "y" | "w" | "h" | "r" | "id">, design: Design, distance: number, moving: string[] = [el.id]): { dx: number; dy: number; guides: { x?: number; y?: number }[] } {
   if (el.r % 90) return { dx: 0, dy: 0, guides: [] };
   const turned = el.r % 180 !== 0;
-  const size = (e: El) => (e.r % 180 ? [e.h, e.w] : [e.w, e.h]);
+  const size = (e: Pick<El, "r" | "w" | "h">) => (e.r % 180 ? [e.h, e.w] : [e.w, e.h]);
   const [w, height] = turned ? [el.h, el.w] : [el.w, el.h];
-  const others = design.els.filter((e) => e.id !== el.id && e.r % 90 === 0);
+  const others = design.els.filter((e) => !moving.includes(e.id) && e.r % 90 === 0);
   const best = (points: number[], targets: number[]) => {
     let found: { d: number; at: number } | null = null;
     for (const p of points) for (const at of targets) if (Math.abs(at - p) < Math.min(distance, Math.abs(found?.d ?? Infinity))) found = { d: at - p, at };

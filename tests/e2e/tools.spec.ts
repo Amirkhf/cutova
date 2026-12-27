@@ -258,28 +258,40 @@ for (const [id, button] of [["cv", "Voir un exemple"], ["letter", "Voir un exemp
 }
 
 const DESIGNS = { poster: [2480, 3508], instagram: [1080, 1080], story: [1080, 1920], thumbnail: [1280, 720], "business-card": [2008, 1299] } as const;
+/** Éditeur de design prêt ; `blank` : page vide. */
+async function design(page: Page, id: string, blank = true) {
+  await open(page, id);
+  await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
+  if (blank) await page.getByRole("button", { name: "Page vide" }).click();
+}
+const tab = (page: Page, name: string) => page.locator(".st-rail").getByRole("button", { name }).click();
+async function saveDesign(page: Page, name: RegExp) {
+  if (!(await page.locator(".st-download").first().isVisible())) await page.locator(".st-top").getByRole("button", { name: "Télécharger" }).click();
+  return save(page, name);
+}
+/** Couleur au milieu de la page à l'écran. */
+const middle = (page: Page) => page.locator(".dz-page > canvas").evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(c.width / 2, c.height / 2, 1, 1).data]);
+
 for (const [id, [w, h]] of Object.entries(DESIGNS)) {
   test(`design ${id}`, async ({ page }) => {
-    await open(page, id);
-    await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
-    const png = await save(page, /PNG$/);
-    expect(await look(page, png.data)).toMatchObject({ w, h });
-    const size = (await PDFDocument.load((await save(page, /PDF$/)).data)).getPage(0).getSize();
+    await design(page, id, false);
+    expect(await look(page, (await saveDesign(page, /en PNG/)).data)).toMatchObject({ w, h });
+    const size = (await PDFDocument.load((await saveDesign(page, /en PDF/)).data)).getPage(0).getSize();
     if (id === "poster") expect(Math.round(size.width)).toBe(595);
     if (id === "business-card") expect(Math.round(size.width)).toBe(241);
   });
 }
 
-test("design : ajouter, déplacer, tourner, annuler, calques, sauvegarde", async ({ page }) => {
-  await open(page, "instagram");
-  await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
-  await page.getByRole("button", { name: "Page vide" }).click();
-  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+test("design : écrire sur la page, déplacer, tourner, annuler, calques, sauvegarde", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Texte");
   await page.getByRole("button", { name: "Grand titre" }).click();
-  await page.getByLabel("Contenu").fill("Bonjour à tous");
-  await page.getByLabel("Contenu").blur();
   const frame = page.locator(".dz-frame");
   const at = async () => (await frame.boundingBox())!;
+  const first = await at();
+  await page.mouse.dblclick(first.x + first.width / 2, first.y + first.height / 2);
+  await page.locator(".dz-edit").fill("Bonjour à tous");
+  await page.keyboard.press("Escape");
   const start = await at();
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
@@ -293,17 +305,18 @@ test("design : ajouter, déplacer, tourner, annuler, calques, sauvegarde", async
   const turn = (await page.locator(".dz-turn").boundingBox())!;
   await page.mouse.move(turn.x + 7, turn.y + 7);
   await page.mouse.down();
-  await page.mouse.move(turn.x + 160, turn.y + 60, { steps: 8 });
+  await page.mouse.move(turn.x + 160, turn.y - 60, { steps: 8 });
   await page.mouse.up();
   expect((await at()).height).toBeGreaterThan(start.height + 20);
-  await page.locator("#app input[type=file]").setInputFiles(PERSON);
+  await tab(page, "Importer");
+  await page.locator(".st-panel input[type=file]").setInputFiles(PERSON);
   await expect(page.getByRole("button", { name: "Supprimer le fond" })).toBeVisible();
-  await page.getByRole("button", { name: "Calques" }).click();
+  await tab(page, "Calques");
   await expect(page.locator(".dz-layer")).toHaveText(["Image", "Bonjour à tous"]);
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(900);
   await page.reload();
   await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
-  await page.getByRole("button", { name: "Calques" }).click();
+  await tab(page, "Calques");
   await expect(page.locator(".dz-layer")).toHaveText(["Image", "Bonjour à tous"]);
   await page.locator(".dz-layer").first().click();
   await page.locator(".dz-page").focus();
@@ -311,16 +324,182 @@ test("design : ajouter, déplacer, tourner, annuler, calques, sauvegarde", async
   await expect(page.locator(".dz-layer")).toHaveCount(1);
 });
 
+test("design : options du texte", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Texte");
+  await page.getByRole("button", { name: "Grand titre" }).click();
+  const shot = () => page.locator(".dz-page > canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  let before = await shot();
+  const changed = async (act: () => Promise<unknown>) => { await act(); await expect.poll(shot).not.toBe(before); before = await shot(); };
+  for (const name of ["Italique", "Souligné", "Barré", "Majuscules", "Liste à puces", "Plus grand"]) await changed(() => page.getByRole("button", { name, exact: true }).click());
+  await changed(() => page.getByLabel("Police", { exact: true }).selectOption("Pacifico"));
+  await page.getByRole("button", { name: "Effets", exact: true }).click();
+  for (const name of ["Ombre nette", "Relief", "Néon", "Creux", "Fond", "Écho"]) await changed(() => page.locator(".st-pop").getByRole("button", { name, exact: true }).click());
+  await page.getByRole("button", { name: "Couleur", exact: true }).click();
+  await changed(() => page.locator(".st-pop").getByRole("button", { name: "Couleur #d7263d" }).last().click());
+  await page.getByRole("button", { name: "Espacement" }).click();
+  await changed(() => page.getByLabel("Entre les lettres").fill("0.4"));
+});
+
+test("design : éléments, recherche, cadre photo, tableau et graphique", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Éléments");
+  await page.getByLabel(/^Chercher/).fill("sapin");
+  await page.getByRole("button", { name: "sapin noël" }).click();
+  await expect.poll(async () => (await middle(page)).slice(0, 3)).not.toEqual([255, 255, 255]);
+  await page.locator(".dz-page").focus();
+  await page.keyboard.press("Delete");
+  await page.getByLabel(/^Chercher/).fill("");
+  await page.getByRole("button", { name: "Cadre 3" }).click();
+  const empty = await middle(page);
+  await tab(page, "Importer");
+  await page.locator(".st-panel input[type=file]").setInputFiles(PERSON);
+  await expect.poll(() => middle(page)).not.toEqual(empty);
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer")).toHaveText(["Image"]);
+  await tab(page, "Éléments");
+  await page.getByRole("button", { name: "Tableau 2 × 3" }).click();
+  await page.getByRole("button", { name: "Données" }).click();
+  await page.getByLabel("Ligne 2, colonne 1").fill("Prix");
+  await page.getByRole("button", { name: "Colonne en plus" }).click();
+  await expect(page.locator(".st-cells input")).toHaveCount(9);
+  await expect(page.getByLabel("Ligne 2, colonne 1")).toHaveValue("Prix");
+  await page.keyboard.press("Escape");
+  await page.locator(".st-tile--word", { hasText: "Anneau" }).click();
+  for (const name of ["Barres", "Courbe", "Anneau"]) await page.locator(".st-tools").getByRole("button", { name }).click();
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer")).toHaveText(["Graphique", "Tableau", "Image"]);
+});
+
+test("design : grille remplie par plusieurs photos", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Éléments");
+  await page.getByRole("button", { name: "Grille 1", exact: true }).click();
+  await tab(page, "Importer");
+  await page.locator(".st-panel input[type=file]").setInputFiles([PERSON, PRODUCT]);
+  await expect(page.locator(".st-upload")).toHaveCount(2);
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer")).toHaveText(["Image", "Image"]);
+});
+
+test("design : menu du clic droit, copier, grouper, verrouiller, ordre", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Éléments");
+  await page.getByRole("button", { name: "Pastille" }).first().click();
+  const b = (await page.locator(".dz-frame").boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: "right" });
+  await page.getByRole("menuitem", { name: /Dupliquer/ }).click();
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer")).toHaveCount(2);
+  await page.locator(".dz-page").focus();
+  await page.keyboard.press("Control+c");
+  await page.locator(".dz-page").evaluate((el) => el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: new DataTransfer() })));
+  await expect(page.locator(".dz-layer")).toHaveCount(3);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+g");
+  await page.keyboard.press("Escape");
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.locator(".dz-layer[aria-pressed=true]")).toHaveCount(3);
+  await page.getByRole("button", { name: "Verrouiller" }).click();
+  await page.locator(".dz-page").focus();
+  await page.keyboard.press("Delete");
+  await expect(page.locator(".dz-layer")).toHaveCount(3);
+  await page.getByRole("button", { name: "Déverrouiller" }).click();
+  await page.locator(".dz-page").focus();
+  await page.keyboard.press("Delete");
+  await expect(page.locator(".dz-layer")).toHaveCount(0);
+});
+
+test("design : dessiner et gommer", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Dessin");
+  await page.getByRole("button", { name: "Crayon" }).click();
+  const b = (await page.locator(".dz-page").boundingBox())!;
+  const drag = async () => { await page.mouse.move(b.x + 100, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width - 100, b.y + b.height / 2, { steps: 12 }); await page.mouse.up(); };
+  await drag();
+  expect((await middle(page))[0]).toBeLessThan(60);
+  await page.getByRole("button", { name: "Gomme" }).click();
+  await drag();
+  expect((await middle(page))[0]).toBe(255);
+});
+
+test("design : marque, code QR, projets", async ({ page }) => {
+  await design(page, "instagram");
+  await tab(page, "Marque");
+  await page.getByLabel("Nouvelle couleur de marque").fill("#12ab34");
+  await expect(page.getByRole("button", { name: "Retirer #12ab34" })).toBeVisible();
+  await tab(page, "Applis");
+  await page.getByLabel("Lien ou texte").fill("https://cutova.app/");
+  await page.getByRole("button", { name: "Ajouter le code QR" }).click();
+  await expect(page.locator(".dz-frame.is-many")).toBeVisible();
+  await page.getByLabel("Nom du projet").fill("Mon essai");
+  await page.getByLabel("Nom du projet").blur();
+  await page.waitForTimeout(900);
+  await tab(page, "Projets");
+  await expect(page.getByRole("button", { name: "Ouvrir Mon essai" })).toBeVisible();
+  await page.getByRole("button", { name: "Nouveau projet" }).click();
+  await expect(page.getByLabel("Nom du projet")).toHaveValue("");
+  await tab(page, "Projets");
+  await page.getByRole("button", { name: "Ouvrir Mon essai" }).click();
+  await expect(page.getByLabel("Nom du projet")).toHaveValue("Mon essai");
+  await page.waitForTimeout(300);
+  await page.goto("/fr/");
+  await page.getByRole("link", { name: /Mon essai/ }).click();
+  await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
+  await expect(page.getByLabel("Nom du projet")).toHaveValue("Mon essai");
+});
+
+test("presentation", async ({ page }) => {
+  await design(page, "presentation", false);
+  await expect(page.locator(".st-pagecard")).toHaveCount(6);
+  await page.getByRole("button", { name: "Page 2" }).click();
+  await page.getByRole("button", { name: "Ajouter une page" }).click();
+  await expect(page.locator(".st-count")).toHaveText("3 / 7");
+  await page.getByRole("button", { name: "Actions sur la page" }).click();
+  await page.getByRole("button", { name: "Supprimer la page" }).click();
+  await expect(page.locator(".st-pagecard")).toHaveCount(6);
+  await page.getByRole("button", { name: "Page 1" }).click();
+  await page.getByRole("button", { name: "Notes" }).click();
+  await page.locator(".st-notes").fill("Dire bonjour");
+  await page.getByRole("button", { name: "Présenter", exact: true }).click();
+  await page.keyboard.press("n");
+  await expect(page.locator(".st-show-notes")).toHaveText("Dire bonjour");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".st-show-info")).toContainText("2 / 6");
+  await page.getByRole("button", { name: "Quitter" }).click();
+  await expect(page.locator(".st-count")).toHaveText("2 / 6");
+  const pdfFile = await PDFDocument.load((await saveDesign(page, /en PDF/)).data);
+  expect(pdfFile.getPageCount()).toBe(6);
+  expect((await saveDesign(page, /en JPG/)).data.toString("latin1").match(/PK\x01\x02/g)).toHaveLength(6);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Modèle Présenter un projet" }).click();
+  await page.getByRole("button", { name: "Ajouter les 5 pages" }).click();
+  await expect(page.locator(".st-count")).toHaveText("7 / 11");
+  await page.getByRole("button", { name: "Taille", exact: true }).click();
+  await page.getByRole("button", { name: "Carré 1080 × 1080" }).click();
+  await page.keyboard.press("Escape");
+  const box = (await page.locator(".dz-page").boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(1, 1);
+});
+
+test("design : un ancien projet est repris", async ({ page }) => {
+  await page.goto("/fr/");
+  await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open("cutova-design", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => { const t = r.result.transaction("files", "readwrite"); t.objectStore("files").put({ format: "square", w: 1080, h: 1080, bg: "#ffffff", bg2: "", els: [{ id: "a", type: "text", x: 540, y: 540, w: 800, h: 100, r: 0, opacity: 1, fill: "#131a33", stroke: "#ffffff", strokeW: 0, radius: 0, text: "Ancien", font: "Anton", size: 90, bold: true, align: "left", lineHeight: 1.1 }] }, "design:square"); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+  await design(page, "instagram", false);
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer")).toHaveText(["Ancien"]);
+  await tab(page, "Projets");
+  await expect(page.locator(".st-project")).toHaveCount(1);
+});
+
 test("design : supprimer le fond d'une image", async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, "instagram");
-  await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
-  await page.getByRole("button", { name: "Page vide" }).click();
-  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  await page.locator("#app input[type=file]").setInputFiles(PERSON);
+  await design(page, "instagram");
+  await tab(page, "Importer");
+  await page.locator(".st-panel input[type=file]").setInputFiles(PERSON);
   await page.getByRole("button", { name: "Supprimer le fond" }).click();
   await expect(page.getByRole("status")).toHaveText("Fond supprimé.", { timeout: 150_000 });
-  await save(page, /PNG$/);
+  await saveDesign(page, /en PNG/);
 });
 
 test("qr", async ({ page }) => {

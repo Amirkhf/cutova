@@ -35,3 +35,15 @@ test("reformat : contenu centré, fond pleine page conservé", () => {
   expect(story.els[0]).toMatchObject({ w: 1080, h: 1920 });
   expect(story.els[1]).toMatchObject({ x: 540, y: 960, w: 200 });
 });
+
+const { bounds, numberOf, strokeBox } = await import("../../src/ui/tools/design-maker/scene.ts");
+test("cadre droit d'éléments tournés", () => {
+  const b = bounds([element("rect", { x: 100, y: 100, w: 80, h: 20, r: 90 })]);
+  expect([b.x, b.y, Math.round(b.w), Math.round(b.h)]).toEqual([100, 100, 20, 80]);
+});
+test("un trait à la main garde sa place et ses proportions", () => {
+  expect(strokeBox([10, 20, 60, 20, 110, 70])).toEqual({ x: 60, y: 45, w: 100, h: 50, pts: [0, 0, 0.5, 0, 1, 1] });
+});
+test("valeurs d'un graphique écrites à la française", () => {
+  expect(["12", "1 250,5 €", "abc", "-4"].map(numberOf)).toEqual([12, 1250.5, 0, 0]);
+});

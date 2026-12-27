@@ -7,7 +7,7 @@ export const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `
 const STR = {
   fr: {
     nav: "Principale", all: "Tous les outils", menu: "Menu", language: "Langue", home: "Accueil", open: "Ouvrir un fichier",
-    h1: "Vos photos, PDF, vidéos et documents, au même endroit", sub: "35 outils gratuits, sans compte. Vos fichiers restent sur votre appareil.",
+    h1: "Vos photos, PDF, vidéos et documents, au même endroit", sub: "36 outils gratuits, sans compte. Vos fichiers restent sur votre appareil.",
     search: "Que voulez-vous faire ?", searchHint: "Exemple : signer un PDF", popular: "Les plus utilisés", more: "Voir tout",
     drop: "Ou déposez un fichier n'importe où : on vous propose les outils qui conviennent.",
     whyTitle: "Pourquoi Cutova",
@@ -21,7 +21,7 @@ const STR = {
   },
   en: {
     nav: "Main", all: "All tools", menu: "Menu", language: "Language", home: "Home", open: "Open a file",
-    h1: "Your photos, PDFs, videos and documents, in one place", sub: "35 free tools, no account. Your files stay on your device.",
+    h1: "Your photos, PDFs, videos and documents, in one place", sub: "36 free tools, no account. Your files stay on your device.",
     search: "What do you want to do?", searchHint: "Example: sign a PDF", popular: "Most used", more: "See all",
     drop: "Or drop a file anywhere: we suggest the tools that fit.",
     whyTitle: "Why Cutova",
@@ -69,7 +69,7 @@ const faqHtml = (title: string, faq: readonly (readonly [string, string])[]): st
 export function homeHtml(lang: Lang): string {
   const s = STR[lang];
   const tile = (id: string, eager = true) => `<a class="h-tile g-${toolById(id).group}" href="${toolPath(toolById(id), lang)}"><img src="/previews/${lang}/${id}.webp" alt="" width="600" height="400" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" /><span>${esc(toolById(id)[lang].name)}</span></a>`;
-  const popular = ["remove-bg", "cv", "pdf-merge", "invoice", "qr"].map(toolById);
+  const popular = ["remove-bg", "cv", "presentation", "pdf-merge", "qr"].map(toolById);
   return `<main id="main" class="home">
 <section class="h-hero"><div class="h-text"><h1>${s.h1}</h1><p class="h-sub">${s.sub}</p>
 <form class="h-search" role="search" action="${INDEX[lang]}"><label for="q">${s.search}</label><div class="h-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="q" name="q" type="search" autocomplete="off" placeholder="${s.searchHint}" /><label class="btn btn-primary h-open"><span>${s.open}</span><input type="file" class="sr-only" /></label></div><div class="h-results" aria-live="polite"></div></form>
@@ -96,7 +96,7 @@ export function toolPageHtml(tool: Tool, lang: Lang, extra = ""): string {
   const s = STR[lang];
   const x = tool[lang];
   const related = [...TOOLS.filter((o) => o.group === tool.group && o !== tool), ...TOOLS.filter((o) => o.group !== tool.group && o.popular)].slice(0, 4);
-  return `<main id="main" class="tool g-${tool.group}">
+  return `<main id="main" class="tool g-${tool.group}${tool.app === "design" ? " tool--studio" : ""}">
 <div class="tool-head"><nav aria-label="${s.crumbs}"><ol><li><a href="${HOME[lang]}">${s.home}</a></li><li><a href="${INDEX[lang]}#${tool.group}">${GROUPS[tool.group][lang][0]}</a></li><li aria-current="page">${esc(x.name)}</li></ol></nav><h1>${esc(x.name)}</h1><p>${esc(x.desc)}</p></div>
 <div id="app" class="tool-app"></div>
 <div class="tool-more"><p class="tool-trust">${s.trust}</p>

@@ -1,78 +1,215 @@
+/** Éditeur de design : état du projet, page à l'écran, gestes et clavier. Les panneaux sont dans panels.ts, la barre dans toolbar.ts. */
 import type { MountOptions } from "../../../main.ts";
-import { tr } from "../../../i18n/tr.ts";
-import { editorBar, filePicker, h, saveFile } from "../../dom.ts";
-import { choices } from "../../editors/sheet-editor.ts";
-import { drawDesign, fitText, FONTS, hit, reformat, resize, snap, type Align, type Design, type El, type Images } from "./scene.ts";
-import { get, prune, put } from "./store.ts";
-import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newId, TEMPLATES } from "./templates.ts";
+import { isFrench, tr } from "../../../i18n/tr.ts";
+import { h } from "../../dom.ts";
+import { button, createPop, redraw, type Ed } from "./ed.ts";
+import { downloadPanel, present } from "./output.ts";
+import { LIVE, loadLibrary, PANELS, stickerFile, TABS } from "./panels.ts";
+import { bounds, drawDesign, fitText, FONTS, fontOf, hit, reformat, resize, snap, strokeBox, type Design, type Doc, type El, type Images } from "./scene.ts";
+import { allDocs, erase, get, prune, put, type Brand } from "./store.ts";
+import { contextMenu, miniBar, toolbar } from "./toolbar.ts";
+import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newDoc, newId, TEMPLATES } from "./templates.ts";
 import "./design-maker.css";
 
-const SWATCHES = ["#131a33", "#ffffff", "#2546eb", "#d7263d", "#ffb627", "#0b7a55", "#7a22c9", "#f4e9cd"];
 const HANDLES: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]];
-type Tab = "templates" | "add" | "layers";
+/** Copie gardée d'un projet à l'autre, tant que l'onglet est ouvert. */
+let clipboard = "";
 
 export function mount({ mode, file }: MountOptions): HTMLElement {
   const format = DESIGN_FORMATS[mode] ? mode : "poster";
-  const key = `design:${format}`;
-  let design: Design = blankDesign(format);
-  let selected: string | null = null;
-  let tab: Tab = "templates";
-  let busy = false;
-  const images: Images = new Map();
-  const past: string[] = [];
+  const phone = matchMedia("(max-width: 900px)");
+  let ids: string[] = [];
+  let tab: string | null = phone.matches ? null : "templates";
+  let zoom: number | null = null;
+  let scale = 1;
+  let editing: string | null = null;
+  let dropAt: [number, number] | null = null;
+  let past: string[] = [];
   let future: string[] = [];
   let saved = "";
-  let scale = 1;
 
   const canvas = h("canvas");
   const ctx = canvas.getContext("2d")!;
   const overlay = h("div.dz-overlay");
-  const page = h("div.dz-page", { tabIndex: 0, role: "application", aria: { label: tr("Page : cliquez sur un élément pour le choisir, flèches pour le déplacer, Suppr pour le retirer.", "Page: click an element to select it, arrow keys to move it, Delete to remove it.") } }, canvas, overlay);
-  const view = h("div.ed-view.dz-view", {}, page);
-  // Caché jusqu'à sa première mesure : rien ne saute au chargement.
+  const inline = h("div");
+  const page = h("div.dz-page", { tabIndex: 0, role: "application", aria: { label: tr("Page : cliquez sur un élément pour le choisir, flèches pour le déplacer, Entrée pour écrire, Suppr pour le retirer.", "Page: click an element to select it, arrow keys to move it, Enter to edit text, Delete to remove it.") } }, canvas, overlay, inline);
+  // Cachée jusqu'à sa première mesure : rien ne saute au chargement.
   page.hidden = true;
-  view.style.setProperty("--dz-ratio", String(design.h / design.w));
-  const panel = h("div.ed-panel");
-  const status = h("p.ed-note", { role: "status" });
-  const current = () => design.els.find((el) => el.id === selected) ?? null;
+  const view = h("div.st-view", {}, page);
+  const bar = h("div.st-tools", { role: "toolbar", aria: { label: tr("Options", "Options") } });
+  const panel = h("div.st-panel-body");
+  const aside = h("aside.st-panel", { aria: { label: tr("Panneau", "Panel") } });
+  const strip = h("div.st-strip", { role: "group", aria: { label: "Pages" } });
+  const status = h("p.st-status", { role: "status" });
+  const notes = h("textarea.st-notes", { hidden: true, placeholder: tr("Vos notes pour cette page. Pendant la présentation, touche N pour les voir.", "Your notes for this page. While presenting, press N to see them."), aria: { label: "Notes" }, oninput: () => { ed.page.notes = notes.value; }, onchange: () => commit() });
 
-  /* ── Images ─────────────────────────────────────────────────────────────── */
+  const ed: Ed = {
+    root: null!, doc: newDoc([blankDesign(format)]), index: 0, images: new Map() as Images, brand: { colors: [], logos: [], title: "Schibsted Grotesk", body: "Schibsted Grotesk" }, uploads: [], busy: false, pen: null, drag: null, pop: null!,
+    get page() { return this.doc.pages[this.index]; },
+    get sel() { return this.page.els.filter((el) => ids.includes(el.id)); },
+    select(next) { ids = next; drawOverlay(); renderBar(); if (tab && LIVE.has(tab)) renderPanel(); },
+    add(...els) {
+      if (!els.length) return;
+      const at = dropAt;
+      for (const el of els) {
+        fitText(ctx, el);
+        if (at && els.length === 1) [el.x, el.y] = at;
+        else if (!el.x) { el.x = ed.page.w / 2; el.y = ed.page.h / 2; }
+        ed.page.els.push(el);
+      }
+      ed.pen = null;
+      ids = els.map((el) => el.id);
+      commit();
+      // Téléphone : le panneau cache la page, on le ferme pour montrer l'ajout.
+      if (phone.matches && tab) { tab = null; renderPanel(); }
+      if (els.some((el) => (el.src && !ed.images.has(el.src)) || el.font)) void Promise.all([loadImages([ed.page]), loadFonts(els.map((el) => el.font ?? ""))]).then(() => { for (const el of els) fitText(ctx, el); draw(); drawOverlay(); renderStrip(true); });
+    },
+    patch(change, live = false) {
+      const apply = () => { for (const el of ed.sel) { Object.assign(el, typeof change === "function" ? change(el) : change); fitText(ctx, el); } };
+      apply();
+      if (live) { draw(); drawOverlay(); return; }
+      commit();
+      // Nouvelle police : on remesure le texte quand elle est arrivée.
+      const fonts = ed.sel.map((el) => el.font ?? "");
+      if (fonts.some((f) => f && !ready.has(f))) void loadFonts(fonts).then(() => { apply(); commit(); });
+    },
+    commit, draw, refresh,
+    say(message) { status.textContent = message; },
+    async importFiles(files, replace) {
+      for (const source of files) {
+        try {
+          const image = await decode(source);
+          const src = `img:${newId()}`;
+          ed.images.set(src, image);
+          ed.uploads.unshift(src);
+          ed.placeImage(src, replace);
+          await put(src, source).catch(() => undefined);
+          await put("uploads", ed.uploads).catch(() => undefined);
+        } catch { ed.say(tr("Cette image ne peut pas être lue. Essayez en JPG ou PNG.", "This image cannot be read. Try JPG or PNG.")); }
+      }
+      if (tab === "uploads") renderPanel();
+    },
+    placeImage(src, replace) {
+      const point = dropAt;
+      void loadImages([{ els: [{ src }] } as Design]).then(() => {
+        const image = ed.images.get(src);
+        if (!image) return;
+        // Un cadre vide choisi (ou sous le dépôt) reçoit la photo ; s'il y a une grille, le premier cadre libre.
+        const under = point && hit(ed.page, ...point);
+        const frame = replace ?? (point ? (under?.type === "image" && !under.src ? under : null) : ed.sel.find((el) => el.type === "image" && !el.src));
+        if (frame) { Object.assign(frame, { src, zoom: frame.zoom === undefined && !frame.d ? undefined : 1, px: 0, py: 0 }); ids = [ed.page.els.find((el) => ids.includes(el.id) && el.type === "image" && !el.src)?.id ?? frame.id]; commit(); return; }
+        const k = Math.min((ed.page.w * 0.6) / image.width, (ed.page.h * 0.6) / image.height);
+        dropAt = point;
+        ed.add(element("image", { src, w: image.width * k, h: image.height * k }));
+        dropAt = null;
+      });
+    },
+    async forget(src) { ed.uploads = ed.uploads.filter((x) => x !== src); await put("uploads", ed.uploads).catch(() => undefined); },
+    cutOut,
+    remove() { const gone = ed.sel.filter((el) => !el.locked); if (!gone.length) return; ed.page.els = ed.page.els.filter((el) => !gone.includes(el)); ids = []; commit(); },
+    duplicate() { insert(ed.sel); },
+    copy() { if (ed.sel.length) { clipboard = JSON.stringify(ed.sel); ed.say(tr("Copié.", "Copied.")); } },
+    paste() { if (clipboard) { insert(JSON.parse(clipboard) as El[]); void loadImages([ed.page]).then(draw); } },
+    order(to) {
+      const { els } = ed.page;
+      const moving = ed.sel;
+      const rest = els.filter((el) => !moving.includes(el));
+      const first = els.indexOf(moving[0]);
+      const i = to === "front" ? rest.length : to === "back" ? 0 : Math.max(0, Math.min(rest.length, first + (to === "up" ? 1 : -1)));
+      rest.splice(i, 0, ...moving);
+      ed.page.els = rest;
+      commit();
+    },
+    align(to) {
+      const b = bounds(ed.sel);
+      const { w, h: height } = ed.page;
+      const x = { left: b.w / 2, centerX: w / 2, right: w - b.w / 2 }[to as "left"];
+      const y = { top: b.h / 2, centerY: height / 2, bottom: height - b.h / 2 }[to as "top"];
+      ed.patch((el) => ({ x: el.x + (x === undefined ? 0 : x - b.x), y: el.y + (y === undefined ? 0 : y - b.y) }));
+    },
+    group() { const id = ed.sel[0]?.group && ed.sel.every((el) => el.group === ed.sel[0].group) ? undefined : newId(); for (const el of ed.sel) el.group = id; commit(); },
+    goto(i) { stopEditing(); ed.index = Math.max(0, Math.min(ed.doc.pages.length - 1, i)); ids = []; refresh(); },
+    addPage(from) {
+      const base = ed.page;
+      const next: Design = from ? { ...structuredClone(from), els: fresh(from.els) } : { ...blankDesign(base.format), w: base.w, h: base.h, bg: base.bg, bg2: base.bg2 };
+      ed.doc.pages.splice(ed.index + 1, 0, next);
+      ed.index++;
+      ids = [];
+      commit();
+    },
+    dropPage(i) { if (ed.doc.pages.length < 2) return; ed.doc.pages.splice(i, 1); ed.index = Math.min(ed.index - (i < ed.index ? 1 : 0), ed.doc.pages.length - 1); ids = []; commit(); },
+    movePage(from, to) { if (to < 0 || to >= ed.doc.pages.length) return; const shownPage = ed.page; ed.doc.pages.splice(to, 0, ...ed.doc.pages.splice(from, 1)); ed.index = ed.doc.pages.indexOf(shownPage); commit(); },
+    async setPages(pages) {
+      await load(pages);
+      const old = ed.doc.pages.length;
+      ed.doc.pages = pages;
+      // Des pages ajoutées à un projet déjà commencé : on montre la première nouvelle.
+      if (pages.length > old && old > 1) ed.index = old;
+      ed.index = Math.min(ed.index, pages.length - 1);
+      ids = [];
+      commit();
+    },
+    resizeAll(id, w, height) { ed.doc.pages = ed.doc.pages.map((p) => reformat(p, id, w, height)); zoom = null; commit(); },
+    async open(doc) {
+      await flush();
+      const seen = await get<Doc>(`doc:${doc.id}`).catch(() => undefined);
+      const pages = seen?.pages ?? doc.pages;
+      await load(pages);
+      Object.assign(ed, { doc: { id: doc.id, name: seen?.name ?? doc.name, pages }, index: 0 });
+      [ids, past, future, zoom, saved] = [[], [], [], null, JSON.stringify(ed.doc)];
+      // Un modèle seulement regardé ne remplit pas la liste des projets : il est enregistré au premier changement.
+      if (seen) void put(`last:${format}`, doc.id).catch(() => undefined);
+      name.value = ed.doc.name;
+      commit();
+      renderPanel();
+    },
+    saveBrand() { void put("brand", ed.brand).catch(() => undefined); },
+    showTab(next) { tab = next; renderPanel(); },
+  };
+
+  /* ── Images et polices ──────────────────────────────────────────────────── */
 
   async function decode(source: Blob): Promise<HTMLCanvasElement> {
-    const bitmap = await createImageBitmap(source);
+    let bitmap: ImageBitmap | HTMLImageElement;
+    if (source.type === "image/svg+xml") {
+      bitmap = h("img", { src: URL.createObjectURL(source) });
+      await bitmap.decode();
+      URL.revokeObjectURL(bitmap.src);
+    } else bitmap = await createImageBitmap(source);
     // 3000 px suffisent pour l'A4 à 300 points par pouce et ménagent la mémoire du téléphone.
-    const k = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
-    const out = h("canvas", { width: Math.round(bitmap.width * k), height: Math.round(bitmap.height * k) });
+    const [w, height] = [bitmap.width || 1024, bitmap.height || 1024];
+    const k = source.type === "image/svg+xml" ? 1024 / Math.max(w, height) : Math.min(1, 3000 / Math.max(w, height));
+    const out = h("canvas", { width: Math.round(w * k), height: Math.round(height * k) });
     out.getContext("2d")!.drawImage(bitmap, 0, 0, out.width, out.height);
-    bitmap.close();
+    if (bitmap instanceof ImageBitmap) bitmap.close();
     return out;
   }
 
-  /** Charge les images manquantes : fichiers du site (modèles) ou images de l'utilisateur (IndexedDB). */
-  async function loadImages(from: Design): Promise<void> {
-    await Promise.all([...new Set(from.els.map((el) => el.src).filter((src): src is string => !!src && !images.has(src)))].map(async (src) => {
-      const blob = src.startsWith("img:") ? await get<Blob>(src).catch(() => undefined) : await (await fetch(src)).blob();
-      if (blob) images.set(src, await decode(blob));
+  /** Images manquantes : fichiers du site (modèles), illustrations, ou images de l'utilisateur (IndexedDB). */
+  async function loadImages(pages: Design[]): Promise<void> {
+    const missing = new Set(pages.flatMap((p) => p.els.map((el) => el.src)).filter((src): src is string => !!src && !ed.images.has(src)));
+    await Promise.all([...missing].map(async (src) => {
+      try {
+        const blob = src.startsWith("img:") ? await get<Blob>(src) : src.startsWith("sticker:") ? stickerFile(Object.values((await loadLibrary()).stickers).flat().find(([k]) => k === src.slice(8))![1]) : await (await fetch(src)).blob();
+        if (blob) ed.images.set(src, await decode(blob));
+      } catch (error) { console.error(src, error); }
     }));
   }
 
-  async function addImageFile(source: File | Blob): Promise<void> {
-    try {
-      const image = await decode(source);
-      const src = `img:${newId()}`;
-      images.set(src, image);
-      const k = Math.min((design.w * 0.6) / image.width, (design.h * 0.6) / image.height);
-      add(element("image", { src, w: image.width * k, h: image.height * k }));
-      await put(src, source).catch(() => undefined);
-    } catch { status.textContent = tr("Cette image ne peut pas être lue. Essayez en JPG ou PNG.", "This image cannot be read. Try JPG or PNG."); }
+  const ready = new Set<string>();
+  const loadFonts = (names: Iterable<string>) => Promise.all([...new Set(names)].filter((f) => FONTS[f] && !ready.has(f)).map((f) => Promise.all([false, true].map((bold) => document.fonts.load(fontOf({ font: f, bold, size: 20 })))).then(() => ready.add(f)).catch(() => undefined)));
+
+  async function load(pages: Design[]): Promise<void> {
+    await Promise.all([loadImages(pages), loadFonts(["Schibsted Grotesk", ...pages.flatMap((p) => p.els.map((el) => el.font ?? ""))])]);
+    for (const p of pages) for (const el of p.els) fitText(ctx, el);
   }
 
   async function cutOut(el: El): Promise<void> {
-    const image = images.get(el.src!) as HTMLCanvasElement | undefined;
-    if (!image || busy) return;
-    busy = true;
-    renderPanel();
-    status.textContent = tr("Détourage en cours. La première fois, le modèle d'IA se télécharge.", "Removing the background. The first time, the AI model has to download.");
+    const image = ed.images.get(el.src!) as HTMLCanvasElement | undefined;
+    if (!image || ed.busy) return;
+    ed.busy = true;
+    renderBar();
+    ed.say(tr("Détourage en cours. La première fois, le modèle d'IA se télécharge.", "Removing the background. The first time, the AI model has to download."));
     try {
       const [{ inferenceEngine }, { buildCutout }] = await Promise.all([import("../../../core/inference/engine-client.ts"), import("../../../core/postprocess/cutout.ts")]);
       await inferenceEngine.preload();
@@ -85,18 +222,18 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
       c.globalCompositeOperation = "destination-in";
       c.drawImage(mask, 0, 0, out.width, out.height);
       const src = `img:${newId()}`;
-      images.set(src, out);
+      ed.images.set(src, out);
       const blob = await new Promise<Blob | null>((ok) => out.toBlob(ok, "image/png"));
-      if (blob) await put(src, blob).catch(() => undefined);
-      const target = design.els.find((e) => e.id === el.id);
-      if (target) { target.src = src; target.radius = 0; commit(); }
-      status.textContent = tr("Fond supprimé.", "Background removed.");
+      if (blob) { await put(src, blob).catch(() => undefined); ed.uploads.unshift(src); await put("uploads", ed.uploads).catch(() => undefined); }
+      const target = ed.doc.pages.flatMap((p) => p.els).find((e) => e.id === el.id);
+      if (target) { target.src = src; if (!target.d) target.radius = 0; commit(); }
+      ed.say(tr("Fond supprimé.", "Background removed."));
     } catch (error) {
       console.error(error);
-      status.textContent = tr("Le détourage a échoué. Vérifiez votre connexion, puis réessayez.", "Background removal failed. Check your connection, then try again.");
+      ed.say(tr("Le détourage a échoué. Vérifiez votre connexion, puis réessayez.", "Background removal failed. Check your connection, then try again."));
     }
-    busy = false;
-    renderPanel();
+    ed.busy = false;
+    renderBar();
   }
 
   /* ── Historique et sauvegarde ───────────────────────────────────────────── */
@@ -104,307 +241,424 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   let saveTimer = 0;
   /** À appeler après chaque changement terminé. */
   function commit(): void {
-    const next = JSON.stringify(design);
-    if (next !== saved) { if (saved) past.push(saved); if (past.length > 80) past.shift(); future = []; saved = next; }
-    clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => void put(key, JSON.parse(saved)).catch(() => { status.textContent = tr("Sauvegarde impossible sur cet appareil : téléchargez votre travail avant de quitter.", "Cannot save on this device: download your work before leaving."); }), 500);
+    const next = JSON.stringify(ed.doc);
+    if (next !== saved) { if (saved) past.push(saved); if (past.length > 80) past.shift(); future = []; saved = next; schedule(); }
     refresh();
+  }
+  function schedule(): void { clearTimeout(saveTimer); saveTimer = window.setTimeout(() => void flush(), 500); }
+  async function flush(): Promise<void> {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    const doc = JSON.parse(saved || JSON.stringify(ed.doc)) as Doc;
+    try {
+      const first = doc.pages[0];
+      const k = 480 / Math.max(first.w, first.h);
+      const small = h("canvas", { width: Math.round(first.w * k), height: Math.round(first.h * k) });
+      drawDesign(small.getContext("2d")!, first, ed.images, { scale: k, final: true });
+      const thumb = await new Promise<Blob | null>((ok) => small.toBlob(ok, "image/webp", 0.8));
+      await put(`doc:${doc.id}`, { ...doc, updated: Date.now(), thumb: thumb ?? undefined });
+      await put(`last:${format}`, doc.id);
+      cloud.title = tr("Enregistré sur cet appareil", "Saved on this device");
+    } catch { ed.say(tr("Sauvegarde impossible sur cet appareil : téléchargez votre travail avant de quitter.", "Cannot save on this device: download your work before leaving.")); }
   }
 
   function travel(from: string[], to: string[]): void {
     const state = from.pop();
     if (!state) return;
+    stopEditing(false);
     to.push(saved);
     saved = state;
-    design = JSON.parse(state);
-    if (!current()) selected = null;
-    void put(key, design).catch(() => undefined);
+    ed.doc = JSON.parse(state) as Doc;
+    ed.index = Math.min(ed.index, ed.doc.pages.length - 1);
+    name.value = ed.doc.name;
+    ids = ids.filter((id) => ed.page.els.some((el) => el.id === id));
+    schedule();
     refresh();
   }
+  const undo = () => travel(past, future);
+  const redo = () => travel(future, past);
 
-  function add(el: El): void {
-    if (!el.x) { el.x = design.w / 2; el.y = design.h / 2; }
-    fitText(ctx, el);
-    design.els.push(el);
-    selected = el.id;
+  /** Copies avec de nouveaux identifiants ; les groupes restent des groupes. */
+  function fresh(els: El[]): El[] {
+    const groups = new Map<string, string>();
+    return structuredClone(els).map((el) => { if (el.group) { if (!groups.has(el.group)) groups.set(el.group, newId()); el.group = groups.get(el.group); } return { ...el, id: newId() }; });
+  }
+  function insert(els: El[]): void {
+    const d = ed.page.w * 0.03;
+    const copies = fresh(els).map((el) => ({ ...el, x: el.x + d, y: el.y + d, locked: false }));
+    if (!copies.length) return;
+    ed.page.els.push(...copies);
+    ids = copies.map((el) => el.id);
     commit();
   }
 
-  function remove(): void {
-    design.els = design.els.filter((el) => el.id !== selected);
-    selected = null;
-    commit();
-  }
+  /* ── Page : dessin et sélection ─────────────────────────────────────────── */
 
-  function duplicate(): void {
-    const el = current();
-    if (el) add({ ...el, id: newId(), x: el.x + design.w * 0.03, y: el.y + design.w * 0.03 });
-  }
+  function draw(): void { drawDesign(ctx, ed.page, ed.images, { scale: canvas.width / ed.page.w, skip: editing }); }
 
-  function reorder(by: number): void {
-    const i = design.els.findIndex((el) => el.id === selected);
-    const j = i + by;
-    if (i < 0 || j < 0 || j >= design.els.length) return;
-    design.els.splice(j, 0, ...design.els.splice(i, 1));
-    commit();
-  }
-
-  async function replaceDesign(next: Design): Promise<void> {
-    design = next;
-    selected = null;
-    await loadImages(next);
-    for (const el of design.els) fitText(ctx, el);
-    commit();
-  }
-
-  /* ── Page : dessin, sélection, déplacement ──────────────────────────────── */
-
-  function draw(): void {
-    drawDesign(ctx, design, images, canvas.width / design.w);
-  }
-
+  /** 100 % = taille réelle : en millimètres pour l'imprimé, en pixels pour l'écran. */
+  const real = () => { const mm = DESIGN_FORMATS[ed.page.format]?.mm; return mm ? ((mm[0] / 25.4) * 96) / ed.page.w : 1; };
   function layout(): void {
+    const { w, h: height } = ed.page;
     const room = view.getBoundingClientRect();
-    const style = getComputedStyle(view);
-    const wide = matchMedia("(min-width: 901px)").matches;
-    const maxW = room.width - parseFloat(style.paddingLeft) * 2;
-    const maxH = wide ? room.height - 48 : innerHeight * 0.62;
-    if (maxW <= 0) return;
-    scale = Math.min(maxW / design.w, maxH / design.h);
+    if (room.width < 40) return;
+    const pad = phone.matches ? 24 : 72;
+    scale = zoom ?? Math.min((room.width - pad) / w, (room.height - pad) / height);
     page.hidden = false;
-    view.style.setProperty("--dz-ratio", String(design.h / design.w));
-    page.style.width = `${design.w * scale}px`;
-    page.style.height = `${design.h * scale}px`;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(design.w * scale * dpr);
-    canvas.height = Math.round(design.h * scale * dpr);
+    page.style.width = `${w * scale}px`;
+    page.style.height = `${height * scale}px`;
+    // Netteté de l'écran, sans dépasser 4096 px quand on zoome.
+    const k = Math.min(Math.min(2, devicePixelRatio || 1) * scale, 4096 / Math.max(w, height));
+    canvas.width = Math.round(w * k);
+    canvas.height = Math.round(height * k);
     draw();
     drawOverlay();
+    zoomText.textContent = `${Math.round((scale / real()) * 100)} %`;
+    zoomer.value = String(Math.round(Math.log2(scale / real()) * 100));
   }
+  function setZoom(next: number | null): void { zoom = next && Math.max(real() * 0.05, Math.min(real() * 8, next)); layout(); }
 
-  function drawOverlay(guides: { x?: number; y?: number }[] = []): void {
-    const el = current();
+  function box(el: Pick<El, "x" | "y" | "w" | "h" | "r">, cls: string): HTMLElement {
+    const frame = h("div", { className: cls });
+    Object.assign(frame.style, { width: `${el.w * scale}px`, height: `${el.h * scale}px`, transform: `translate(${(el.x - el.w / 2) * scale}px, ${(el.y - el.h / 2) * scale}px) rotate(${el.r}deg)` });
+    return frame;
+  }
+  function drawOverlay(guides: { x?: number; y?: number }[] = [], moving = false): void {
+    const { sel } = ed;
     const nodes: HTMLElement[] = guides.map((g) => {
       const line = h(g.x === undefined ? "div.dz-guide.dz-guide--y" : "div.dz-guide");
       if (g.x !== undefined) line.style.left = `${g.x * scale}px`; else line.style.top = `${g.y! * scale}px`;
       return line;
     });
-    if (el) {
-      const frame = h("div.dz-frame");
-      Object.assign(frame.style, { width: `${el.w * scale}px`, height: `${el.h * scale}px`, transform: `translate(${(el.x - el.w / 2) * scale}px, ${(el.y - el.h / 2) * scale}px) rotate(${el.r}deg)` });
-      for (const [dx, dy] of HANDLES) {
-        // Texte : on règle la largeur ou la taille, la hauteur suit les lignes.
-        if (el.type === "text" && !dx) continue;
-        const handle = h(dx && dy ? "div.dz-handle" : "div.dz-handle.dz-handle--side");
-        Object.assign(handle.style, { left: `${(dx + 1) * 50}%`, top: `${(dy + 1) * 50}%`, cursor: el.r % 90 ? "pointer" : dx && dy ? (dx === dy ? "nwse-resize" : "nesw-resize") : dx ? "ew-resize" : "ns-resize" });
-        handle.dataset.handle = `${dx},${dy}`;
-        frame.append(handle);
+    if (sel.length === 1 && !editing) {
+      const el = sel[0];
+      const frame = box(el, `dz-frame${el.locked ? " is-locked" : ""}`);
+      if (!el.locked) {
+        for (const [dx, dy] of HANDLES) {
+          // Texte : on règle la largeur ou la taille, la hauteur suit les lignes.
+          if (el.type === "text" && !dx) continue;
+          const handle = h(dx && dy ? "div.dz-handle" : "div.dz-handle.dz-handle--side");
+          Object.assign(handle.style, { left: `${(dx + 1) * 50}%`, top: `${(dy + 1) * 50}%`, cursor: el.r % 90 ? "pointer" : dx && dy ? (dx === dy ? "nwse-resize" : "nesw-resize") : dx ? "ew-resize" : "ns-resize" });
+          handle.dataset.handle = `${dx},${dy}`;
+          frame.append(handle);
+        }
+        const turn = h("div.dz-handle.dz-turn");
+        turn.dataset.handle = "turn";
+        frame.append(turn);
       }
-      const turn = h("div.dz-handle.dz-turn");
-      turn.dataset.handle = "turn";
-      frame.append(turn);
       nodes.push(frame);
+    } else if (sel.length > 1) nodes.push(...sel.map((el) => box(el, "dz-frame is-part")), box({ ...bounds(sel), r: 0 }, "dz-frame is-many"));
+    if (sel.length && !moving && !editing) {
+      const b = bounds(sel);
+      const mini = miniBar(ed, openMenu);
+      // Au-dessus de l'élément ; dessous s'il touche le haut de la page.
+      const top = (b.y - b.h / 2) * scale - 52;
+      Object.assign(mini.style, { left: `${Math.max(70, Math.min(ed.page.w * scale - 70, b.x * scale))}px`, top: `${top > -30 ? top : Math.min(ed.page.h * scale - 54, (b.y + b.h / 2) * scale + 40)}px` });
+      nodes.push(mini);
     }
     overlay.replaceChildren(...nodes);
   }
 
-  const at = (e: PointerEvent): [number, number] => { const r = page.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+  /* ── Écrire dans la page ────────────────────────────────────────────────── */
+
+  function edit(el: El): void {
+    if (el.locked) return;
+    if (el.type === "table" || el.type === "chart") { ed.pop.open(tr("Données", "Data")); return; }
+    if (el.type !== "text") return;
+    stopEditing();
+    editing = el.id;
+    ids = [el.id];
+    const area = h("textarea.dz-edit", { value: el.text ?? "", spellcheck: true, aria: { label: tr("Texte", "Text") }, oninput: () => { el.text = area.value; fitText(ctx, el); fit(); }, onblur: () => stopEditing(), onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); stopEditing(); page.focus(); } } });
+    const fit = () => {
+      Object.assign(area.style, { width: `${el.w * scale + 2}px`, height: `${el.h * scale + 4}px`, transform: `translate(${(el.x - el.w / 2) * scale}px, ${(el.y - el.h / 2) * scale}px) rotate(${el.r}deg)`, font: fontOf({ ...el, size: el.size! * scale }), lineHeight: String(el.lineHeight), letterSpacing: `${el.spacing ?? 0}em`, textAlign: el.align!, color: el.fill, textTransform: el.caps ? "uppercase" : "none", background: el.fx === "box" ? (el.fxColor ?? "") : "" });
+    };
+    inline.replaceChildren(area);
+    fit();
+    draw();
+    drawOverlay();
+    renderBar();
+    area.focus();
+    area.select();
+  }
+  function stopEditing(keep = true): void {
+    if (!editing) return;
+    const el = ed.page.els.find((e) => e.id === editing);
+    editing = null;
+    inline.replaceChildren();
+    if (!keep) return;
+    if (el && !el.text?.trim()) { ed.page.els = ed.page.els.filter((e) => e !== el); ids = []; }
+    commit();
+  }
+
+  /* ── Gestes ─────────────────────────────────────────────────────────────── */
+
+  const at = (e: { clientX: number; clientY: number }): [number, number] => { const r = page.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+  /** Suit le pointeur jusqu'à ce qu'il se lève. */
+  function follow(e: PointerEvent, move: (x: number, y: number, e: PointerEvent) => void, end: () => void): void {
+    page.setPointerCapture(e.pointerId);
+    page.onpointermove = (m) => { if (m.pointerId === e.pointerId) move(...at(m), m); };
+    page.onpointerup = page.onpointercancel = () => { page.onpointermove = page.onpointerup = page.onpointercancel = null; end(); };
+  }
+
+  function drawByHand(e: PointerEvent): void {
+    const pen = ed.pen!;
+    if (pen.kind === "eraser") {
+      const wipe = (x: number, y: number) => { const el = hit({ ...ed.page, els: ed.page.els.filter((s) => s.type === "draw" && !s.locked) }, x, y); if (el) { ed.page.els = ed.page.els.filter((s) => s !== el); draw(); } };
+      wipe(...at(e));
+      follow(e, wipe, commit);
+      return;
+    }
+    const points = [...at(e)];
+    const el = element("draw", { fill: pen.color, strokeW: pen.width, opacity: pen.kind === "marker" ? 0.45 : 1 });
+    follow(e, (_x, _y, m) => {
+      for (const c of m.getCoalescedEvents?.() ?? [m]) { const [x, y] = at(c); if (Math.hypot(x - points.at(-2)!, y - points.at(-1)!) * scale > 1.5) points.push(x, y); }
+      Object.assign(el, strokeBox(points));
+      if (points.length > 2) { if (!ed.page.els.includes(el)) ed.page.els.push(el); draw(); }
+    }, commit);
+  }
 
   page.onpointerdown = (e) => {
-    if (e.button) return;
-    const [px, py] = at(e);
-    const handle = (e.target as HTMLElement).dataset.handle;
-    if (!handle) {
-      const under = hit(design, px, py);
-      const before = selected;
-      selected = under?.id ?? null;
-      if (before !== selected) { drawOverlay(); renderPanel(); }
-    }
-    const el = current();
+    const target = e.target as HTMLElement;
+    if (e.button || target.closest(".st-mini, .dz-edit")) return;
+    stopEditing();
+    closeMenu();
     page.focus({ preventScroll: true });
+    if (ed.pen) { drawByHand(e); return; }
+    const [px, py] = at(e);
+    const handle = target.dataset.handle;
+    if (!handle) {
+      const under = hit(ed.page, px, py);
+      const family = under ? (under.group ? ed.page.els.filter((el) => el.group === under.group).map((el) => el.id) : [under.id]) : [];
+      if (e.shiftKey && under) ed.select(ids.includes(under.id) ? ids.filter((id) => !family.includes(id)) : [...ids, ...family]);
+      else if (!under || !ids.includes(under.id)) ed.select(family);
+      if (!under) {
+        // Page vide sous le pointeur : cadre de sélection.
+        const lasso = h("div.dz-lasso");
+        follow(e, (x, y) => {
+          const [x0, y0, x1, y1] = [Math.min(px, x), Math.min(py, y), Math.max(px, x), Math.max(py, y)];
+          Object.assign(lasso.style, { left: `${x0 * scale}px`, top: `${y0 * scale}px`, width: `${(x1 - x0) * scale}px`, height: `${(y1 - y0) * scale}px` });
+          ids = ed.page.els.filter((el) => { const b = bounds([el]); return !el.locked && b.x - b.w / 2 >= x0 && b.x + b.w / 2 <= x1 && b.y - b.h / 2 >= y0 && b.y + b.h / 2 <= y1; }).map((el) => el.id);
+          drawOverlay([], true);
+          overlay.append(lasso);
+        }, () => ed.select(ids));
+        return;
+      }
+    }
+    const moving = ed.sel.filter((el) => !el.locked);
+    const el = moving[0];
     if (!el) return;
-    page.setPointerCapture(e.pointerId);
-    const from = { ...el };
+    const from = moving.map((m) => ({ ...m }));
+    const start = bounds(from);
     let moved = false;
-    page.onpointermove = (move) => {
-      const [x, y] = at(move);
+    follow(e, (x, y, m) => {
       if (!moved && Math.hypot(x - px, y - py) * scale < 3) return;
       moved = true;
       let guides: { x?: number; y?: number }[] = [];
       if (handle === "turn") {
-        const angle = (Math.atan2(y - from.y, x - from.x) * 180) / Math.PI + 90;
+        const angle = (Math.atan2(y - from[0].y, x - from[0].x) * 180) / Math.PI + 90;
         const near = Math.round(angle / 45) * 45;
         el.r = (Math.round(Math.abs(angle - near) < 4 ? near : angle) + 360) % 360;
       } else if (handle) {
         const [dx, dy] = handle.split(",").map(Number);
-        Object.assign(el, resize(from, dx, dy, x, y, design.w * 0.01));
+        Object.assign(el, resize(from[0], dx, dy, x, y, ed.page.w * 0.01));
+        if (el.type === "draw" && dx && dy) el.strokeW = from[0].strokeW * (el.w / from[0].w);
         if (el.type === "text") { const top = { ...el }; fitText(ctx, el); if (dy < 0) Object.assign(el, { x: top.x, y: top.y }); }
       } else {
-        el.x = from.x + x - px;
-        el.y = from.y + y - py;
-        const s = snap(el, design, 7 / scale);
-        el.x += s.dx;
-        el.y += s.dy;
+        const whole = { ...start, id: "", r: 0, x: start.x + x - px, y: start.y + y - py };
+        const s = m.altKey ? { dx: 0, dy: 0, guides: [] } : snap(whole, ed.page, 7 / scale, moving.map((k) => k.id));
+        moving.forEach((k, i) => { k.x = from[i].x + x - px + s.dx; k.y = from[i].y + y - py + s.dy; });
         guides = s.guides;
       }
       draw();
-      drawOverlay(guides);
-    };
-    page.onpointerup = page.onpointercancel = () => {
-      page.onpointermove = page.onpointerup = page.onpointercancel = null;
-      if (moved) commit();
-    };
+      drawOverlay(guides, true);
+    }, () => { if (moved) commit(); });
   };
-  page.ondblclick = () => { const area = panel.querySelector<HTMLTextAreaElement>(".dz-text"); area?.focus(); area?.select(); };
+  page.ondblclick = (e) => { if ((e.target as HTMLElement).closest(".st-mini, .dz-edit")) return; const under = hit(ed.page, ...at(e)); if (under) { ed.select([under.id]); edit(under); } };
+  view.onpointerdown = (e) => { if (e.target === view) { stopEditing(); ed.select([]); } };
+  view.addEventListener("wheel", (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(scale * Math.exp(-e.deltaY / 300)); } }, { passive: false });
+
+  /* ── Menu du clic droit ─────────────────────────────────────────────────── */
+
+  const menu = h("div.st-menu", { role: "menu", hidden: true, onclick: () => closeMenu() });
+  function closeMenu(): void { menu.hidden = true; }
+  function openMenu(x: number, y: number): void {
+    menu.replaceChildren(...contextMenu(ed).filter((n): n is HTMLElement => !!n));
+    menu.hidden = false;
+    Object.assign(menu.style, { left: `${Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8))}px`, top: `${Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8))}px` });
+    menu.querySelector("button")?.focus({ preventScroll: true });
+  }
+  view.oncontextmenu = (e) => {
+    if ((e.target as HTMLElement).closest("textarea")) return;
+    e.preventDefault();
+    const under = hit(ed.page, ...at(e));
+    if (under && !ids.includes(under.id)) ed.select([under.id]);
+    if (!under) ed.select([]);
+    openMenu(e.clientX, e.clientY);
+  };
+  menu.onkeydown = (e) => {
+    e.stopPropagation();
+    const items = [...menu.querySelectorAll<HTMLButtonElement>("button:enabled")];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "Escape") { closeMenu(); page.focus(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus(); }
+  };
 
   function onKey(e: KeyboardEvent): void {
-    if ((e.target as HTMLElement).closest("input, textarea, select")) return;
-    const el = current();
+    const target = e.target as HTMLElement;
+    if (target.closest("input, textarea, select, dialog")) return;
     const command = e.ctrlKey || e.metaKey;
     const letter = e.key.toLowerCase();
-    if (command && letter === "z") { e.preventDefault(); if (e.shiftKey) travel(future, past); else travel(past, future); return; }
-    if (command && letter === "y") { e.preventDefault(); travel(future, past); return; }
-    if (!el || (e.target as HTMLElement).closest("button")) return;
-    if (command && letter === "d") { e.preventDefault(); duplicate(); return; }
-    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(); return; }
-    if (e.key === "Escape") { selected = null; refresh(); return; }
+    const run = (act: () => void) => { e.preventDefault(); act(); };
+    if (command) {
+      const act = ({ z: e.shiftKey ? redo : undo, y: redo, d: () => ed.duplicate(), c: () => ed.copy(), x: () => { ed.copy(); ed.remove(); }, a: () => ed.select(ed.page.els.filter((el) => !el.locked).map((el) => el.id)), g: () => ed.group(), "+": () => setZoom(scale * 1.2), "=": () => setZoom(scale * 1.2), "-": () => setZoom(scale / 1.2), "0": () => setZoom(null) } as Record<string, () => void>)[letter];
+      if (act && (!["d", "c", "x", "g"].includes(letter) || ids.length)) run(act);
+      return;
+    }
+    if (e.key === "Escape") { if (ed.pen) { ed.pen = null; renderPanel(); } ed.select([]); return; }
+    if (e.key === "PageDown") { run(() => ed.goto(ed.index + 1)); return; }
+    if (e.key === "PageUp") { run(() => ed.goto(ed.index - 1)); return; }
+    if (target.closest("button, a")) return;
+    if (letter === "t") { run(() => ed.add(element("text", { text: tr("Votre texte", "Your text"), w: ed.page.w * 0.7, align: "center", size: ed.page.w * 0.045, font: ed.brand.body }))); return; }
+    if (!ids.length) return;
+    if (e.key === "Enter" && ed.sel.length === 1) { run(() => edit(ed.sel[0])); return; }
+    if (e.key === "Delete" || e.key === "Backspace") { run(() => ed.remove()); return; }
     const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
-    if (step) { e.preventDefault(); const k = (e.shiftKey ? 0.05 : 0.005) * design.w; el.x += step[0] * k; el.y += step[1] * k; commit(); page.focus(); }
+    if (step) run(() => { const k = (e.shiftKey ? 0.05 : 0.005) * ed.page.w; ed.patch((el) => (el.locked ? {} : { x: el.x + step[0] * k, y: el.y + step[1] * k })); });
   }
 
-  /* ── Panneau ────────────────────────────────────────────────────────────── */
+  /* ── Zones autour de la page ────────────────────────────────────────────── */
 
-  const small = (text: string, onclick: () => void, props: { label?: string; pressed?: boolean; disabled?: boolean } = {}) =>
-    h("button.ed-small", { type: "button", onclick, disabled: props.disabled ?? false, title: props.label ?? "", aria: { ...(props.label ? { label: props.label } : {}), ...(props.pressed === undefined ? {} : { pressed: String(props.pressed) }) } }, text);
-
-  function colorField(label: string, value: string, set: (value: string) => void): HTMLElement {
-    const input = h("input", { type: "color", value, oninput: (e) => { set((e.target as HTMLInputElement).value); draw(); }, onchange: () => commit() });
-    return h("div.dz-color", {}, h("label", {}, label, input), h("div.dz-swatches", {}, ...SWATCHES.map((c) => { const b = h("button.dz-swatch", { type: "button", onclick: () => { set(c); commit(); }, aria: { label: `${label} ${c}` } }); b.style.background = c; return b; })));
-  }
-
-  const slider = (label: string, value: number, min: number, max: number, set: (value: number) => void) =>
-    h("label", {}, label, h("input", { type: "range", min: String(min), max: String(max), step: String((max - min) / 200), value: String(value), oninput: (e) => { set(Number((e.target as HTMLInputElement).value)); draw(); drawOverlay(); }, onchange: () => commit() }));
-
-  function properties(el: El): HTMLElement {
-    const set = (patch: Partial<El>) => { Object.assign(el, patch); fitText(ctx, el); };
-    const names = { text: tr("Texte", "Text"), image: tr("Image", "Image"), rect: tr("Rectangle", "Rectangle"), ellipse: tr("Ovale", "Oval") };
-    return h("fieldset.dz-props", {}, h("legend", {}, names[el.type]),
-      el.type === "text" ? h("div.ed-grid", {},
-        h("label.ed-wide", {}, tr("Contenu", "Content"), h("textarea.dz-text", { rows: 3, value: el.text ?? "", oninput: (e) => { set({ text: (e.target as HTMLTextAreaElement).value }); draw(); drawOverlay(); }, onchange: () => commit() })),
-        h("label", {}, tr("Police", "Font"), h("select", { onchange: (e) => { set({ font: (e.target as HTMLSelectElement).value }); commit(); } }, ...Object.entries(FONTS).map(([value, label]) => h("option", { value, selected: value === el.font }, label)))),
-        slider(tr("Taille", "Size"), el.size!, design.w * 0.015, design.w * 0.35, (size) => set({ size })),
-        slider(tr("Interligne", "Line spacing"), el.lineHeight!, 0.8, 2, (lineHeight) => set({ lineHeight }))) : null,
-      el.type === "text" ? h("div.ed-choices", {},
-        ...(["left", "center", "right"] as Align[]).map((align, i) => small(["⇤", "↔", "⇥"][i], () => { set({ align }); commit(); }, { label: [tr("Aligner à gauche", "Align left"), tr("Centrer", "Centre"), tr("Aligner à droite", "Align right")][i], pressed: el.align === align })),
-        el.font === "Schibsted Grotesk" ? small(tr("Gras", "Bold"), () => { set({ bold: !el.bold }); commit(); }, { pressed: !!el.bold }) : null) : null,
-      el.type === "image" ? h("div.ed-row-actions", {}, h("button.btn.btn-primary", { type: "button", disabled: busy, onclick: () => void cutOut(el) }, busy ? tr("Détourage…", "Working…") : tr("Supprimer le fond", "Remove background"))) : colorField(tr("Couleur", "Colour"), el.fill, (fill) => set({ fill })),
-      h("div.ed-grid", {},
-        slider(tr("Contour", "Outline"), el.strokeW, 0, design.w * 0.02, (strokeW) => set({ strokeW })),
-        h("label", {}, tr("Couleur du contour", "Outline colour"), h("input", { type: "color", value: el.stroke, oninput: (e) => { set({ stroke: (e.target as HTMLInputElement).value }); draw(); }, onchange: () => commit() })),
-        el.type === "rect" || el.type === "image" ? slider(tr("Coins arrondis", "Rounded corners"), el.radius, 0, Math.min(el.w, el.h) / 2, (radius) => set({ radius })) : null,
-        slider(tr("Opacité", "Opacity"), el.opacity, 0.05, 1, (opacity) => set({ opacity }))),
-      h("div.ed-choices", {},
-        small(tr("Devant", "Forward"), () => reorder(1)), small(tr("Derrière", "Backward"), () => reorder(-1)),
-        small("↔", () => { el.x = design.w / 2; commit(); }, { label: tr("Centrer dans la largeur", "Centre horizontally") }), small("↕", () => { el.y = design.h / 2; commit(); }, { label: tr("Centrer dans la hauteur", "Centre vertically") }),
-        small(tr("Dupliquer", "Duplicate"), duplicate), small(tr("Supprimer", "Delete"), remove)));
-  }
-
-  const thumbs = new Map<string, HTMLCanvasElement>();
-  function thumbnail(id: string): HTMLCanvasElement {
-    let small = thumbs.get(id);
-    if (small) return small;
-    const model = fromTemplate(id);
-    const k = 320 / Math.max(model.w, model.h);
-    small = h("canvas", { width: Math.round(model.w * k), height: Math.round(model.h * k) });
-    thumbs.set(id, small);
-    const c = small.getContext("2d")!;
-    void Promise.all([loadImages(model), fontsReady]).then(() => { for (const el of model.els) fitText(c, el); drawDesign(c, model, images, k); });
-    return small;
-  }
-
-  function templates(): HTMLElement {
-    // D'abord ceux du format en cours ; les autres s'adaptent à la page.
-    const list = [...TEMPLATES].sort((a, b) => Number(b.format === design.format) - Number(a.format === design.format));
-    return h("div.dz-templates", {},
-      h("button.dz-template.dz-blank", { type: "button", onclick: () => void replaceDesign(blankDesign(design.format)) }, tr("Page vide", "Blank page")),
-      ...list.map((t, i) => h("button.dz-template", { type: "button", aria: { label: `${tr("Modèle", "Template")} ${i + 1}, ${DESIGN_FORMATS[t.format].name}` }, onclick: () => { const { format, w, h: height } = design; const next = fromTemplate(t.id); void replaceDesign(next.format === format ? next : reformat(next, format, w, height)); } }, thumbnail(t.id))));
-  }
-
-  function adder(): HTMLElement {
-    const u = design.w;
-    const write = (label: string, props: Partial<El>) => small(label, () => add(element("text", { text: label, w: u * 0.8, align: "center", ...props })));
-    return h("fieldset", {}, h("legend", {}, tr("Ajouter", "Add")),
-      h("div.ed-choices", {}, write(tr("Grand titre", "Big title"), { size: u * 0.12 }), write(tr("Sous-titre", "Subtitle"), { size: u * 0.06 }), write(tr("Texte courant", "Body text"), { size: u * 0.035, bold: false, lineHeight: 1.4 })),
-      h("div.ed-choices", {}, filePicker(tr("Mon image", "My image"), "image/*", (files) => { for (const f of files) void addImageFile(f); }, { multiple: true })),
-      h("div.ed-choices", {}, small(tr("Rectangle", "Rectangle"), () => add(element("rect", { w: u * 0.4, h: u * 0.25, fill: "#2546eb" }))), small(tr("Ovale", "Oval"), () => add(element("ellipse", { w: u * 0.3, h: u * 0.3, fill: "#ffb627" }))), small(tr("Ligne", "Line"), () => add(element("rect", { w: u * 0.5, h: u * 0.008 })))),
-      colorField(tr("Fond de la page", "Page background"), design.bg, (bg) => { design.bg = bg; }),
-      h("label.ed-check", {}, h("input", { type: "checkbox", checked: !!design.bg2, onchange: (e) => { design.bg2 = (e.target as HTMLInputElement).checked ? "#2546eb" : ""; commit(); } }), tr("Dégradé", "Gradient")),
-      design.bg2 ? colorField(tr("Bas de la page", "Page bottom"), design.bg2, (bg2) => { design.bg2 = bg2; }) : null);
-  }
-
-  function layers(): HTMLElement {
-    const label = (el: El) => (el.type === "text" ? (el.text ?? "").replace(/\n/g, " ").slice(0, 34) || tr("Texte vide", "Empty text") : { image: "Image", rect: "Rectangle", ellipse: tr("Ovale", "Oval") }[el.type]);
-    return h("fieldset", {}, h("legend", {}, tr("Calques, du dessus au dessous", "Layers, top to bottom")), ...(design.els.length ? [...design.els].reverse().map((el) => h("button.ed-small.dz-layer", { type: "button", onclick: () => { selected = el.id; refresh(); }, aria: { pressed: String(el.id === selected) } }, label(el))) : [h("p.ed-note", {}, tr("La page est vide.", "The page is empty."))]));
-  }
-
+  const tabs = TABS.map(([id, label, name]) => {
+    const b = button(label, name, { text: true, cls: `st-tab st-tab--${id}`, onclick: () => { tab = tab === id ? null : id; if (id !== "draw" && ed.pen) ed.pen = null; renderPanel(); } });
+    b.dataset.tab = id;
+    return b;
+  });
+  const closer = button(tr("Fermer le panneau", "Close panel"), "caret-left", { cls: "st-close", onclick: () => { tab = null; renderPanel(); } });
   function renderPanel(): void {
-    const el = current();
-    panel.replaceChildren(...[
-      el ? properties(el) : null,
-      h("div.ed-grid", {}, h("label.ed-wide", {}, tr("Format de la page", "Page format"), h("select", { onchange: (e) => { const id = (e.target as HTMLSelectElement).value; const f = DESIGN_FORMATS[id]; design = reformat(design, id, f.w, f.h); commit(); } }, ...Object.entries(DESIGN_FORMATS).map(([value, f]) => h("option", { value, selected: value === design.format }, f.name))))),
-      choices({ templates: tr("Modèles", "Templates"), add: tr("Ajouter", "Add"), layers: tr("Calques", "Layers") }, tab, (v) => { tab = v as Tab; renderPanel(); }),
-      tab === "templates" ? templates() : tab === "add" ? adder() : layers(),
-    ].filter((n): n is HTMLElement => !!n));
+    for (const b of tabs) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+    aside.hidden = !tab;
+    if (!tab) return;
+    aside.dataset.tab = tab;
+    if (panel.dataset.tab !== tab) panel.scrollTop = 0;
+    panel.dataset.tab = tab;
+    PANELS[tab](ed, panel, { loadImages, loadFonts });
+  }
+
+  function renderBar(): void { redraw(bar, ...toolbar(ed)); ed.pop.update(); }
+
+  let views = new Map<string, HTMLCanvasElement>();
+  /** Vignettes des pages : on ne redessine que celles qui ont changé. */
+  function renderStrip(force = false): void {
+    const next = new Map<string, HTMLCanvasElement>();
+    const many = ed.doc.pages.length;
+    const cards = ed.doc.pages.map((p, i) => {
+      const key = `${i}${JSON.stringify(p)}`;
+      let small = force ? undefined : views.get(key);
+      if (!small) {
+        const k = (56 * 2) / p.h;
+        small = h("canvas", { width: Math.round(Math.min(p.w * k, 220)), height: 112 });
+        drawDesign(small.getContext("2d")!, p, ed.images, { scale: Math.min(k, 220 / p.w) });
+      }
+      next.set(key, small);
+      const b = h("button.st-pagecard", { type: "button", draggable: many > 1, aria: { label: `Page ${i + 1}`, current: String(i === ed.index) }, onclick: () => ed.goto(i), ondragstart: (e) => { e.dataTransfer!.setData("application/x-page", String(i)); }, ondragover: (e) => { if (e.dataTransfer!.types.includes("application/x-page")) e.preventDefault(); }, ondrop: (e) => { const from = e.dataTransfer!.getData("application/x-page"); if (from) { e.preventDefault(); e.stopPropagation(); ed.movePage(Number(from), i); } } }, small, h("span", {}, String(i + 1)));
+      b.dataset.k = `page${i}`;
+      return b;
+    });
+    views = next;
+    redraw(strip, ...cards, button(tr("Ajouter une page", "Add a page"), "plus", { cls: "st-addpage", onclick: () => ed.addPage() }),
+      ed.pop.button(tr("Actions sur la page", "Page actions"), "dots-three", () => [button(tr("Dupliquer la page", "Duplicate page"), "copy", { text: true, onclick: () => ed.addPage(ed.page) }), button(tr("Avancer d'un rang", "Move left"), "arrow-left", { text: true, disabled: !ed.index, onclick: () => ed.movePage(ed.index, ed.index - 1) }), button(tr("Reculer d'un rang", "Move right"), "caret-right", { text: true, disabled: ed.index === many - 1, onclick: () => ed.movePage(ed.index, ed.index + 1) }), button(tr("Supprimer la page", "Delete page"), "trash", { text: true, disabled: many < 2, onclick: () => ed.dropPage(ed.index) })]));
+    const current = cards[ed.index];
+    if (current) strip.scrollLeft = Math.max(0, current.offsetLeft - strip.clientWidth / 2);
+    count.textContent = `${ed.index + 1} / ${many}`;
   }
 
   function refresh(): void {
-    undo.disabled = !past.length;
-    redo.disabled = !future.length;
+    undoButton.disabled = !past.length;
+    redoButton.disabled = !future.length;
+    if (document.activeElement !== notes) notes.value = ed.page.notes ?? "";
     layout();
-    renderPanel();
+    renderBar();
+    renderStrip();
+    if (tab && LIVE.has(tab)) renderPanel();
   }
 
-  /* ── Export ─────────────────────────────────────────────────────────────── */
-
-  async function exportAs(kind: "png" | "jpg" | "pdf"): Promise<void> {
-    const out = h("canvas", { width: design.w, height: design.h });
-    drawDesign(out.getContext("2d")!, design, images);
-    const blob = await new Promise<Blob | null>((ok) => out.toBlob(ok, kind === "png" ? "image/png" : "image/jpeg", 0.95));
-    if (!blob) { status.textContent = tr("L'export a échoué : mémoire insuffisante.", "Export failed: not enough memory."); return; }
-    const name = `cutova-${design.format}.${kind}`;
-    if (kind === "pdf") {
-      const { PDFDocument } = await import("pdf-lib");
-      const doc = await PDFDocument.create();
-      const mm = DESIGN_FORMATS[design.format].mm;
-      const size: [number, number] = mm ? [(mm[0] * 72) / 25.4, (mm[1] * 72) / 25.4] : [design.w * 0.75, design.h * 0.75];
-      doc.addPage(size).drawImage(await doc.embedJpg(await blob.arrayBuffer()), { x: 0, y: 0, width: size[0], height: size[1] });
-      saveFile((await doc.save()) as BlobPart, name, "application/pdf");
-    } else saveFile(blob, name, blob.type);
-    status.textContent = `${design.w} × ${design.h} px.`;
+  function sizes(): Node[] {
+    const field = (label: string, value: number) => { const i = h("input", { type: "number", min: "50", max: "6000", value: String(Math.round(value)) }); i.dataset.k = label; return [h("label.st-field", {}, label, i), i] as const; };
+    const [wl, wi] = field(tr("Largeur (px)", "Width (px)"), ed.page.w);
+    const [hl, hi] = field(tr("Hauteur (px)", "Height (px)"), ed.page.h);
+    return [h("p.st-small", {}, tr("Le contenu s'adapte à la nouvelle taille. Gratuit.", "Content adapts to the new size. Free.")), ...Object.entries(DESIGN_FORMATS).map(([id, f]) => button(f.name, null, { pressed: id === ed.page.format, onclick: () => ed.resizeAll(id, f.w, f.h) })),
+      h("div.st-grid2", {}, wl, hl), button(tr("Appliquer cette taille", "Apply this size"), null, { onclick: () => { const [w, height] = [wi, hi].map((i) => Math.max(50, Math.min(6000, Number(i.value) || 1080))); ed.resizeAll("custom", w, height); } })];
   }
 
-  const undo = small("↶", () => travel(past, future), { label: tr("Annuler", "Undo") });
-  const redo = small("↷", () => travel(future, past), { label: tr("Rétablir", "Redo") });
-  const download = (kind: "png" | "jpg" | "pdf", main = false) => h(main ? "button.btn.btn-primary" : "button.btn.btn-secondary", { type: "button", onclick: () => void exportAs(kind) }, main ? `${tr("Télécharger en", "Download")} ${kind.toUpperCase()}` : kind.toUpperCase());
-  const root: HTMLElement = h("div.ed.dz", {
+  const root: HTMLElement = h("div.dz", {
     onkeydown: onKey,
-    ondragover: (e) => e.preventDefault(),
-    ondrop: (e) => { e.preventDefault(); for (const f of e.dataTransfer?.files ?? []) if (f.type.startsWith("image/")) void addImageFile(f); },
-    onpaste: (e) => { for (const f of e.clipboardData?.files ?? []) if (f.type.startsWith("image/")) { e.preventDefault(); void addImageFile(f); } },
-  }, editorBar(h("div.dz-history", {}, undo, redo, status), ...(DESIGN_FORMATS[format].mm ? [download("jpg"), download("png"), download("pdf", true)] : [download("pdf"), download("jpg"), download("png", true)])), h("div.ed-body", {}, panel, view));
+    ondragover: (e) => { if (!e.dataTransfer?.types.includes("application/x-page")) e.preventDefault(); },
+    ondrop: (e) => {
+      e.preventDefault();
+      dropAt = view.contains(e.target as Node) ? at(e) : null;
+      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (ed.drag) ed.add(...ed.drag());
+      else if (files.length) void ed.importFiles(files);
+      ed.drag = null;
+      // L'ajout d'une photo lit la position tout de suite, avant son chargement.
+      setTimeout(() => { dropAt = null; });
+    },
+    onpaste: (e) => {
+      if ((e.target as HTMLElement).closest("input, textarea")) return;
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      const text = e.clipboardData?.getData("text/plain").trim();
+      e.preventDefault();
+      if (files.length) void ed.importFiles(files);
+      else if (clipboard) ed.paste();
+      else if (text) ed.add(element("text", { text, w: ed.page.w * 0.8, size: ed.page.w * 0.035, bold: false, lineHeight: 1.4 }));
+    },
+  });
+  ed.root = root;
+  ed.pop = createPop(root);
+  root.addEventListener("pointerdown", (e) => { if (!menu.contains(e.target as Node)) closeMenu(); });
 
-  const fontsReady = Promise.all(Object.keys(FONTS).flatMap((f) => (f === "Schibsted Grotesk" ? [`400 20px "${f}"`, `800 20px "${f}"`] : f === "Caveat" ? [`600 20px "${f}"`] : f === "Anton" ? [`400 20px "${f}"`] : [`700 20px "${f}"`])).map((f) => document.fonts.load(f)));
-  new ResizeObserver(layout).observe(view);
+  const undoButton = button(tr("Annuler", "Undo"), "arrow-u-up-left", { onclick: undo });
+  const redoButton = button(tr("Rétablir", "Redo"), "arrow-u-up-right", { onclick: redo });
+  const cloud = h("span.st-cloud", { title: tr("Enregistré sur cet appareil", "Saved on this device") }, button("", "cloud-check").firstChild);
+  const name = h("input.st-name", { placeholder: tr("Donnez un nom au projet", "Name your project"), maxLength: 80, aria: { label: tr("Nom du projet", "Project name") }, onchange: () => { ed.doc.name = name.value.trim(); commit(); } });
+  const zoomText = h("span");
+  const count = h("span.st-count");
+  const zoomer = h("input.st-zoom", { type: "range", min: "-430", max: "300", aria: { label: "Zoom" }, oninput: () => setZoom(real() * 2 ** (Number(zoomer.value) / 100)) });
+  const print = !!DESIGN_FORMATS[format].mm || format === "presentation";
+  const logo = h("a.st-logo", { href: isFrench ? "/fr/" : "/", title: tr("Accueil de Cutova", "Cutova home"), aria: { label: tr("Accueil de Cutova", "Cutova home") } }, h("img", { src: "/favicon.svg", alt: "", width: 28, height: 28 }));
+  root.append(
+    h("div.st-top", {}, logo, name, cloud, undoButton, redoButton, status,
+      h("div.st-actions", {}, ed.pop.button(tr("Taille", "Resize"), "resize", sizes, { text: true, cls: "st-soft" }), button(tr("Présenter", "Present"), "play", { text: true, cls: "st-soft", onclick: () => { stopEditing(); present(ed); } }), ed.pop.button(tr("Télécharger", "Download"), "download-simple", () => { stopEditing(); return downloadPanel(ed, print ? "pdf" : "png"); }, { text: true, cls: "st-key" }))),
+    h("nav.st-rail", { aria: { label: tr("Outils de l'éditeur", "Editor tools") } }, ...tabs),
+    aside,
+    h("div.st-main", {}, bar, view, notes, strip, h("div.st-foot", {}, button("Notes", "note", { text: true, onclick: (e) => { notes.hidden = !notes.hidden; (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(!notes.hidden)); if (!notes.hidden) notes.focus(); } }), count, h("span.st-space"), zoomer, zoomText, button(tr("Ajuster à l'écran", "Fit to screen"), "frame-corners", { onclick: () => setZoom(null) }), button(tr("Plein écran", "Full screen"), "corners-out", { onclick: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen?.().catch(() => undefined); } }))),
+    ed.pop.el, menu);
+  aside.append(panel, closer);
+
+  new ResizeObserver(() => layout()).observe(view);
+  addEventListener("pagehide", () => void flush());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) void flush(); });
   renderPanel();
+  renderBar();
   void (async () => {
-    const previous = await get<Design>(key).catch(() => undefined);
-    await fontsReady;
-    await replaceDesign(previous?.els?.length ? previous : fromTemplate(TEMPLATES.find((t) => t.format === format)!.id));
+    const [brand, list, last, old] = await Promise.all([get<Brand>("brand"), get<string[]>("uploads"), get<string>(`last:${format}`), get<Design>(`design:${format}`)]).catch(() => []);
+    if (brand) ed.brand = brand;
+    ed.uploads = list ?? [];
+    const wanted = new URLSearchParams(location.search).get("doc") ?? last;
+    const doc = wanted ? await get<Doc>(`doc:${wanted}`).catch(() => undefined) : undefined;
+    // Avant les projets, il y avait un seul design par format : on le reprend.
+    const first = doc ?? (old?.els?.length ? newDoc([old]) : newDoc(format === "presentation" ? fromTemplate("deck-internship") : fromTemplate(TEMPLATES.find((t) => t.format === format)!.id)));
+    await ed.open(first);
+    if (old?.els?.length && !doc) { schedule(); await flush(); }
+    if (old) void erase(`design:${format}`).catch(() => undefined);
     root.dataset.ready = "1";
-    if (file) await addImageFile(file);
-    // Ménage : ne garder que les images encore utilisées par un design sauvegardé.
-    const all = await Promise.all(Object.keys(DESIGN_FORMATS).map((id) => get<Design>(`design:${id}`).catch(() => undefined)));
-    await prune(new Set([...all, design].flatMap((d) => d?.els.map((el) => el.src ?? "") ?? []))).catch(() => undefined);
+    if (tab) renderPanel();
+    if (file) await ed.importFiles([file]);
+    // Ménage : ne garder que les images encore utilisées quelque part.
+    const olds = await Promise.all(Object.keys(DESIGN_FORMATS).map((id) => get<Design>(`design:${id}`).catch(() => undefined)));
+    const pages = [...(await allDocs().catch(() => [])).flatMap((d) => d.pages), ...olds.filter((d): d is Design => !!d?.els), ...ed.doc.pages];
+    await prune(new Set([...pages.flatMap((p) => p.els.map((el) => el.src ?? "")), ...ed.uploads, ...ed.brand.logos])).catch(() => undefined);
   })();
   return root;
 }
