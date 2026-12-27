@@ -28,7 +28,7 @@ function injectMagicToken(email: string, hash: string, createdAt: number, expire
   execSync(
     `npx wrangler d1 execute cutova-stats --local --command ` +
       `"INSERT INTO magic_tokens (id, email, token_hash, created_at, expires_at) VALUES ('${id}','${email}','${hash}',${createdAt},${expiresAt})"`,
-    { stdio: "ignore", cwd: "/Users/khelifi/Dev/Projects/cutova" },
+    { stdio: "ignore", cwd: process.cwd() },
   );
 }
 
@@ -37,7 +37,7 @@ function cleanupDb(email: string) {
     execSync(
       `npx wrangler d1 execute cutova-stats --local --command ` +
         `"DELETE FROM magic_tokens WHERE email='${email}'; DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email='${email}'); DELETE FROM users WHERE email='${email}'"`,
-      { stdio: "ignore", cwd: "/Users/khelifi/Dev/Projects/cutova" },
+      { stdio: "ignore", cwd: process.cwd() },
     );
   } catch { /* rien à supprimer */ }
 }
@@ -145,15 +145,15 @@ test.describe("Parcours magic link complet", () => {
     );
     expect(postRes.status()).toBe(302);
     const setCookie = postRes.headers()["set-cookie"] ?? "";
-    expect(setCookie).toContain("__session=");
+    expect(setCookie).toContain("__Host-session=");
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).toContain("SameSite=Lax");
 
-    const sessionToken = setCookie.match(/__session=([^;]+)/)![1]!;
+    const sessionToken = setCookie.match(/__Host-session=([^;]+)/)![1]!;
 
     // GET /me → retourne l'utilisateur
     const meRes = await request.get(`${BASE}/api/auth/me`, {
-      headers: { Cookie: `__session=${sessionToken}` },
+      headers: { Cookie: `__Host-session=${sessionToken}` },
     });
     expect(meRes.status()).toBe(200);
     const user = await meRes.json() as { email: string; id: string };
@@ -169,14 +169,14 @@ test.describe("Parcours magic link complet", () => {
 
     // POST /logout → efface la session
     const logoutRes = await request.post(`${BASE}/api/auth/logout`, {
-      headers: { Origin: BASE, Cookie: `__session=${sessionToken}` },
+      headers: { Origin: BASE, Cookie: `__Host-session=${sessionToken}` },
     });
     expect(logoutRes.status()).toBe(204);
     expect(logoutRes.headers()["set-cookie"] ?? "").toContain("Max-Age=0");
 
     // GET /me après logout → 401
     const meAfter = await request.get(`${BASE}/api/auth/me`, {
-      headers: { Cookie: `__session=${sessionToken}` },
+      headers: { Cookie: `__Host-session=${sessionToken}` },
     });
     expect(meAfter.status()).toBe(401);
   });
@@ -219,10 +219,10 @@ test.describe("Export RGPD", () => {
       `${BASE}/api/auth/verify?token=${encodeURIComponent(raw)}`,
       { maxRedirects: 0 },
     );
-    const sessionToken = verifyRes.headers()["set-cookie"]!.match(/__session=([^;]+)/)![1]!;
+    const sessionToken = verifyRes.headers()["set-cookie"]!.match(/__Host-session=([^;]+)/)![1]!;
 
     const exportRes = await request.get(`${BASE}/api/auth/export`, {
-      headers: { Cookie: `__session=${sessionToken}` },
+      headers: { Cookie: `__Host-session=${sessionToken}` },
     });
     expect(exportRes.status()).toBe(200);
     const body = await exportRes.text();
@@ -248,10 +248,10 @@ test.describe("Suppression de compte RGPD", () => {
       `${BASE}/api/auth/verify?token=${encodeURIComponent(raw)}`,
       { maxRedirects: 0 },
     );
-    const sessionToken = verifyRes.headers()["set-cookie"]!.match(/__session=([^;]+)/)![1]!;
+    const sessionToken = verifyRes.headers()["set-cookie"]!.match(/__Host-session=([^;]+)/)![1]!;
 
     const deleteRes = await request.post(`${BASE}/api/auth/delete`, {
-      headers: { Origin: BASE, Cookie: `__session=${sessionToken}` },
+      headers: { Origin: BASE, Cookie: `__Host-session=${sessionToken}` },
       maxRedirects: 0,
     });
     expect(deleteRes.status()).toBe(200);
@@ -263,7 +263,7 @@ test.describe("Suppression de compte RGPD", () => {
 
     // /me après suppression → 401 (sessions purgées)
     const meAfter = await request.get(`${BASE}/api/auth/me`, {
-      headers: { Cookie: `__session=${sessionToken}` },
+      headers: { Cookie: `__Host-session=${sessionToken}` },
     });
     expect(meAfter.status()).toBe(401);
   });

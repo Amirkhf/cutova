@@ -23,8 +23,8 @@ import { ptBr } from "../src/i18n/locales/pt-br.ts";
 import { id } from "../src/i18n/locales/id.ts";
 import { resolveSiteUrl } from "./site-url.mjs";
 import { toolsGroups } from "./nav.mjs";
-import { GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
-import { headerHtml as siteHeader, homeHtml, indexHtml, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
+import { ACCOUNT, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } from "../src/catalog.ts";
+import { accountHtml, headerHtml as siteHeader, homeHtml, indexHtml, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
 import {
   absoluteUrl,
   breadcrumbLd,
@@ -216,7 +216,7 @@ async function main() {
   };
   /** Adresses d'une page fr/en (et, pour le détourage, des accueils pt-br, es et id). */
   const pathsOf = (pick, others = false) => ({ en: pick("en"), fr: pick("fr"), ...(others ? Object.fromEntries(["pt-br", "es", "id"].map((l) => [l, site.locales[l].home])) : {}) });
-  const publish = async ({ paths, locale, title, description, jsonLd, main, group, preload, image, first }) => {
+  const publish = async ({ paths, locale, title, description, jsonLd, main, group, preload, image, first, hidden }) => {
     const canonical = url(paths[locale]);
     const alternates = Object.entries(paths).map(([l, p]) => ({ hreflang: site.locales[l].hreflang, href: url(p) }));
     const xDefault = url(paths.en);
@@ -224,24 +224,26 @@ async function main() {
     const chrome = site.locales[locale];
     const header = locale === "fr" || locale === "en" ? siteHeader(locale, languages, group) : headerHtml({ lang: locale, brand: site.brand, chrome, homePath: chrome.home, languages, tools: toolsGroups({ site, pages }, locale), labels: { toolsMenu: DICTS[locale].header.toolsMenu } });
     const head = headTags({ title, description, canonical, alternates, xDefault, ogLocale: chrome.ogLocale, siteName: site.brand, jsonLd, image });
-    await writeApp({ locale, path: paths[locale], head, header, main, languages, preload });
-    (first ? homeEntries : sitemap).push({ locale, loc: canonical, alternates, xDefault });
+    await writeApp({ locale, path: paths[locale], head: hidden ? `${head}\n    <meta name="robots" content="noindex,nofollow" />` : head, header, main, languages, preload });
+    if (!hidden) (first ? homeEntries : sitemap).push({ locale, loc: canonical, alternates, xDefault });
   };
-  const PRELOAD = { "remove-bg": "src/ui/home/remove-bg.ts", image: "src/ui/tools/tools.ts", convert: "src/ui/tools/convert/convert.ts", pdf: "src/ui/tools/pdf-editor/pdf-editor.ts", cv: "src/ui/tools/cv-builder/cv-builder.ts", letter: "src/ui/tools/letter/letter.ts", invoice: "src/ui/tools/invoice/invoice.ts", design: "src/ui/tools/design-maker/design-maker.ts", qr: "src/ui/tools/qr/qr.ts", chart: "src/ui/tools/chart-editor/chart-editor.ts", video: "src/ui/tools/video-trimmer/video-trimmer.ts" };
+  const PRELOAD = { "remove-bg": "src/ui/home/remove-bg.ts", image: "src/ui/tools/tools.ts", convert: "src/ui/tools/convert/convert.ts", pdf: "src/ui/tools/pdf-editor/pdf-editor.ts", cv: "src/ui/tools/cv-builder/cv-builder.ts", letter: "src/ui/tools/letter/letter.ts", invoice: "src/ui/tools/invoice/invoice.ts", design: "src/ui/tools/design-maker/design-maker.ts", document: "src/ui/tools/document/document.ts", qr: "src/ui/tools/qr/qr.ts", chart: "src/ui/tools/chart-editor/chart-editor.ts", video: "src/ui/tools/video-trimmer/video-trimmer.ts", montage: "src/ui/tools/montage/montage.ts" };
   for (const key of Object.values(PRELOAD)) if (!manifest[key]) throw new Error(`[seo] ${key} absent du manifeste Vite`);
   const app = (locale, name, address, description) => webApplicationLd({ name, url: address, description, inLanguage: locale });
 
   for (const locale of ["en", "fr"]) {
     const s = siteText(locale);
-    const free = locale === "fr" ? "Gratuit, sans compte, sans envoi de fichier." : "Free, no account, no file upload.";
+    const free = locale === "fr" ? "Gratuit et sans compte." : "Free, no account.";
     await publish({ paths: HOME, locale, first: true, main: homeHtml(locale),
       title: locale === "fr" ? "Cutova : outils photo, PDF, vidéo et design gratuits" : "Cutova: Free Photo, PDF, Video and Design Tools",
-      description: locale === "fr" ? "Supprimer un fond, signer un PDF, créer un CV, une facture ou une affiche : 37 outils gratuits, sans compte, qui gardent vos fichiers sur votre appareil." : "Remove a background, sign a PDF, make a resume, an invoice or a poster: 37 free tools, no account, that keep your files on your device.",
+      description: locale === "fr" ? `Créer un CV, une affiche ou un montage vidéo, supprimer un fond, signer un PDF : ${TOOLS.length} outils gratuits, sans compte.` : `Make a resume, a poster or a video, remove a background, sign a PDF: ${TOOLS.length} free tools, no account.`,
       jsonLd: [webSiteLd({ name: site.brand, url: url(HOME[locale]), inLanguage: locale }), app(locale, site.brand, url(HOME[locale]), s.sub), faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
     await publish({ paths: INDEX, locale, main: indexHtml(locale),
       title: locale === "fr" ? "Tous les outils gratuits : photo, PDF, design, vidéo | Cutova" : "All Free Tools: Photo, PDF, Design, Video | Cutova",
       description: `${s.indexDesc} ${free}`,
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }] });
+    // Page personnelle : hors des moteurs de recherche et du plan du site.
+    await publish({ paths: ACCOUNT, locale, main: accountHtml(locale), title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const tool of TOOLS) {
       const text = tool[locale];
       const address = url(toolPath(tool, locale));
@@ -275,9 +277,12 @@ async function main() {
     path.join(DIST, "llms.txt"),
     llmsTxt({
       siteUrl: SITE_URL,
-      summary: `Cutova is a free website with ${TOOLS.length} tools for photos, PDFs, documents, design and video. Everything runs in the browser: files are never uploaded, there is no account and no watermark.`,
+      summary: `Cutova is a free website with ${TOOLS.length} tools for photos, PDFs, documents, design and video. Files are processed in the browser, no account is required and there is no watermark. Projects are stored online only when the user chooses to save or share them.`,
       details: [
         "Background removal: free, no account, full-resolution download (up to about 50 megapixels on desktop), input PNG/JPEG/WebP/AVIF/GIF up to 50 MB, output transparent PNG, WebP or JPG.",
+        "Resume builder: 50 templates, import from PDF or Word, photo, comparison with a job ad, PDF export with selectable text. Document editor: real A4 pages, automatic outline, export to PDF and Word, sharing by link with view, comment or edit rights.",
+        "Design editor: 27 formats (Instagram, TikTok, Snapchat, LinkedIn, YouTube, print), about 90 templates, export to PNG, JPG, PDF, PowerPoint, GIF and MP4. Video editor: several clips, titles, captions, music, voice recording, transitions, MP4 export.",
+        "Cutova Plus (optional subscription): edit projects shared by other people, tailor a resume to a job ad with AI. Everything else is free.",
         "Models: BiRefNet_lite (MIT) on WebGPU, ormbg (Apache-2.0) on CPU/WebAssembly. All tools are available in English and French; background removal also in Brazilian Portuguese, Spanish and Indonesian.",
       ],
       sections: [

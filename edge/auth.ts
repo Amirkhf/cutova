@@ -50,12 +50,16 @@ export function isSameOriginRequest(request: Request, siteUrl: string): boolean 
   }
 }
 
+/** Adresse IP raccourcie : utile pour reconnaître une session, sans désigner un foyer précis. */
+export const shortIp = (ip: string): string => (ip.includes(":") ? `${ip.split(":").slice(0, 3).join(":")}::` : ip.replace(/\.\d+$/, ".0"));
+
 /**
  * Valide un chemin de redirection post-connexion : doit commencer par '/' mais pas par '//'
  * (une URL protocol-relative comme '//evil.com' serait interprétée comme https://evil.com).
  */
 export function isSafeReturnTo(value: string): boolean {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
+  // Les navigateurs lisent « \\ » comme « / », et ignorent tabulations et retours à la ligne.
+  return typeof value === "string" && value.length < 500 && /^\/(?![/\\])[^\\\u0000-\u001f]*$/.test(value);
 }
 
 // ── Magic tokens ───────────────────────────────────────────────────────────
@@ -119,12 +123,15 @@ export async function findOrCreateUser(
   const id = uuidv4();
   await db
     .prepare(
-      "INSERT INTO users (id, email, name, created_at, updated_at) VALUES (?, ?, '', ?, ?)",
+      "INSERT INTO users (id, email, name, created_at, updated_at) VALUES (?, ?, '', ?, ?) ON CONFLICT (email) DO NOTHING",
     )
     .bind(id, email, now, now)
     .run();
 
-  return { id, email, name: "", created_at: now };
+  // Deux connexions en même temps : la première a créé le compte, on relit le sien.
+  const row = await db.prepare("SELECT id, email, name, created_at FROM users WHERE email = ? AND deleted_at IS NULL").bind(email).all<User>();
+  if (!row.results[0]) throw new Error("user_unavailable");
+  return row.results[0];
 }
 
 // ── Sessions ───────────────────────────────────────────────────────────────
@@ -147,7 +154,7 @@ export async function createSession(
          (id, user_id, token_hash, created_at, expires_at, last_seen_at, ip, user_agent)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, userId, hash, now, now + SESSION_TTL_MS, now, ip, userAgent.slice(0, 512))
+    .bind(id, userId, hash, now, now + SESSION_TTL_MS, now, shortIp(ip), userAgent.slice(0, 200))
     .run();
   return raw;
 }
@@ -226,7 +233,8 @@ export async function isEmailRateLimited(
 
 // ── Cookie helpers ──────────────────────────────────────────────────────────
 
-const COOKIE_NAME = "__session";
+/** « __Host- » : le navigateur refuse ce cookie s'il ne vient pas de ce domaine exact, en HTTPS. */
+const COOKIE_NAME = "__Host-session";
 
 export function sessionCookieHeader(token: string, maxAge = 2_592_000): string {
   return `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
@@ -247,28 +255,21 @@ export function getSessionTokenFromRequest(request: Request): string | null {
 
 // ── Resend email ────────────────────────────────────────────────────────────
 
-export async function sendMagicLinkEmail(
-  apiKey: string,
-  to: string,
-  magicUrl: string,
-): Promise<void> {
+export async function sendMagicLinkEmail(apiKey: string, to: string, magicUrl: string, lang: "fr" | "en" = "fr"): Promise<void> {
+  const t = lang === "fr"
+    ? { subject: "Votre lien de connexion Cutova", open: "Ouvrir Cutova", intro: "Voici votre lien pour vous connecter à Cutova.", note: "Il est valable 15 minutes et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez cet e-mail." }
+    : { subject: "Your Cutova sign-in link", open: "Open Cutova", intro: "Here is your link to sign in to Cutova.", note: "It is valid for 15 minutes and works once. If you did not ask for it, ignore this email." };
+  const url = magicUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: "Cutova <noreply@cutova.app>",
       to,
-      subject: "Votre lien de connexion Cutova",
-      html: `<p style="font-family:sans-serif">Cliquez sur ce lien pour vous connecter à Cutova :</p>
-<p style="font-family:sans-serif"><a href="${magicUrl}" style="color:#4F46E5">${magicUrl}</a></p>
-<p style="font-family:sans-serif;color:#6B7280;font-size:14px">Ce lien est valable 15 minutes et ne peut être utilisé qu'une seule fois.<br>Si vous n'avez pas demandé ce lien, ignorez cet e-mail.</p>`,
+      subject: t.subject,
+      text: `${t.intro}\n\n${magicUrl}\n\n${t.note}`,
+      html: `<div style="font-family:sans-serif;font-size:16px;color:#131a33"><p>${t.intro}</p><p><a href="${url}" style="display:inline-block;padding:13px 24px;border-radius:11px;background:#2546eb;color:#fff;font-weight:700;text-decoration:none">${t.open}</a></p><p style="color:#535d78;font-size:14px">${t.note}</p></div>`,
     }),
   });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`resend_error:${res.status}:${body}`);
-  }
+  if (!res.ok) throw new Error(`resend_error:${res.status}`);
 }

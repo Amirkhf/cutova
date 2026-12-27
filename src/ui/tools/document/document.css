@@ -1,0 +1,61 @@
+/* Document : la feuille (.dc) suit les règles de core/export/dom-to-pdf.ts, ni ombre, ni dégradé, ni pseudo-élément. */
+.dc-view { flex: 1; min-height: 0; padding: 22px 26px 60px; overflow: auto; }
+.dc-view .ed-stage { max-width: 940px; margin: 0 auto; overflow: visible; }
+.dc-view .ed-sheet { position: relative; box-shadow: 0 10px 34px rgba(19, 26, 51, 0.16); }
+.dc-bands i { position: absolute; right: -2px; left: -2px; height: 10px; margin-top: -5px; background: #eef1f8; pointer-events: none; }
+
+.dc { position: relative; width: 794px; min-height: 1123px; background: #fff; color: #22252d; transform-origin: 0 0; }
+.dc-text { width: 794px; min-height: 1123px; padding: var(--dc-top) 80px 84px; font-family: var(--dc-font), serif; font-size: var(--dc-size); line-height: var(--dc-line); outline: 0; overflow-wrap: break-word; white-space: pre-wrap; }
+.dc-text :is(p, h1, h2, h3, ul, ol, li, blockquote, table, figure) { max-width: none; margin: 0; padding: 0; letter-spacing: 0; text-wrap: wrap; }
+.dc-text > :first-child { margin-top: 0; }
+.dc-text p { margin-bottom: 0.75em; font-size: inherit; line-height: inherit; }
+.dc-text :is(h1, h2, h3) { color: #131a33; font-family: var(--dc-title), sans-serif; font-weight: 700; line-height: 1.25; }
+.dc-text h1 { margin: 1.1em 0 0.55em; color: var(--dc-accent); font-size: 1.75em; }
+.dc-text h2 { margin: 1.1em 0 0.45em; font-size: 1.35em; }
+.dc-text h3 { margin: 1em 0 0.4em; font-size: 1.12em; }
+.dc-text [data-align="center"] { text-align: center; } .dc-text [data-align="right"] { text-align: right; } .dc-text [data-align="justify"] { text-align: justify; }
+.dc-text [data-look="title"] { margin-bottom: 0.35em; color: var(--dc-accent); font-family: var(--dc-title), sans-serif; font-size: 2.7em; font-weight: 700; line-height: 1.12; }
+.dc-text [data-look="subtitle"] { margin-bottom: 1em; color: #535d78; font-family: var(--dc-title), sans-serif; font-size: 1.4em; line-height: 1.3; }
+.dc-text [data-look="caption"] { color: #535d78; font-size: 0.88em; text-align: center; }
+.dc-text [data-look="note"] { margin: 0.4em 0 1em; padding: 0.7em 1em; border-left: 4px solid var(--dc-accent); background: #f1f4fb; }
+.dc-text blockquote { margin: 0.6em 0 1em; padding: 0.1em 0 0.1em 1.2em; border-left: 3px solid var(--dc-accent); font-style: italic; }
+.dc-text ul { margin-bottom: 0.75em; padding-left: 1.6em; list-style: disc; } .dc-text ol { margin-bottom: 0.75em; padding-left: 1.8em; list-style: decimal; }
+.dc-text ul ul { list-style: circle; }
+.dc-text li p { margin-bottom: 0.25em; } .dc-text li :is(ul, ol) { margin-bottom: 0.2em; }
+.dc-text a { color: var(--dc-accent); text-decoration: underline; }
+.dc-text hr { margin: 1.4em 0; border: 0; border-top: 1.5px solid #c9cfdf; }
+.dc-text table { width: 100%; margin: 0.5em 0 1.1em; border-collapse: collapse; table-layout: fixed; }
+.dc-text :is(td, th) { position: relative; padding: 0.45em 0.65em; border: 1px solid #c9cfdf; font-weight: 400; text-align: left; vertical-align: top; }
+.dc-text th { background: #eef1f8; font-weight: 700; }
+.dc-text :is(td, th) p { margin: 0; }
+.dc-text .selectedCell { background: #dfe7ff; }
+.dc-text figure { margin: 0.5em 0 0.9em; } .dc-text figure img { height: auto; margin: 0 auto; }
+.dc-text .ProseMirror-selectednode img { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.dc-text [data-ink="accent"] { color: var(--dc-accent); } .dc-text [data-ink="rouge"] { color: #b42318; } .dc-text [data-ink="vert"] { color: #0b7a55; } .dc-text [data-ink="bleu"] { color: #1935c4; } .dc-text [data-ink="gris"] { color: #535d78; }
+.dc-text mark { color: inherit; } .dc-text [data-marker="jaune"] { background: #ffec99; } .dc-text [data-marker="vert"] { background: #c6f0d2; } .dc-text [data-marker="rose"] { background: #ffd0e0; } .dc-text [data-marker="bleu"] { background: #cfe2ff; }
+.dc-text .is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: #6b7490; pointer-events: none; }
+.dc-text [data-break] { display: flex; align-items: center; height: 26px; margin: 4px 0; border-top: 1.5px dashed #b6bed3; color: #6b7490; font: 600 12px/1 var(--font-body); }
+.dc-text [data-break] span { padding: 5px 8px; }
+.dc-text .ProseMirror-selectednode[data-break], .dc-text .ProseMirror-selectednode[data-toc] { outline: 2px solid var(--color-accent); }
+.dc-space { display: block; width: 100%; user-select: none; }
+.dc-num { color: inherit; }
+.dc-text [data-toc] { margin: 0.4em 0 1em; }
+.dc-text .dc-toc { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 0.2em 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer; }
+.dc-text .dc-toc1 { padding-top: 0.55em; font-weight: 700; } .dc-text .dc-toc2 { padding-left: 1.4em; } .dc-text .dc-toc3 { padding-left: 2.8em; }
+.dc-lead { flex: 1; min-width: 20px; height: 1px; background: #c9cfdf; }
+.dc-pages p { position: absolute; right: 80px; left: 80px; margin: 0; max-width: none; color: #535d78; font-family: var(--dc-title), sans-serif; font-size: 13px; line-height: 1.4; }
+.dc-pages .dc-folio { text-align: center; }
+
+.dc-models { display: grid; gap: 8px; }
+.dc-model { position: relative; display: grid; gap: 1px; min-height: 60px; padding: 10px 12px 10px 24px; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: 13px; background: #fff; text-align: left; cursor: pointer; }
+.dc-model:hover { border-color: var(--color-accent); }
+.dc-model i { position: absolute; top: 0; bottom: 0; left: 0; width: 8px; }
+.dc-model strong { font-size: 15px; } .dc-model > span { color: var(--color-text-secondary); font-size: 13px; }
+.dc-plan { display: grid; }
+.dc-plan button { display: flex; justify-content: space-between; gap: 10px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; font-weight: 700; line-height: 1.35; text-align: left; cursor: pointer; }
+.dc-plan button:hover { background: #e9eeff; }
+.dc-plan .dc-plan2 { padding-left: 24px; font-weight: 500; } .dc-plan .dc-plan3 { padding-left: 38px; font-weight: 400; }
+.dc-plan small { color: var(--color-text-secondary); }
+.dc-tips { display: grid; gap: 9px; margin: 0; padding-left: 18px; line-height: 1.45; }
+.dcz .st-field select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: 11px; background: #fff; font-weight: 400; }
+@media (max-width: 900px) { .dc-view { padding: 12px 10px 40px; } }

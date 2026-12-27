@@ -1,27 +1,47 @@
 {
   "id": "terms",
   "type": "legal",
-  "$comment": "Conditions d'utilisation — Phase 1 : mention compte optionnel. Toutes les 5 locales à jour. Mise à jour 2026-12-26.",
+  "$comment": "Conditions d'utilisation — Phase 1 : mention compte optionnel. Toutes les 5 locales à jour. Mise à jour 2026-12-27.",
   "locales": {
     "en": {
       "path": "/terms/",
       "title": "Terms of use | Cutova",
-      "description": "The terms that apply when you use Cutova, the free background remover that runs entirely in your browser.",
+      "description": "The terms that apply when you use Cutova: free tools, account, sharing and the Cutova Plus plan.",
       "h1": "Terms of use",
       "intro": [
-        "By using Cutova you accept these terms. They are short because the service is simple: a free tool that runs in your browser."
+        "By using Cutova you accept these terms. They are short: the tools are free and the Cutova Plus plan is optional."
       ],
       "sections": [
         {
           "h2": "The service",
           "paragraphs": [
-            "Cutova removes the background of images directly in your web browser. It is free and provided as is, without any guarantee of results or availability. Creating an account is optional and only requires your email address."
+            "Cutova offers tools for photos, PDFs, documents, design and video. They are free and provided as is, with no guarantee of result or availability. An account is optional."
           ]
         },
         {
           "h2": "Your content",
           "paragraphs": [
             "You keep all rights to the images you process and to the results. You are responsible for having the right to use the images you add (for example, photos of other people or protected works)."
+          ]
+        },
+        {
+          "h2": "Online projects and sharing",
+          "paragraphs": [
+            "You keep ownership of your projects. You only allow us to store them and show them to the people you chose. Keep a copy of what matters to you.",
+            "You are responsible for what you share and for whom you allow to edit. We may remove illegal content that is reported to us."
+          ]
+        },
+        {
+          "h2": "Cutova Plus",
+          "paragraphs": [
+            "The price, length and renewal are shown before payment. The plan renews automatically and you can stop it at any time from “My account”; it stays active until the end of the paid period.",
+            "If you are a consumer in the European Union, you have 14 days to change your mind. Write to contact@cutova.app."
+          ]
+        },
+        {
+          "h2": "AI help for resumes",
+          "paragraphs": [
+            "The AI suggests wording based on what you wrote. Read every suggestion: you are responsible for the accuracy of your resume. No tool can guarantee an interview."
           ]
         },
         {
@@ -41,7 +61,7 @@
           "paragraphs": [
             "Applicable law and competent courts: French law applies. French courts have jurisdiction, subject to any mandatory consumer-protection rules of your country of residence.",
             "Contact: contact@cutova.app",
-            "Last update: 2026-12-26"
+            "Last update: 2026-12-27"
           ]
         }
       ]
@@ -49,22 +69,42 @@
     "fr": {
       "path": "/fr/conditions/",
       "title": "Conditions d'utilisation | Cutova",
-      "description": "Les conditions qui s'appliquent quand vous utilisez Cutova, l'outil gratuit de détourage qui fonctionne entièrement dans votre navigateur.",
+      "description": "Les conditions qui s'appliquent quand vous utilisez Cutova : outils gratuits, compte, partage et abonnement Cutova Plus.",
       "h1": "Conditions d'utilisation",
       "intro": [
-        "En utilisant Cutova, vous acceptez ces conditions. Elles sont courtes parce que le service est simple : un outil gratuit qui fonctionne dans votre navigateur."
+        "En utilisant Cutova, vous acceptez ces conditions. Elles sont courtes : les outils sont gratuits, et l'abonnement Cutova Plus est facultatif."
       ],
       "sections": [
         {
           "h2": "Le service",
           "paragraphs": [
-            "Cutova supprime l'arrière-plan des images directement dans votre navigateur. Il est gratuit et fourni tel quel, sans garantie de résultat ni de disponibilité. La création d'un compte est optionnelle et ne demande que votre adresse e-mail."
+            "Cutova propose des outils pour les photos, les PDF, les documents, le design et la vidéo. Ils sont gratuits et fournis tels quels, sans garantie de résultat ni de disponibilité. Le compte est facultatif."
           ]
         },
         {
           "h2": "Vos contenus",
           "paragraphs": [
             "Vous gardez tous les droits sur les images que vous traitez et sur les résultats. Vous êtes responsable d'avoir le droit d'utiliser les images que vous ajoutez (par exemple les photos d'autres personnes ou les œuvres protégées)."
+          ]
+        },
+        {
+          "h2": "Projets en ligne et partage",
+          "paragraphs": [
+            "Vous restez propriétaire de vos projets. Vous nous autorisez seulement à les stocker et à les montrer aux personnes que vous avez choisies. Gardez une copie de ce qui compte pour vous.",
+            "Vous êtes responsable de ce que vous partagez et des personnes à qui vous donnez un droit de modification. Nous pouvons retirer un contenu illégal qui nous est signalé."
+          ]
+        },
+        {
+          "h2": "Cutova Plus",
+          "paragraphs": [
+            "Le prix, la durée et le renouvellement sont affichés avant le paiement. L'abonnement se renouvelle automatiquement et s'arrête quand vous voulez depuis « Mon compte » ; il reste actif jusqu'à la fin de la période payée.",
+            "Si vous êtes un consommateur dans l'Union européenne, vous avez 14 jours pour changer d'avis. Écrivez à contact@cutova.app."
+          ]
+        },
+        {
+          "h2": "Aide de l'IA pour les CV",
+          "paragraphs": [
+            "L'IA propose des formulations à partir de ce que vous avez écrit. Relisez chaque proposition : vous êtes responsable de l'exactitude de votre CV. Aucun outil ne peut garantir un entretien."
           ]
         },
         {
@@ -84,7 +124,7 @@
           "paragraphs": [
             "Droit applicable et tribunaux compétents : le droit français s'applique. Les tribunaux français sont compétents, sous réserve des règles impératives de protection du consommateur de votre pays de résidence.",
             "Contact : contact@cutova.app",
-            "Dernière mise à jour : 2026-12-26"
+            "Dernière mise à jour : 2026-12-27"
           ]
         }
       ]
@@ -127,7 +167,7 @@
           "paragraphs": [
             "Lei aplicável e foro competente: aplica-se a lei francesa. Os tribunais franceses têm competência, sem prejuízo das regras imperativas de proteção ao consumidor do seu país de residência.",
             "Contato: contact@cutova.app",
-            "Última atualização: 2026-12-26"
+            "Última atualização: 2026-12-27"
           ]
         }
       ]
@@ -170,7 +210,7 @@
           "paragraphs": [
             "Ley aplicable y tribunales competentes: se aplica el derecho francés. Los tribunales franceses son competentes, sin perjuicio de las normas imperativas de protección del consumidor de tu país de residencia.",
             "Contacto: contact@cutova.app",
-            "Última actualización: 2026-12-26"
+            "Última actualización: 2026-12-27"
           ]
         }
       ]
@@ -213,7 +253,7 @@
           "paragraphs": [
             "Hukum yang berlaku dan pengadilan yang berwenang: hukum Prancis berlaku. Pengadilan Prancis berwenang, tanpa mengurangi aturan wajib perlindungan konsumen di negara tempat tinggal Anda.",
             "Kontak: contact@cutova.app",
-            "Pembaruan terakhir: 2026-12-26"
+            "Pembaruan terakhir: 2026-12-27"
           ]
         }
       ]

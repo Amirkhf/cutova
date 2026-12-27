@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+import { openPdf } from "../../../core/pdf/open-pdf.ts";
 import { createZip } from "../../../core/export/zip.ts";
 import type { MountOptions } from "../../../main.ts";
 import { tr } from "../../../i18n/tr.ts";
@@ -10,13 +10,6 @@ import { buildPdf, imageToPdf, type Mark, type PageRef } from "./pdf-export.ts";
 
 interface Page extends PageRef {
   thumb: HTMLCanvasElement;
-}
-
-async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  // Copie : pdf.js transfère le tableau à son worker, l'original sert à l'export.
-  return pdfjs.getDocument({ data: bytes.slice() }).promise;
 }
 
 /** Éditeur de PDF : réunir, trier, tourner, supprimer, écrire, signer, numéroter, découper. Tout se passe dans le navigateur. */

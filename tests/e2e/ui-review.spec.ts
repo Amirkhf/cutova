@@ -78,7 +78,8 @@ test("captures des menus et des pages statiques (360 et 1440 px)", async ({ page
     await page.locator(".dd-lang .dd-trigger").click();
     await page.waitForTimeout(300); // fin de la rotation du chevron
     await page.screenshot({ path: path.join(SHOTS, `menu-lang-${width}.png`) });
-    await page.locator(".dd-nav .dd-trigger").click();
+    // Le menu regroupé n'existe que sur petit écran.
+    if (width < 900) await page.locator(".dd-nav .dd-trigger").click();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, `menu-tools-${width}.png`) });
     await page.goto("/for/ecommerce/");

@@ -1,21 +1,11 @@
 import { tr } from "../../../i18n/tr.ts";
-import type { Align, Design, Doc, El } from "./scene.ts";
+import { element, newId } from "./element.ts";
+import { DESIGN_FORMATS } from "./formats.ts";
+import type { Design, Doc, El } from "./scene.ts";
+import { socialPage, SOCIAL, WIDE_LIST } from "./social.ts";
 import { BLOB, BURST, CIRCLE, HEART, SPARK, star, TREE } from "./shapes.ts";
 
-/** Formats : dimensions en pixels ; `mm` = taille réelle du PDF. */
-export const DESIGN_FORMATS: Record<string, { name: string; w: number; h: number; mm?: [number, number] }> = {
-  presentation: { name: tr("Présentation 16:9", "Presentation 16:9"), w: 1920, h: 1080 },
-  poster: { name: tr("Affiche A4", "A4 poster"), w: 2480, h: 3508, mm: [210, 297] },
-  square: { name: tr("Carré 1080 × 1080", "Square 1080 × 1080"), w: 1080, h: 1080 },
-  portrait: { name: tr("Portrait 1080 × 1350", "Portrait 1080 × 1350"), w: 1080, h: 1350 },
-  story: { name: "Story 1080 × 1920", w: 1080, h: 1920 },
-  thumbnail: { name: tr("Miniature 1280 × 720", "Thumbnail 1280 × 720"), w: 1280, h: 720 },
-  card: { name: tr("Carte 85 × 55 mm", "Card 85 × 55 mm"), w: 2008, h: 1299, mm: [85, 55] },
-};
-
-let serial = 0;
-export const newId = (): string => `e${Date.now().toString(36)}${serial++}`;
-export const element = (type: El["type"], props: Partial<El>): El => ({ id: newId(), type, x: 0, y: 0, w: 100, h: 100, r: 0, opacity: 1, fill: "#131a33", stroke: "#ffffff", strokeW: 0, radius: 0, ...(type === "text" ? { text: "", font: "Schibsted Grotesk", size: 40, bold: true, align: "left" as Align, lineHeight: 1.15 } : {}), ...props });
+export { element, newId } from "./element.ts";
 
 /** Positions en pour cent de la page (coin haut gauche) ; tailles de texte en pour cent de la largeur. */
 type Item = (w: number, h: number) => El;
@@ -114,13 +104,31 @@ const LIST: Template[] = [
     box(0, 0, 3, 100, "#2546eb"), text("Camille Martin", 10, 16, 80, 8.4, "#131a33"), text(tr("Architecte d'intérieur", "Interior architect"), 10, 34, 80, 4.2, "#2546eb"), text(tr("06 00 00 00 00\ncamille@exemple.fr\ncamillemartin.example", "+33 6 00 00 00 00\ncamille@example.com\ncamillemartin.example"), 10, 60, 80, 3.7, "#535d78", { bold: false, lineHeight: 1.5 })] },
   { id: "card-dark", name: tr("Carte de boutique", "Shop card"), keys: "fleuriste boutique commerce", format: "card", bg: "#0b4f3c", items: [
     shape("ellipse", 62, -28, 62, 96, { fill: "#12684f" }), text("Lison", 9, 20, 80, 15, "#f4e9cd", { font: P }), text(tr("Fleurs de saison", "Seasonal flowers"), 9, 48, 80, 4.4, "#ffb627"), text(tr("8 rue des Lilas, Lyon\nOuvert du mardi au dimanche", "8 Lilac Street, Lyon\nOpen Tuesday to Sunday"), 9, 72, 80, 3.4, "#f4e9cd", { bold: false, lineHeight: 1.45 })] },
+  { id: "certificate-classic", format: "certificate", name: tr("Diplôme classique", "Classic certificate"), keys: "ecole diplome formation sport award", bg: "#fffaf0", items: [
+    box(3, 4.2, 94, 91.6, "#fffaf0", { stroke: "#a4512f", strokeW: 8, radius: 0.6 }), box(4.4, 6.2, 91.2, 87.6, "#fffaf0", { stroke: "#d9b98a", strokeW: 3 }), text(tr("Diplôme", "Certificate"), 10, 13, 80, 9, "#5b2d18", { font: "Abril Fatface", align: "center" }), text(tr("est remis à", "is awarded to"), 10, 34, 80, 2, "#6b5a48", { font: "Lora", bold: false, align: "center" }), text(tr("Prénom Nom", "First Last"), 10, 41, 80, 6.4, "#a4512f", { font: "Dancing Script", align: "center" }), box(25, 56.5, 50, 0.3, "#d9b98a"), text(tr("pour avoir terminé la formation « Titre de la formation »\navec sérieux et bonne humeur", "for completing the course “Course title”\nwith care and good humour"), 10, 60, 80, 2, "#2a2118", { font: "Lora", bold: false, align: "center", lineHeight: 1.5 }), form(BURST, 45, 72, 10, 14.1, "#a4512f"), form(star(5, 21), 47.4, 75.4, 5.2, 7.3, "#fffaf0"), text(tr("Date", "Date"), 12, 84, 24, 1.7, "#6b5a48", { font: "Lora", bold: false, align: "center" }), box(12, 83, 24, 0.2, "#6b5a48"), text("Signature", 64, 84, 24, 1.7, "#6b5a48", { font: "Lora", bold: false, align: "center" }), box(64, 83, 24, 0.2, "#6b5a48")] },
+  { id: "certificate-kids", format: "certificate", name: tr("Diplôme pour enfant", "Kids' certificate"), keys: "ecole enfant bravo diplome kids", bg: "#dcecff", items: [
+    form(BLOB, -8, -14, 36, 50, "#ffd23f"), form(BLOB, 78, 66, 34, 48, "#ff7ac0"), form(CIRCLE, 84, 6, 9, 12.7, "#2546eb"), form(star(5, 24), 8, 76, 11, 15.5, "#ff5a45"), text("Bravo !", 10, 14, 80, 13, "#122a5c", { font: "Fredoka", align: "center" }), text(tr("Prénom", "First name"), 10, 43, 80, 7, "#2546eb", { font: "Fredoka", align: "center" }), text(tr("a réussi son défi avec courage", "met the challenge bravely"), 10, 60, 80, 2.8, "#122a5c", { font: "Fredoka", bold: false, align: "center" }), text(tr("Le ....................   Signé ....................", "Date ....................   Signed ...................."), 20, 82, 60, 2, "#3d5587", { font: "Fredoka", bold: false, align: "center" })] },
+  { id: "certificate-modern", format: "certificate", name: tr("Attestation sobre", "Modern certificate"), keys: "entreprise formation attestation stage work", bg: "#ffffff", items: [
+    box(0, 0, 26, 100, "#0b3f30"), form(SPARK, 7, 10, 12, 17, "#f2b544"), text(tr("ATTESTATION\nDE FORMATION", "CERTIFICATE\nOF TRAINING"), 32, 14, 62, 5.6, "#0b3f30", { font: "Oswald", lineHeight: 1.1 }), text(tr("Prénom Nom", "First Last"), 32, 42, 62, 4.4, "#15181f", { font: "Poppins" }), text(tr("a suivi la formation « Titre de la formation »,\nd'une durée de 14 heures.", "attended the course “Course title”,\nfor a total of 14 hours."), 32, 54, 62, 2.1, "#535d78", { font: "Poppins", bold: false, lineHeight: 1.5 }), text(tr("Fait à Ville, le JJ/MM/AAAA", "Issued in City, on DD/MM/YYYY"), 32, 76, 30, 1.6, "#535d78", { font: "Poppins", bold: false }), box(68, 86, 24, 0.2, "#535d78"), text(tr("Signature et cachet", "Signature and stamp"), 68, 87, 24, 1.5, "#535d78", { font: "Poppins", bold: false })] },
 ];
 
 export const blankDesign = (format: string): Design => ({ format, w: DESIGN_FORMATS[format].w, h: DESIGN_FORMATS[format].h, bg: "#ffffff", bg2: "", els: [] });
-export const TEMPLATES = LIST.map(({ id, format, name, keys, pages }) => ({ id, format, name, keys, count: pages?.length ?? 1 }));
-export function fromTemplate(id: string): Design[] {
-  const t = LIST.find((item) => item.id === id)!;
+/** Un modèle social existe dans tous les formats droits : du carré à la story. */
+const upright = Object.keys(DESIGN_FORMATS).filter((id) => { const { w, h } = DESIGN_FORMATS[id]; return h / w >= 1 && h / w < 1.9; });
+const wide = Object.keys(DESIGN_FORMATS).filter((id) => { const { w, h } = DESIGN_FORMATS[id]; return h < w && !["presentation", "card", "certificate"].includes(id); });
+const shapesOf = (id: string) => (SOCIAL.some((x) => x.id === id) ? upright : wide);
+export interface TemplateInfo { id: string; format: string; formats: string[]; name: string; keys: string; count: number }
+export const TEMPLATES: TemplateInfo[] = [
+  ...LIST.map(({ id, format, name, keys, pages }) => ({ id, format, formats: [format], name, keys, count: pages?.length ?? 1 })),
+  ...SOCIAL.map(({ id, name, keys }) => ({ id, format: "square", formats: upright, name, keys, count: 1 })),
+  ...WIDE_LIST.map(({ id, name, keys }) => ({ id, format: "x-post", formats: wide, name, keys, count: 1 })),
+];
+export function fromTemplate(id: string, format?: string): Design[] {
+  const t = LIST.find((item) => item.id === id);
+  if (!t) return [socialPage(id, format && shapesOf(id).includes(format) ? format : shapesOf(id) === wide ? "x-post" : "square")];
   const { w, h } = DESIGN_FORMATS[t.format];
   return (t.pages ?? [t as Slide]).map(({ bg, bg2 = "", items }) => ({ format: t.format, w, h, bg, bg2, els: items.map((make) => make(w, h)) }));
 }
+/** Premier modèle proposé quand on ouvre un format. */
+export const firstFor = (format: string): Design[] => { const t = TEMPLATES.find((x) => x.format === format) ?? TEMPLATES.find((x) => x.formats.includes(format)); return t ? fromTemplate(t.id, format) : [blankDesign(format)]; };
 export const newDoc = (pages: Design[], name = ""): Doc => ({ id: newId(), name, pages });

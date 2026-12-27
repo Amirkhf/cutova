@@ -2,11 +2,11 @@ import "./styles/base.css";
 import "./styles/site.css";
 import "./seo/seo.css";
 import "./ui/editors/editors.css";
-import { HOME, resolveRoute, toolById, toolPath, type Lang, type Tool } from "./catalog.ts";
+import { ACCOUNT, HOME, INDEX, resolveRoute, toolById, toolPath, type Lang, type Tool } from "./catalog.ts";
 import { initGallery } from "./ui/home/gallery.ts";
 import { initDropdowns } from "./ui/menu/dropdown.ts";
 import { initHome, initIndex } from "./ui/site/site.ts";
-import { headerHtml, homeHtml, indexHtml, toolPageHtml } from "./ui/site/views.ts";
+import { accountHtml, headerHtml, homeHtml, indexHtml, toolPageHtml } from "./ui/site/views.ts";
 import { track } from "./core/analytics/analytics.ts";
 
 /** Chaque outil est chargé seulement quand on l'ouvre : l'accueil reste léger. */
@@ -16,6 +16,7 @@ const LOADERS: Record<Tool["app"], () => Promise<{ mount: Mount }>> = {
   convert: () => import("./ui/tools/convert/convert.ts"),
   pdf: () => import("./ui/tools/pdf-editor/pdf-editor.ts"),
   cv: () => import("./ui/tools/cv-builder/cv-builder.ts"),
+  document: () => import("./ui/tools/document/document.ts"),
   letter: () => import("./ui/tools/letter/letter.ts"),
   invoice: () => import("./ui/tools/invoice/invoice.ts"),
   design: () => import("./ui/tools/design-maker/design-maker.ts"),
@@ -37,7 +38,7 @@ export type Mount = (options: MountOptions) => HTMLElement;
 
 const route = resolveRoute(location.pathname);
 const { lang } = route;
-const languages = (["fr", "en"] as const).map((l) => ({ href: route.tool ? toolPath(route.tool, l) : route.index ? (l === "fr" ? "/fr/outils/" : "/tools/") : HOME[l], label: l === "fr" ? "Français" : "English", lang: l, hreflang: l, current: l === lang }));
+const languages = (["fr", "en"] as const).map((l) => ({ href: route.tool ? toolPath(route.tool, l) : route.index ? INDEX[l] : route.account ? ACCOUNT[l] : HOME[l], label: l === "fr" ? "Français" : "English", lang: l, hreflang: l, current: l === lang }));
 
 /** Les pages publiées contiennent déjà leur HTML (seo/build.mjs) ; en dev, on le crée ici. */
 function ensureShell(html: string): void {
@@ -74,6 +75,9 @@ if (!route.tool && old) {
 } else if (route.tool) {
   ensureShell(toolPageHtml(route.tool, lang));
   void openTool(route.tool);
+} else if (route.account) {
+  ensureShell(accountHtml(lang));
+  void import("./ui/cloud/account-page.ts").then(({ mountAccount }) => mountAccount(document.querySelector<HTMLElement>("#account")!));
 } else if (route.index) {
   ensureShell(indexHtml(lang));
   initIndex(lang);

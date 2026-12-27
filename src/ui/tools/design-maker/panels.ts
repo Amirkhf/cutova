@@ -1,17 +1,20 @@
 /** Panneaux de gauche : un par bouton du menu à icônes. */
 import { isFrench, tr } from "../../../i18n/tr.ts";
-import { TOOLS, toolPath } from "../../../catalog.ts";
 import { filePicker, h } from "../../dom.ts";
-import { encode } from "uqr";
 import { button, colors, range, swatch, title, usedColors, type Ed } from "./ed.ts";
-import { icon, svg, type IconName } from "./icons.ts";
+import { icon, svg, type IconName } from "../../editors/icons.ts";
 import { drawDesign, fitText, FONTS, fontOf, reformat, type Design, type El } from "./scene.ts";
-import { mainColors } from "./filters.ts";
+import { apps } from "./apps/apps.ts";
 import { MOCKUPS } from "./mockups.ts";
+import { plain } from "./apps/series.ts";
+import { mainColors } from "./filters.ts";
 import { luminance, mapColors, PAIRS, PALETTES, paletteMap } from "./styles.ts";
 import { CIRCLE, FRAMES, GRIDS, SHAPES } from "./shapes.ts";
 import { allDocs, erase, get, type SavedDoc } from "./store.ts";
-import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newDoc, newId, TEMPLATES } from "./templates.ts";
+import { allFormats, formatOptions } from "./format-picker.ts";
+import { DESIGN_FORMATS } from "./formats.ts";
+import { photoPanel } from "../../editors/photo-search.ts";
+import { blankDesign, element, fromTemplate, newDoc, newId, TEMPLATES, type TemplateInfo } from "./templates.ts";
 
 export interface PanelTools { loadImages(pages: Design[]): Promise<void>; loadFonts(names: Iterable<string>): Promise<unknown> }
 type Panel = (ed: Ed, body: HTMLElement, tools: PanelTools) => void;
@@ -20,7 +23,6 @@ export const TABS: [id: string, label: string, icon: IconName][] = [
   ["draw", tr("Dessin", "Draw"), "pencil-line"], ["projects", tr("Projets", "Projects"), "folder"], ["apps", tr("Applis", "Apps"), "squares-four"], ["layers", tr("Calques", "Layers"), "stack"],
 ];
 
-const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const matches = (keys: string, query: string) => plain(query).split(/\s+/).every((word) => plain(keys).includes(word.replace(/s$/, "")));
 function search(label: string, value: string, set: (value: string) => void): HTMLElement {
   const input = h("input", { type: "search", placeholder: label, value, aria: { label }, oninput: () => set(input.value) });
@@ -57,6 +59,8 @@ function thumb(ed: Ed, tools: PanelTools, key: string, make: () => Design): HTML
 const fit = (ed: Ed, pages: Design[]) => { const { format, w, h: height } = ed.page; return pages.map((p) => (p.format === format ? p : reformat(p, format, w, height))); };
 let templateQuery = "";
 let templateFormat = "";
+let templateTheme = "";
+const THEMES: [string, string][] = [["", tr("Tous", "All")], ["boutique vente commerce promo", tr("Boutique", "Shop")], ["evenement fete concert soiree", tr("Événement", "Event")], ["restaurant cuisine", tr("Cuisine", "Food")], ["conseil astuces liste phrase question sondage", tr("Conseils", "Tips")], ["emploi travail entreprise equipe", tr("Travail", "Work")], ["ecole etudiant cours", tr("École", "School")], ["voyage nature vacances", tr("Voyage", "Travel")], ["sport bien-etre bien", "Sport"], ["animal", tr("Animaux", "Pets")], ["noel anniversaire amour mariage voeux aid ramadan halloween", tr("Fêtes", "Holidays")], ["beaute mode", tr("Beauté", "Beauty")]];
 const templates: Panel = (ed, body, tools) => {
   const list = h("div.st-templates");
   const chosen = () => templateFormat || ed.page.format;
@@ -77,12 +81,21 @@ const templates: Panel = (ed, body, tools) => {
       h("div.st-templates", {}, ...pages().map((_, i) => h("button.st-template", { type: "button", aria: { label: `${t.name}, page ${i + 1}` }, onclick: () => void use([pages()[i]], false) }, thumb(ed, tools, `${id}:${i}`, () => pages()[i])))));
   };
   const fill = () => {
-    const found = TEMPLATES.filter((t) => (templateQuery ? matches(`${t.name} ${t.keys} ${DESIGN_FORMATS[t.format].name}`, templateQuery) : chosen() === "all" || t.format === chosen()));
-    list.replaceChildren(...(templateQuery ? [] : [h("button.st-template.st-blank", { type: "button", onclick: () => void ed.setPages(ed.doc.pages.map((p, i) => (i === ed.index ? { ...blankDesign(p.format), w: p.w, h: p.h, notes: p.notes } : p))) }, tr("Page vide", "Blank page"))]),
-      ...found.map((t) => h("button.st-template", { type: "button", aria: { label: `${tr("Modèle", "Template")} ${t.name}` }, onclick: () => (t.count > 1 ? detail(t.id) : void use(fromTemplate(t.id), false)) }, thumb(ed, tools, `${t.id}:0`, () => fromTemplate(t.id)[0]), h("span", {}, t.name, t.count > 1 ? h("small", {}, `${t.count} pages`) : null))),
-      ...(found.length ? [] : [h("p.st-small", {}, tr("Aucun modèle trouvé. Essayez un autre mot.", "No template found. Try another word."))]));
+    const format = chosen();
+    /** Un modèle social se montre dans le format demandé. */
+    const make = (t: TemplateInfo) => fromTemplate(t.id, format === "all" ? undefined : format);
+    const found = TEMPLATES.filter((t) => (format === "all" || t.formats.includes(format)) && (!templateTheme || t.keys.split(" ").some((k) => templateTheme.split(" ").includes(k))) && (!templateQuery || matches(`${t.name} ${t.keys}`, templateQuery)));
+    list.replaceChildren(...(templateQuery || templateTheme ? [] : [h("button.st-template.st-blank", { type: "button", onclick: () => void ed.setPages(ed.doc.pages.map((p, i) => (i === ed.index ? { ...blankDesign(p.format), w: p.w, h: p.h, notes: p.notes } : p))) }, tr("Page vide", "Blank page"))]),
+      ...found.map((t) => h("button.st-template", { type: "button", aria: { label: `${tr("Modèle", "Template")} ${t.name}` }, onclick: () => (t.count > 1 ? detail(t.id) : void use(fromTemplate(t.id, ed.page.format), false)) }, thumb(ed, tools, `${t.id}:0:${t.formats.length > 1 ? make(t)[0].h / make(t)[0].w : 0}`, () => make(t)[0]), h("span", {}, t.name, t.count > 1 ? h("small", {}, `${t.count} pages`) : null))),
+      ...(found.length ? [] : [h("p.st-small", {}, tr("Aucun modèle ici. Essayez un autre mot, ou « Tous les formats ».", "No template here. Try another word, or “All formats”."))]));
+    count.textContent = `${found.length} ${tr("modèles", "templates")}`;
   };
-  const top = () => redraw2(body, search(tr("Chercher un modèle", "Search templates"), templateQuery, (v) => { templateQuery = v.trim(); fill(); }), chips([...Object.entries(DESIGN_FORMATS).filter(([id]) => TEMPLATES.some((t) => t.format === id)).map(([id, f]): [string, string] => [id, f.name.split(" ")[0]]), ["all", tr("Tous", "All")]], chosen(), (v) => { templateFormat = v; top(); fill(); }), list);
+  const count = h("p.st-small", { role: "status" });
+  const top = () => {
+    const format = h("select", { aria: { label: tr("Format des modèles", "Template format") }, onchange: () => { templateFormat = format.value; fill(); } }, h("option", { value: "all", selected: chosen() === "all" }, allFormats), ...formatOptions(chosen()));
+    format.dataset.k = "template-format";
+    redraw2(body, search(tr("Chercher un modèle", "Search templates"), templateQuery, (v) => { templateQuery = v.trim(); fill(); }), format, h("div.st-scroll", {}, chips(THEMES, templateTheme, (v) => { templateTheme = v; top(); fill(); })), count, list);
+  };
   top();
   fill();
 };
@@ -274,7 +287,8 @@ const uploads: Panel = (ed, body, tools) => {
   redraw2(body, filePicker(tr("Choisir des images", "Choose images"), "image/*", (files) => void ed.importFiles(files), { multiple: true, main: true }),
     h("p.st-small", {}, tr("Vous pouvez aussi les glisser sur la page ou les coller. Elles restent sur votre appareil.", "You can also drop them on the page or paste them. They stay on your device.")),
     ed.uploads.length > 0 && title(tr("Vos images", "Your images")), h("div.st-tiles.st-tiles--wide", {}, ...ed.uploads.map((src) => uploadTile(ed, src, () => void ed.forget(src).then(() => uploads(ed, body, tools))))),
-    title("Photos"), h("div.st-tiles.st-tiles--wide", {}, ...PHOTOS.map(([src, small], i) => tile(ed, `Photo ${i + 1}`, h("img", { src: small, alt: "", loading: "lazy" }), () => { ed.placeImage(src); return []; }, "st-tile--photo"))));
+    title("Photos"), h("p.st-small", {}, tr("Nos photos sont là tout de suite. La recherche en ligne en trouve beaucoup d'autres, libres de droits.", "Our photos are right here. Online search finds many more, free to use.")),
+    ...photoPanel((photo, name) => void ed.importFiles([new File([photo], `${name}.${photo.type.split("/")[1] ?? "webp"}`, { type: photo.type })])));
 };
 
 /* ── Dessin ───────────────────────────────────────────────────────────────── */
@@ -291,7 +305,7 @@ const draw: Panel = (ed, body, tools) => {
 
 /* ── Projets ──────────────────────────────────────────────────────────────── */
 const projects: Panel = (ed, body, tools) => {
-  const format = h("select", { aria: { label: "Format" } }, ...Object.entries(DESIGN_FORMATS).map(([id, f]) => h("option", { value: id, selected: id === ed.page.format }, f.name)));
+  const format = h("select", { aria: { label: "Format" } }, ...formatOptions(ed.page.format));
   const list = h("div.st-projects");
   const fill = async () => {
     const docs = await allDocs().catch((): SavedDoc[] => []);
@@ -308,62 +322,6 @@ const projects: Panel = (ed, body, tools) => {
     h("p.st-small", {}, tr("Enregistrés tout seuls sur cet appareil. Si vous videz les données du navigateur, ils disparaissent : téléchargez ceux qui comptent.", "Saved automatically on this device. Clearing browser data deletes them: download the ones that matter.")), list);
   void fill();
   void tools;
-};
-
-/* ── Applis ───────────────────────────────────────────────────────────────── */
-let qrText = "";
-let series = "";
-/** Tableau collé depuis Excel ou un fichier CSV ; les guillemets protègent les séparateurs. */
-export function readRows(text: string): string[][] {
-  const mark = ["\t", ";", ","].find((s) => text.split("\n")[0].includes(s)) ?? "\t";
-  const rows: string[][] = [[""]];
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    const row = rows.at(-1)!;
-    if (c === '"' && quoted && text[i + 1] === '"') { row[row.length - 1] += c; i++; }
-    else if (c === '"') quoted = !quoted;
-    else if (c === mark && !quoted) row.push("");
-    else if (c === "\n" && !quoted) rows.push([""]);
-    else if (c !== "\r") row[row.length - 1] += c;
-  }
-  return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some(Boolean));
-}
-/** Une page par ligne : {nom} prend la valeur de la colonne « nom ». */
-export function fillPages(page: Design, rows: string[][]): Design[] {
-  const [head, ...lines] = rows;
-  const at = new Map(head.map((name, i) => [plain(name), i]));
-  return lines.map((line) => ({ ...page, els: page.els.map((el) => ({ ...el, id: newId(), text: el.text?.replace(/\{([^{}]+)\}/g, (all, name: string) => { const i = at.get(plain(name.trim())); return i === undefined ? all : (line[i] ?? ""); }) })) }));
-}
-const apps: Panel = (ed, body) => {
-  const lang = isFrench ? "fr" : "en";
-  const w = ed.page.w;
-  const input = h("input", { value: qrText, placeholder: "https://", oninput: () => { qrText = input.value; } });
-  const addQr = () => {
-    if (!input.value.trim()) { input.focus(); return; }
-    const { data, size } = encode(input.value.trim(), { border: 2 });
-    const d = data.map((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("");
-    const group = newId();
-    const at = { x: w / 2, y: ed.page.h / 2, w: w * 0.24, h: w * 0.24, group };
-    ed.add(element("rect", { ...at, fill: "#ffffff" }), element("shape", { ...at, d, box: size, fill: "#131a33" }));
-  };
-  const number = () => { ed.doc.pages.forEach((p, i) => { p.els = p.els.filter((el) => !el.id.startsWith("num")); p.els.push(element("text", { id: `num${i}-${newId()}`, text: String(i + 1), size: p.w * 0.018, w: p.w * 0.08, h: p.w * 0.021, x: p.w * 0.94, y: p.h - p.w * 0.03, align: "right", bold: false, fill: "#535d78" })); }); ed.commit(); };
-  const paste = h("textarea", { rows: 4, value: series, placeholder: tr("nom\tville\nInès\tLyon\nMalo\tNantes", "name\tcity\nInes\tLeeds\nMax\tYork"), oninput: () => { series = paste.value; } });
-  paste.dataset.k = "series";
-  const message = h("p.st-small", { role: "alert" });
-  const makeSeries = () => {
-    const rows = readRows(series).slice(0, 201);
-    const texts = ed.page.els.map((el) => el.text ?? "").join(" ");
-    if (rows.length < 2) { message.textContent = tr("Collez au moins une ligne de titres et une ligne de données.", "Paste at least a header row and one data row."); return; }
-    if (!rows[0].some((name) => plain(texts).includes(`{${plain(name)}}`))) { message.textContent = `${tr("Écrivez d'abord ceci dans un texte de la page :", "First write this in a text on the page:")} {${rows[0][0]}}`; return; }
-    void ed.setPages([...ed.doc.pages.slice(0, ed.index + 1), ...fillPages(ed.page, rows), ...ed.doc.pages.slice(ed.index + 1)]);
-  };
-  redraw2(body, title(tr("Créer en série", "Bulk create")), h("p.st-small", {}, tr("Badges, invitations, diplômes : écrivez {nom} dans un texte, puis collez votre tableau. Une page est créée par ligne.", "Badges, invitations, diplomas: write {name} in a text, then paste your table. One page is made per row.")), h("label.st-field", {}, tr("Votre tableau", "Your table"), paste), button(tr("Créer les pages", "Create pages"), "stack", { text: true, cls: "st-key", onclick: makeSeries }), message,
-    title(tr("Voir dans une maquette", "See it in a mockup")), h("div.st-chips", {}, ...MOCKUPS.map((m) => button(m.name, null, { onclick: () => ed.mock(m.id) }))),
-    title(tr("Code QR", "QR code")), h("label.st-field", {}, tr("Lien ou texte", "Link or text"), input), button(tr("Ajouter le code QR", "Add QR code"), "qr-code", { text: true, cls: "st-key", onclick: addQr }),
-    title(tr("Numéros de page", "Page numbers")), button(tr("Numéroter les pages", "Number the pages"), "hash", { text: true, onclick: number }),
-    title(tr("Autres outils Cutova", "Other Cutova tools")), h("p.st-small", {}, tr("Ils s'ouvrent dans un nouvel onglet. Votre projet reste ici.", "They open in a new tab. Your project stays here.")),
-    h("ul.st-links", {}, ...TOOLS.filter((x) => x.app !== "design").map((x) => h("li", {}, h("a", { href: toolPath(x, lang), target: "_blank" }, x[lang].name)))));
 };
 
 /* ── Calques ──────────────────────────────────────────────────────────────── */

@@ -35,6 +35,10 @@ export function contentSecurityPolicy(modelOrigin = null, { devServer = false } 
   ].join("; ");
 }
 
+/** Seules pages qui peuvent demander le micro (voix du montage vidéo). Le navigateur demande quand même l'accord de la personne. */
+export const MICROPHONE_PAGES = ["/tools/video-editor/", "/fr/outils/montage-video/"];
+const permissions = (microphone = "()") => `camera=(), microphone=${microphone}, geolocation=(), payment=(), usb=()`;
+
 /** En-têtes appliqués à toutes les réponses du site. */
 export function securityHeaders(modelOrigin = null, options = {}) {
   return {
@@ -44,7 +48,7 @@ export function securityHeaders(modelOrigin = null, options = {}) {
     "Content-Security-Policy": contentSecurityPolicy(modelOrigin, options),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Permissions-Policy": permissions(MICROPHONE_PAGES.includes(options.path) ? "(self)" : "()"),
   };
 }
 
@@ -68,6 +72,7 @@ export function cloudflareHeadersFile(modelOrigin = null) {
 /*
 ${lines(securityHeaders(modelOrigin))}
 
+${MICROPHONE_PAGES.map((page) => `${page}\n  ! Permissions-Policy\n  Permissions-Policy: ${permissions("(self)")}\n`).join("\n")}
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

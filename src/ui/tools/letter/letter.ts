@@ -2,7 +2,7 @@ import "./letter.css";
 import { isFrench, tr } from "../../../i18n/tr.ts";
 import { h } from "../../dom.ts";
 import { choices, COLORS, inputs, lines, loadState, sheetEditor, type Row } from "../../editors/sheet-editor.ts";
-import { CV_KEY, EMPTY_CV } from "../cv-builder/cv-builder.ts";
+import { CV_KEY, EMPTY_CV } from "../cv-builder/cv-model.ts";
 
 interface Letter {
   color: string;
@@ -44,7 +44,7 @@ function sheet({ color, fields: f }: Letter): HTMLElement {
 
 export function mount(): HTMLElement {
   return sheetEditor<Letter>({
-    key: "cutova-letter", empty: blank(), example: EXAMPLE(), sheet, blocks: ".letter-text p",
+    key: "cutova-letter", kind: "letter", empty: blank(), example: EXAMPLE(), sheet, blocks: ".letter-text p",
     title: (l) => `${tr("Lettre de motivation", "Cover letter")} ${l.fields.nom ?? ""}`.trim(),
     hasContent: (l) => !!(l.fields.vous || l.fields.moi || l.fields.objet),
     form: ({ state: l, update, refresh }) => [

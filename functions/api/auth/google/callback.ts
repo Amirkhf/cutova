@@ -77,7 +77,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   if (!tokens.access_token) return new Response("no access token", { status: 502 });
 
   // Récupère le profil et vérifie que l'e-mail est bien vérifié par Google
-  const profileRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+  const profileRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
     headers: { Authorization: `Bearer ${tokens.access_token}` },
   });
   if (!profileRes.ok) return new Response("userinfo failed", { status: 502 });
@@ -88,7 +88,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   };
 
   if (!profile.email) return new Response("no email from Google", { status: 502 });
-  if (!profile.email_verified) return new Response("email not verified by Google", { status: 403 });
+  if (profile.email_verified !== true) return new Response("email not verified by Google", { status: 403 });
 
   const email = profile.email.trim().toLowerCase();
   const user = await findOrCreateUser(env.DB, email, now);

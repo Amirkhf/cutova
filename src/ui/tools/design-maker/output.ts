@@ -3,10 +3,10 @@ import { createZip } from "../../../core/export/zip.ts";
 import { tr } from "../../../i18n/tr.ts";
 import { h, saveFile } from "../../dom.ts";
 import { button, type Ed } from "./ed.ts";
-import { icon } from "./icons.ts";
+import { icon } from "../../editors/icons.ts";
 import { drawDesign, settled, type Design } from "./scene.ts";
 import { review } from "./styles.ts";
-import { DESIGN_FORMATS } from "./templates.ts";
+import { DESIGN_FORMATS } from "./formats.ts";
 
 export type Kind = "png" | "jpg" | "pdf" | "pptx" | "mp4" | "gif";
 export interface ExportOptions { kind: Kind; all: boolean; clear: boolean; progress?: (value: number) => void }
@@ -92,11 +92,11 @@ export function downloadPanel(ed: Ed, first: Kind): Node[] {
 function success(ed: Ed, file: File): Node[] {
   const party = h("div.st-party", { aria: { hidden: "true" } }, ...Array.from({ length: 14 }, () => h("i")));
   const format = ed.page.format;
-  const others = (format === "presentation" ? [] : ["story", "square", "thumbnail", "poster"]).filter((id) => id !== format).slice(0, 2);
+  const others = (format === "presentation" ? [] : ["story", "portrait", "square", "thumbnail"]).filter((id) => id !== format).slice(0, 2);
   return [h("div.st-success", {}, party, h("span.st-tick", {}, icon("check") as unknown as Node), h("strong", {}, tr("C'est prêt, bravo !", "All done, nice work!")), h("p.st-small", {}, `${file.name}, ${weight(file.size)}`)),
     canShare(file) ? button(tr("Partager", "Share"), "share-network", { text: true, cls: "st-key", onclick: () => void navigator.share({ files: [file] }).catch(() => undefined) }) : null,
     others.length ? h("p.st-small", {}, tr("Et maintenant ? Une copie dans un autre format, en un clic :", "What next? A copy in another format, one click:")) : null,
-    others.length ? h("div.st-grid2", {}, ...others.map((id) => button(DESIGN_FORMATS[id].name.split(" ").slice(0, id === "poster" ? 2 : 1).join(" "), "resize", { text: true, onclick: () => { ed.pop.close(); void ed.copyAs(id); } }))) : null,
+    others.length ? h("div.st-grid2", {}, ...others.map((id) => button(DESIGN_FORMATS[id].name, "resize", { text: true, onclick: () => { ed.pop.close(); void ed.copyAs(id); } }))) : null,
     button(tr("Choisir un autre type de fichier", "Pick another file type"), "arrow-left", { text: true, onclick: () => { done = null; ed.pop.update(); } })].filter((n) => n !== null);
 }
 

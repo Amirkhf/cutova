@@ -3,6 +3,8 @@ import { generateToken, sha256Base64url, isSafeReturnTo } from "../../../edge/au
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
 
 async function handle(request: Request, env: EdgeEnv): Promise<Response> {
+  // Le formulaire de connexion demande d'abord si Google est configuré (HEAD) : sinon le bouton reste caché.
+  if (request.method === "HEAD") return new Response(null, { status: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 204 : 503 });
   if (request.method !== "GET") return new Response(null, { status: 405 });
   if (!env.GOOGLE_CLIENT_ID) return new Response("Google OAuth not configured", { status: 503 });
 
@@ -16,7 +18,8 @@ async function handle(request: Request, env: EdgeEnv): Promise<Response> {
   const codeChallenge = await sha256Base64url(codeVerifier); // S256
 
   // state = nonce + returnTo (signé implicitement par le cookie)
-  const statePayload = JSON.stringify({ nonce: stateNonce, returnTo });
+  // btoa n'accepte pas les accents.
+  const statePayload = JSON.stringify({ nonce: stateNonce, returnTo: returnTo.replace(/[^\x20-\x7e]+/g, encodeURIComponent) });
   const stateEncoded = btoa(statePayload);
 
   // Le code_verifier et le state sont stockés dans le même cookie sécurisé

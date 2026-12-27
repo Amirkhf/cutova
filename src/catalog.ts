@@ -5,7 +5,7 @@
  */
 export type Lang = "fr" | "en";
 export type GroupId = "image" | "pdf" | "doc" | "design" | "video";
-type App = "remove-bg" | "image" | "convert" | "pdf" | "cv" | "letter" | "invoice" | "design" | "qr" | "chart" | "video" | "montage";
+type App = "remove-bg" | "image" | "convert" | "pdf" | "cv" | "letter" | "invoice" | "design" | "document" | "qr" | "chart" | "video" | "montage";
 
 export interface ToolText {
   slug: string;
@@ -184,17 +184,30 @@ export const TOOLS: Tool[] = [
       ["Why watermark a copy of an ID?", "Writing “Rental application, January” makes the copy harder to reuse. A watermark does not make misuse impossible, but it complicates it."]) },
 
   // ── Documents ────────────────────────────────────────────────────────────
+  { id: "document", group: "doc", app: "document", popular: true,
+    fr: t("rapport-document", "Rapport de stage et document", "Rapport de stage en ligne : modèle gratuit, PDF et Word", "Écrivez un rapport, un mémoire ou un compte rendu en vraies pages A4, avec sommaire automatique, puis téléchargez en PDF ou Word.", "word traitement texte écrire rapport stage mémoire dissertation sommaire compte rendu cahier charges docx google docs",
+      ["Choisissez un modèle, par exemple « Rapport de stage », ou ouvrez votre fichier Word.", "Écrivez : les pages, le sommaire et les numéros se font tout seuls.", "Téléchargez en PDF ou en Word, ou partagez le lien pour faire relire."],
+      ["Comment faire un sommaire automatique ?", "Mettez vos titres en « Titre 1 », « Titre 2 » dans la barre du haut, puis insérez un sommaire. Il se remplit avec les bons numéros de page et se met à jour quand vous écrivez."],
+      ["Mon maître de stage peut-il relire mon rapport ?", "Oui. Cliquez sur « Partager » et envoyez-lui le lien : il lit et commente gratuitement. Pour qu'il modifie lui-même le texte, il lui faut Cutova Plus."],
+      ["Puis-je ouvrir un fichier Word ?", "Oui, les fichiers .docx : titres, listes, tableaux et images sont repris. Une mise en page très particulière peut changer un peu."]),
+    en: t("write-document", "Report and document", "Write a Report Online: Free Templates, PDF and Word", "Write a report, dissertation or meeting minutes on real A4 pages, with automatic contents, then download as PDF or Word.", "word processor writing report internship dissertation essay minutes docx google docs",
+      ["Pick a template, for example “Internship report”, or open your Word file.", "Write: pages, contents and numbers take care of themselves.", "Download as PDF or Word, or share a link for proofreading."],
+      ["How do I make an automatic table of contents?", "Set your headings to “Heading 1”, “Heading 2” in the top bar, then insert contents. It fills in with the right page numbers and updates as you write."],
+      ["Can my supervisor proofread my report?", "Yes. Click “Share” and send the link: reading and commenting are free. To edit the text directly, they need Cutova Plus."],
+      ["Can I open a Word file?", "Yes, .docx files: headings, lists, tables and images are kept. A very specific layout may change slightly."]) },
   { id: "cv", group: "doc", app: "cv", popular: true,
-    fr: t("creer-cv", "Créer un CV", "Créer un CV gratuit, à télécharger en PDF", "Remplissez votre CV, choisissez un modèle et téléchargez un vrai PDF. Gratuit jusqu'au bout.", "curriculum vitae modèle emploi alternance stage étudiant",
-      ["Remplissez vos informations, vos expériences et votre formation.", "Choisissez un modèle et une couleur, ajoutez une photo si vous voulez.", "Téléchargez le PDF, prêt à envoyer."],
-      ["Le téléchargement est-il vraiment gratuit ?", "Oui. Il n'y a ni paiement, ni compte, ni filigrane au moment de télécharger."],
-      ["Le CV est-il lisible par les logiciels de tri ?", "Le PDF contient du vrai texte, que ces logiciels peuvent lire. Le modèle « Classique », en une colonne, est le plus simple à analyser."],
-      ["Où est enregistré mon CV ?", "Sur cet appareil, dans ce navigateur. Si vous videz les données du site, il est effacé."]),
-    en: t("resume-builder", "Create a resume", "Free Resume Builder With PDF Download", "Fill in your resume, pick a template and download a real PDF. Free all the way through.", "cv curriculum vitae template job internship student",
-      ["Fill in your details, experience and education.", "Pick a template and a colour, add a photo if you like.", "Download the PDF, ready to send."],
-      ["Is the download really free?", "Yes. There is no payment, account or watermark when you download."],
-      ["Can applicant tracking systems read it?", "The PDF contains real text, which those systems can read. The single-column “Classic” template is the easiest to parse."],
-      ["Where is my resume saved?", "On this device, in this browser. Clearing the site's data deletes it."]) },
+    fr: t("creer-cv", "Créer un CV", "Créer un CV gratuit : 50 modèles, import de l'ancien CV", "Importez votre ancien CV ou partez d'un modèle parmi 50, ajoutez votre photo et téléchargez un vrai PDF, gratuitement.", "curriculum vitae modèle emploi alternance stage étudiant ats photo annonce importer",
+      ["Importez votre ancien CV (PDF ou Word), ou choisissez un modèle.", "Vérifiez le texte, ajoutez une photo et choisissez sa forme.", "Collez l'annonce pour voir les mots qui manquent, puis téléchargez le PDF."],
+      ["Le téléchargement est-il vraiment gratuit ?", "Oui. Il n'y a ni paiement, ni compte, ni filigrane au moment de télécharger. Seule la réécriture par IA fait partie de Cutova Plus."],
+      ["Le CV est-il lisible par les logiciels de tri (ATS) ?", "Le PDF contient du vrai texte, dans un ordre logique, que ces logiciels peuvent lire. Les modèles « Sans photo, lu par les robots » sont les plus simples à analyser. Aucun outil ne peut garantir qu'un CV sera retenu."],
+      ["Comment adapter mon CV à une annonce ?", "Ouvrez « Annonce » et collez le texte : Cutova compare ses mots avec votre CV, sur votre appareil, et montre ceux qui manquent. Ajoutez seulement ce que vous savez vraiment faire."],
+      ["Où est enregistré mon CV ?", "Sur cet appareil, dans ce navigateur. Si vous cliquez sur « Enregistrer en ligne », il est aussi gardé dans votre compte."]),
+    en: t("resume-builder", "Create a resume", "Free Resume Builder: 50 Templates, Import Your Old Resume", "Import your old resume or start from one of 50 templates, add your photo and download a real PDF, for free.", "cv curriculum vitae template job internship student ats photo import",
+      ["Import your old resume (PDF or Word), or pick a template.", "Check the text, add a photo and choose its shape.", "Paste the job ad to see which words are missing, then download the PDF."],
+      ["Is the download really free?", "Yes. There is no payment, account or watermark when you download. Only the AI rewrite is part of Cutova Plus."],
+      ["Can applicant tracking systems read it?", "The PDF contains real text in a logical order, which those systems can read. The “No photo, ATS friendly” templates are the easiest to parse. No tool can guarantee that a resume will be selected."],
+      ["How do I match my resume to a job ad?", "Open “Job ad” and paste the text: Cutova compares its words with your resume, on your device, and shows what is missing. Only add what you can really do."],
+      ["Where is my resume saved?", "On this device, in this browser. If you click “Save online”, it is also kept in your account."]) },
   { id: "letter", group: "doc", app: "letter", popular: true,
     fr: t("lettre-de-motivation", "Lettre de motivation", "Lettre de motivation à remplir, en PDF", "Rédigez une lettre bien présentée, assortie à votre CV, et téléchargez-la en PDF.", "candidature emploi alternance stage courrier modèle",
       ["Vos coordonnées sont reprises de votre CV s'il est déjà rempli.", "Complétez le destinataire, l'objet et les paragraphes guidés.", "Téléchargez la lettre en PDF."],
@@ -240,17 +253,17 @@ export const TOOLS: Tool[] = [
     fr: t("creer-presentation", "Présentation", "Créer une présentation gratuite en ligne", "Partez d'un modèle de plusieurs pages, ajoutez vos textes, vos photos et vos graphiques, puis présentez en plein écran ou téléchargez un PDF.", "diaporama slides powerpoint exposé soutenance rapport stage pitch diapositives",
       ["Choisissez un modèle : rapport de stage, projet ou exposé.", "Double-cliquez sur un texte pour l'écrire, ajoutez des pages, des photos et des graphiques.", "Présentez en plein écran avec vos notes, ou téléchargez toutes les pages en PDF."],
       ["Peut-on présenter sans télécharger ?", "Oui. Le bouton « Présenter » affiche les pages en plein écran. Avancez avec les flèches ou un clic, et appuyez sur N pour voir vos notes."],
-      ["Peut-on ouvrir la présentation dans PowerPoint ?", "Pas directement : l'export se fait en PDF, en PNG ou en JPG. Le PDF s'ouvre sur tous les ordinateurs et garde la mise en page."]),
+      ["Peut-on ouvrir la présentation dans PowerPoint ?", "Oui. Le bouton de téléchargement propose un fichier PowerPoint (.pptx) dont les textes restent modifiables, en plus du PDF et des images."]),
     en: t("presentation-maker", "Presentation", "Free Online Presentation Maker", "Start from a multi-page template, add text, photos and charts, then present full screen or download a PDF.", "slides slideshow powerpoint talk deck pitch internship report",
       ["Pick a template: internship report, project or class talk.", "Double-click text to edit it, then add pages, photos and charts.", "Present full screen with your notes, or download every page as a PDF."],
       ["Can I present without downloading?", "Yes. The “Present” button shows your pages full screen. Move with the arrow keys or a click, and press N to see your notes."],
-      ["Can I open it in PowerPoint?", "Not directly: export is PDF, PNG or JPG. The PDF opens on any computer and keeps the layout."]) },
+      ["Can I open it in PowerPoint?", "Yes. The download button offers a PowerPoint file (.pptx) with editable text, as well as PDF and images."]) },
   { id: "instagram", group: "design", app: "design", mode: "square", popular: true,
-    fr: t("publication-instagram", "Publication Instagram", "Créer une publication Instagram gratuite", "Créez un visuel carré avec vos photos, vos textes et vos couleurs, prêt à publier.", "post réseau social carré facebook visuel annonce",
-      ["Choisissez un modèle carré.", "Remplacez la photo et le texte.", "Téléchargez un PNG de 1080 × 1080 pixels."],
+    fr: t("publication-instagram", "Publication Instagram", "Créer une publication Instagram gratuite", "Choisissez parmi plus de 50 modèles, en carré ou en portrait, puis mettez vos photos, vos textes et vos couleurs.", "post réseau social carré facebook visuel annonce",
+      ["Choisissez un modèle.", "Remplacez la photo et le texte.", "Téléchargez un PNG carré de 1080 × 1080 pixels, ou changez de taille."],
       ["Peut-on réutiliser le visuel en story ?", "Oui. Changez le format dans l'éditeur : les éléments se replacent dans la nouvelle page, il reste à ajuster."]),
-    en: t("instagram-post-maker", "Instagram post", "Free Instagram Post Maker", "Make a square visual with your photos, text and colours, ready to publish.", "social media square facebook visual ad",
-      ["Pick a square template.", "Replace the photo and text.", "Download a 1080 × 1080 pixel PNG."],
+    en: t("instagram-post-maker", "Instagram post", "Free Instagram Post Maker", "Choose from more than 50 templates, square or portrait, then add your photos, text and colours.", "social media square facebook visual ad",
+      ["Pick a template.", "Replace the photo and text.", "Download a square 1080 × 1080 pixel PNG, or change the size."],
       ["Can I reuse it as a story?", "Yes. Change the format in the editor: elements move into the new page and you only need to adjust them."]) },
   { id: "story", group: "design", app: "design", mode: "story",
     fr: t("creer-story", "Story et format vertical", "Créer une story verticale gratuite", "Créez une story de 1080 × 1920 pixels pour Instagram, TikTok, Facebook ou WhatsApp.", "tiktok whatsapp facebook vertical reel statut",
@@ -266,6 +279,73 @@ export const TOOLS: Tool[] = [
     en: t("youtube-thumbnail-maker", "YouTube thumbnail", "Free YouTube Thumbnail Maker", "Create a 1280 × 720 pixel thumbnail with a big title and your cut-out photo.", "video channel cover",
       ["Pick a thumbnail template.", "Add your photo, remove its background and write a short title.", "Download the image and add it to your video."],
       ["What makes a thumbnail readable?", "Three or four very large words, strong contrast and one subject. Look at it very small before publishing."]) },
+  { id: "tiktok", group: "design", app: "design", mode: "tiktok",
+    fr: t("couverture-tiktok", "Couverture TikTok", "Créer une couverture ou une image TikTok gratuite", "Créez une image de 1080 × 1920 pixels pour TikTok, avec un titre qui reste lisible entre les boutons.", "tik tok vertical video cover miniature photo carrousel",
+      ["Choisissez un modèle vertical.", "Écrivez un titre court et mettez votre photo.", "Téléchargez l'image et choisissez-la comme couverture dans TikTok."],
+      ["Quelle partie de l'image TikTok cache-t-il ?", "Le bas et le côté droit portent la légende et les boutons. Quand vous déplacez un élément, l'éditeur hachure le haut et le bas à éviter."],
+      ["Peut-on faire un carrousel de photos ?", "Oui. Ajoutez une page par image, puis téléchargez toutes les pages d'un coup dans un fichier ZIP."]),
+    en: t("tiktok-cover-maker", "TikTok cover", "Free TikTok Cover Maker", "Make a 1080 × 1920 pixel image for TikTok, with a title that stays clear of the buttons.", "tik tok vertical video thumbnail photo carousel",
+      ["Pick a vertical template.", "Write a short title and add your photo.", "Download the image and choose it as the cover in TikTok."],
+      ["Which part of the picture does TikTok hide?", "The bottom and right side hold the caption and buttons. While you move an item, the editor marks the top and bottom areas to avoid."],
+      ["Can I make a photo carousel?", "Yes. Add one page per picture, then download every page at once as a ZIP file."]) },
+  { id: "snapchat", group: "design", app: "design", mode: "snapchat",
+    fr: t("story-snapchat", "Story Snapchat", "Créer une story Snapchat gratuite", "Préparez une image verticale de 1080 × 1920 pixels pour votre story Snapchat, avec photo, texte et illustrations.", "snap story vertical image filtre",
+      ["Partez d'un modèle ou d'une page vide.", "Ajoutez une photo, un texte et des illustrations.", "Enregistrez l'image, puis ajoutez-la depuis Mémories dans Snapchat."],
+      ["Comment mettre cette image dans Snapchat ?", "Enregistrez-la sur votre téléphone. Dans Snapchat, ouvrez Mémories, choisissez la pellicule, puis envoyez l'image dans votre story."]),
+    en: t("snapchat-story-maker", "Snapchat story", "Free Snapchat Story Maker", "Prepare a 1080 × 1920 pixel vertical picture for your Snapchat story, with photo, text and illustrations.", "snap story vertical image",
+      ["Start from a template or a blank page.", "Add a photo, some text and illustrations.", "Save the picture, then add it from Memories in Snapchat."],
+      ["How do I put this picture on Snapchat?", "Save it on your phone. In Snapchat, open Memories, choose the camera roll, then send the picture to your story."]) },
+  { id: "pinterest", group: "design", app: "design", mode: "pinterest",
+    fr: t("epingle-pinterest", "Épingle Pinterest", "Créer une épingle Pinterest gratuite", "Créez une épingle verticale de 1000 × 1500 pixels pour une recette, un tutoriel ou un produit.", "pin tableau image verticale recette deco",
+      ["Choisissez un modèle vertical.", "Mettez votre photo et un titre qui dit ce que l'on va apprendre.", "Téléchargez l'épingle en PNG."],
+      ["Quelle taille pour une épingle ?", "1000 × 1500 pixels, soit deux de large pour trois de haut. Une image plus haute risque d'être coupée dans le fil."]),
+    en: t("pinterest-pin-maker", "Pinterest pin", "Free Pinterest Pin Maker", "Make a 1000 × 1500 pixel vertical pin for a recipe, a tutorial or a product.", "board vertical image recipe decor",
+      ["Pick a vertical template.", "Add your photo and a title that says what people will learn.", "Download the pin as a PNG."],
+      ["What size should a pin be?", "1000 × 1500 pixels, two wide by three high. A taller picture may be cropped in the feed."]) },
+  { id: "facebook-post", group: "design", app: "design", mode: "facebook",
+    fr: t("publication-facebook", "Publication Facebook", "Créer une publication Facebook gratuite", "Préparez une image pour annoncer un événement, une promotion ou une nouvelle sur Facebook.", "post page groupe annonce evenement",
+      ["Choisissez un modèle : événement, promotion, horaires, animal perdu…", "Changez les textes et la photo.", "Téléchargez l'image et publiez-la sur votre page ou dans un groupe."],
+      ["Peut-on préparer aussi la couverture de la page ?", "Oui. Ouvrez « Taille » dans l'éditeur et choisissez « Couverture Facebook » : le contenu est replacé dans le format large."]),
+    en: t("facebook-post-maker", "Facebook post", "Free Facebook Post Maker", "Prepare a picture to announce an event, an offer or some news on Facebook.", "page group announcement event",
+      ["Pick a template: event, offer, opening hours, lost pet…", "Change the text and the photo.", "Download the picture and post it on your page or in a group."],
+      ["Can I also make the page cover?", "Yes. Open “Size” in the editor and choose “Facebook cover”: the content moves into the wide format."]) },
+  { id: "linkedin-banner", group: "design", app: "design", mode: "linkedin-banner",
+    fr: t("banniere-linkedin", "Bannière LinkedIn", "Créer une bannière LinkedIn gratuite", "Créez l'image de fond de votre profil LinkedIn, 1584 × 396 pixels, avec le texte à droite de votre photo.", "couverture profil emploi stage recherche photo fond",
+      ["Choisissez une bannière.", "Écrivez votre métier ou ce que vous cherchez.", "Téléchargez l'image et ajoutez-la en haut de votre profil."],
+      ["Pourquoi le texte est-il à droite ?", "Votre photo de profil couvre le bas gauche de la bannière. À droite, le texte reste visible sur ordinateur comme sur téléphone."]),
+    en: t("linkedin-banner-maker", "LinkedIn banner", "Free LinkedIn Banner Maker", "Make your LinkedIn profile background, 1584 × 396 pixels, with text placed right of your photo.", "cover profile job internship background",
+      ["Pick a banner.", "Write your job or what you are looking for.", "Download the picture and add it at the top of your profile."],
+      ["Why is the text on the right?", "Your profile photo covers the bottom left of the banner. On the right, text stays visible on computers and phones."]) },
+  { id: "youtube-banner", group: "design", app: "design", mode: "youtube-banner",
+    fr: t("banniere-youtube", "Bannière YouTube", "Créer une bannière YouTube gratuite", "Créez la bannière de votre chaîne, 2560 × 1440 pixels, avec le texte au centre pour tous les écrans.", "chaine couverture video youtubeur",
+      ["Choisissez une bannière à texte centré.", "Écrivez le nom de la chaîne et vos jours de publication.", "Téléchargez l'image et ajoutez-la dans la personnalisation de votre chaîne."],
+      ["Pourquoi une si grande image ?", "La télévision affiche l'image entière, l'ordinateur une bande et le téléphone seulement le centre. Gardez donc les textes dans les 1546 × 423 pixels du milieu."]),
+    en: t("youtube-banner-maker", "YouTube banner", "Free YouTube Banner Maker", "Make your channel banner, 2560 × 1440 pixels, with text in the centre for every screen.", "channel art cover video",
+      ["Pick a banner with centred text.", "Write the channel name and your upload days.", "Download the picture and add it in your channel customisation."],
+      ["Why is the picture so big?", "A TV shows the whole picture, a computer shows a strip and a phone only the centre. Keep text inside the middle 1546 × 423 pixels."]) },
+  { id: "flyer", group: "design", app: "design", mode: "flyer",
+    fr: t("creer-flyer", "Flyer A5", "Créer un flyer A5 gratuit à imprimer", "Préparez un flyer A5 pour un événement, une ouverture ou une promotion, et téléchargez-le en PDF.", "tract prospectus depliant imprimer evenement a5",
+      ["Choisissez un modèle.", "Écrivez qui, quoi, où et quand. Ajoutez une photo.", "Téléchargez le PDF à la taille réelle."],
+      ["Peut-on ajouter un code QR sur le flyer ?", "Oui. Ouvrez « Applis », choisissez « Code QR », collez votre lien et placez le code sur la page."],
+      ["Comment en imprimer deux par feuille ?", "Une feuille A4 contient deux flyers A5. Dans la fenêtre d'impression, choisissez « 2 pages par feuille »."]),
+    en: t("flyer-maker", "A5 flyer", "Free A5 Flyer Maker to Print", "Prepare an A5 flyer for an event, an opening or an offer, and download it as a PDF.", "leaflet handout print event a5",
+      ["Pick a template.", "Write who, what, where and when. Add a photo.", "Download the PDF at real size."],
+      ["Can I add a QR code to the flyer?", "Yes. Open “Apps”, choose “QR code”, paste your link and place the code on the page."],
+      ["How do I print two per sheet?", "One A4 sheet holds two A5 flyers. In the print window, choose “2 pages per sheet”."]) },
+  { id: "invitation", group: "design", app: "design", mode: "invitation",
+    fr: t("creer-invitation", "Invitation", "Créer une invitation gratuite", "Créez une invitation d'anniversaire, de mariage ou de fête, à imprimer ou à envoyer par message.", "anniversaire mariage fete faire-part bapteme carte",
+      ["Choisissez l'occasion et un modèle.", "Écrivez les noms, la date et l'adresse.", "Téléchargez en PDF pour imprimer ou en PNG pour l'envoyer."],
+      ["Peut-on mettre un nom différent sur chaque invitation ?", "Oui. Écrivez {nom} dans un texte, puis collez votre liste dans « Applis », « Créer en série » : une page est créée par invité."]),
+    en: t("invitation-maker", "Invitation", "Free Invitation Maker", "Create a birthday, wedding or party invitation to print or send by message.", "birthday wedding party baby shower card",
+      ["Choose the occasion and a template.", "Write the names, date and address.", "Download a PDF to print or a PNG to send."],
+      ["Can each invitation have a different name?", "Yes. Write {name} in a text, then paste your list in “Apps”, “Bulk create”: one page is made per guest."]) },
+  { id: "certificate", group: "design", app: "design", mode: "certificate",
+    fr: t("creer-diplome", "Diplôme et attestation", "Créer un diplôme ou une attestation à imprimer", "Créez un diplôme A4 pour une formation, un club ou un enfant, seul ou en série à partir d'une liste de noms.", "certificat attestation formation ecole bravo recompense",
+      ["Choisissez un modèle classique, sobre ou pour enfant.", "Écrivez le nom, le motif et la date.", "Téléchargez le PDF A4 et signez-le."],
+      ["Comment faire trente diplômes d'un coup ?", "Écrivez {nom} à la place du nom, puis collez votre liste dans « Applis », « Créer en série ». Vous obtenez un PDF de trente pages."]),
+    en: t("certificate-maker", "Certificate", "Free Certificate Maker to Print", "Create an A4 certificate for a course, a club or a child, one at a time or in bulk from a list of names.", "diploma award training school reward",
+      ["Pick a classic, modern or kids' template.", "Write the name, the reason and the date.", "Download the A4 PDF and sign it."],
+      ["How do I make thirty certificates at once?", "Write {name} instead of the name, then paste your list in “Apps”, “Bulk create”. You get a thirty-page PDF."]) },
   { id: "business-card", group: "design", app: "design", mode: "card",
     fr: t("carte-de-visite", "Carte de visite", "Créer une carte de visite gratuite", "Créez une carte de visite au format 85 × 55 mm et téléchargez-la en PDF pour l'imprimer.", "professionnel entreprise imprimer contact",
       ["Choisissez un modèle de carte.", "Écrivez votre nom, votre métier et vos coordonnées, ajoutez votre logo.", "Téléchargez le PDF à la bonne taille."],
@@ -292,14 +372,16 @@ export const TOOLS: Tool[] = [
 
   // ── Vidéo ────────────────────────────────────────────────────────────────
   { id: "video-editor", group: "video", app: "montage", accepts: "video", popular: true,
-    fr: t("montage-video", "Montage vidéo", "Montage vidéo gratuit en ligne, sans filigrane", "Assemblez vos vidéos et vos photos, ajoutez des textes animés et une musique, puis exportez en MP4 sans filigrane.", "monter éditeur vidéo capcut tiktok reel short clips musique texte assembler vitesse fondu",
-      ["Déposez vos vidéos et vos photos : elles se placent sur la ligne de temps.", "Coupez, changez l'ordre et la vitesse, ajoutez des textes et une musique.", "Exportez en MP4, au format vertical, carré ou paysage."],
+    fr: t("montage-video", "Montage vidéo", "Montage vidéo gratuit en ligne, sans filigrane", "Assemblez vidéos et photos, ajoutez titres, sous-titres, musique, voix et images, puis exportez en MP4 sans filigrane.", "monter éditeur vidéo capcut tiktok reel short clips musique texte assembler vitesse fondu",
+      ["Déposez vos vidéos et vos photos, ou partez d'un modèle.", "Coupez, changez l'ordre, ajoutez des titres, des sous-titres, une musique ou votre voix.", "Exportez en MP4, au format vertical, carré ou paysage."],
       ["Mes vidéos sont-elles envoyées en ligne ?", "Non. Le montage et l'export se font dans votre navigateur. Aucune limite de temps n'est imposée, mais une longue vidéo demande un ordinateur récent."],
-      ["Peut-on ajouter sa musique ?", "Oui, avec un fichier audio que vous possédez. Pour publier, vérifiez que vous avez le droit d'utiliser le morceau."]),
-    en: t("video-editor", "Video editor", "Free Online Video Editor, No Watermark", "Put your videos and photos together, add animated text and music, then export an MP4 with no watermark.", "edit capcut tiktok reel short clips music text merge speed crossfade",
-      ["Drop your videos and photos: they land on the timeline.", "Trim, reorder, change speed, add text and music.", "Export an MP4 in vertical, square or landscape."],
+      ["Peut-on ajouter sa musique ?", "Oui, avec un fichier audio que vous possédez. L'éditeur fournit aussi 10 musiques et 99 bruitages libres de droits."],
+      ["Les sous-titres se créent-ils tout seuls ?", "Pas encore. Vous collez votre texte et l'éditeur le répartit sur la vidéo, ou vous ouvrez un fichier .srt. Il reste à ajuster les moments."]),
+    en: t("video-editor", "Video editor", "Free Online Video Editor, No Watermark", "Put videos and photos together, add titles, captions, music, voice and pictures, then export an MP4 with no watermark.", "edit capcut tiktok reel short clips music text merge speed crossfade",
+      ["Drop your videos and photos, or start from a template.", "Trim, reorder, add titles, captions, music or your voice.", "Export an MP4 in vertical, square or landscape."],
       ["Are my videos uploaded?", "No. Editing and export happen in your browser. There is no set time limit, but a long video needs a recent computer."],
-      ["Can I add my own music?", "Yes, with an audio file you own. Before publishing, check that you have the right to use the track."]) },
+      ["Can I add my own music?", "Yes, with an audio file you own. The editor also includes 10 tracks and 99 sound effects, free to use."],
+      ["Are captions created automatically?", "Not yet. Paste your text and the editor spreads it over the video, or open an .srt file. Then adjust the timing."]) },
   { id: "video-trim", group: "video", app: "video", mode: "trim", accepts: "video", popular: true,
     fr: t("couper-video", "Couper une vidéo", "Couper une vidéo en ligne sans filigrane", "Gardez le bon passage d'une vidéo et exportez-le en MP4, sans filigrane.", "raccourcir trim découper mp4 mov",
       ["Ouvrez votre vidéo.", "Réglez le début et la fin.", "Exportez le passage en MP4."],
@@ -348,6 +430,10 @@ export const TOOLS: Tool[] = [
 
 export const HOME: Record<Lang, string> = { fr: "/fr/", en: "/" };
 export const INDEX: Record<Lang, string> = { fr: "/fr/outils/", en: "/tools/" };
+/** Page « Mon compte ». */
+export const ACCOUNT: Record<Lang, string> = { fr: "/fr/compte/", en: "/account/" };
+/** Outils plein écran : leur barre remplace l'en-tête du site. */
+export const STUDIO: App[] = ["design", "montage", "cv", "document"];
 export const toolPath = (tool: Tool, lang: Lang): string => `${INDEX[lang]}${tool[lang].slug}/`;
 export const toolById = (id: string): Tool => TOOLS.find((tool) => tool.id === id)!;
 
@@ -356,6 +442,7 @@ export interface Route {
   /** Outil affiché ; null = accueil ou page « Tous les outils ». */
   tool: Tool | null;
   index?: boolean;
+  account?: boolean;
   /** Accueils pt-br, es et id : l'outil de détourage, dans leur langue. */
   locale?: "pt-br" | "es" | "id";
 }
@@ -365,7 +452,8 @@ export function resolveRoute(pathname: string): Route {
   if (other) return { lang: "en", tool: toolById("remove-bg"), locale: other };
   const lang: Lang = pathname.startsWith("/fr") ? "fr" : "en";
   const tool = TOOLS.find((item) => pathname.replace(/\/?$/, "/") === toolPath(item, lang)) ?? null;
-  return { lang, tool, index: !tool && pathname.replace(/\/?$/, "/") === INDEX[lang] };
+  const page = pathname.replace(/\/?$/, "/");
+  return { lang, tool, index: !tool && page === INDEX[lang], account: page === ACCOUNT[lang] };
 }
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

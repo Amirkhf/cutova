@@ -248,7 +248,7 @@ L'offre gratuite inclut **100 e-mails par jour**, suffisant pour le lancement.
   (valeur : la clé Resend copiée, commence par `re_`)
 - [ ] Redéployer pour prendre en compte le secret.
 - [ ] Tester le flux magic link en production :
-  - Ouvrir `https://cutova.app`, cliquer *Créer* → modal de connexion.
+  - Ouvrir `https://cutova.app`, cliquer *Mon compte*.
   - Entrer ton adresse e-mail → *Envoyer le lien*.
   - Vérifier la réception de l'e-mail (vérifier les spams la première fois).
   - Cliquer le lien → tu es connecté, le modal disparaît.
@@ -289,16 +289,8 @@ Google OAuth permet aux utilisateurs de se connecter en un clic avec leur compte
   ```
 
   (valeur : le Client Secret)
-- [ ] Pour afficher le bouton Google dans la modal de connexion, ajouter dans le HTML servi
-      (ex. dans le template HTML ou via un worker) :
-
-  ```html
-  <meta name="google-client-id" content="<ton-client-id>.apps.googleusercontent.com">
-  ```
-
-  Sans ce meta tag, le bouton Google ne s'affiche pas (feature flag côté client).
 - [ ] Redéployer et tester le flux Google :
-  - Ouvrir `https://cutova.app`, cliquer *Créer* → le bouton *Continuer avec Google* apparaît.
+  - Ouvrir `https://cutova.app`, cliquer *Mon compte* → le bouton *Continuer avec Google* apparaît.
   - Cliquer → sélectionner un compte Google → retour sur `cutova.app`, connecté.
 
 ## 5 sexies. Base D1 — migrations auth
@@ -315,7 +307,30 @@ Vérifier :
 npx wrangler d1 execute cutova-stats --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
 ```
 
-Attendu : `daily_events`, `magic_tokens`, `sessions`, `users`.
+Attendu : `daily_events`, `magic_tokens`, `sessions`, `users`, et les tables de `0004_projects.sql` (projets, partages, commentaires, abonnements).
+
+## 5 septies. Projets en ligne et partage (bucket privé R2)
+
+- [ ] Créer le bucket : `npx wrangler r2 bucket create cutova-projects`.
+- [ ] Vérifier dans Cloudflare que son **accès public est désactivé** : il contient les projets des gens.
+- [ ] La liaison `FILES` est déjà dans `wrangler.toml`.
+
+## 5 octies. Abonnement Cutova Plus (Stripe)
+
+**Avant de vendre** : il faut un statut qui permet d'encaisser (micro-entreprise par exemple), et faire relire les conditions de vente et la page de confidentialité.
+
+- [ ] Stripe → *Catalogue* → créer le produit « Cutova Plus » avec un prix mensuel. Copier l'identifiant `price_…`.
+- [ ] Stripe → *Développeurs* → *Webhooks* → adresse `https://cutova.app/api/billing/webhook`, événements `checkout.session.completed` et `customer.subscription.*`. Copier le secret `whsec_…`.
+- [ ] Stripe → *Portail client* → autoriser l'annulation.
+- [ ] Secrets, un par un : `npx wrangler pages secret put NOM --project-name cutova` avec `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `PLUS_PRICE_LABEL` (texte affiché, par exemple `4,99 € par mois`).
+- [ ] Commencer avec les clés de **test** de Stripe et la carte `4242 4242 4242 4242`.
+
+Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouverte ; tout le reste marche.
+
+## 5 nonies. IA pour les CV et recherche de photos
+
+- [ ] `AI_API_KEY` : clé de l'API Anthropic (console.anthropic.com). Fixer une **limite de dépense mensuelle** dans la console. `AI_MODEL` est facultatif.
+- [ ] `OPENVERSE_CLIENT_ID` et `OPENVERSE_CLIENT_SECRET` : facultatifs, ils augmentent le nombre de recherches de photos par jour (inscription gratuite sur api.openverse.org).
 
 ## 6. Vérifier en production
 

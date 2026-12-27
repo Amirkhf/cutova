@@ -9,94 +9,27 @@ import {
   createSession,
   sessionCookieHeader,
   isSafeReturnTo,
+  isSameOriginRequest,
 } from "../../../edge/auth.ts";
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
 
-const CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-function confirmPage(tokenRaw: string, returnTo: string): Response {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  const html = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Se connecter — Cutova</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,sans-serif;background:#f9fafb;display:flex;align-items:center;
-       justify-content:center;min-height:100vh;padding:16px}
-  .card{background:#fff;border-radius:16px;padding:40px 32px;max-width:400px;width:100%;
-        box-shadow:0 4px 24px rgba(0,0,0,.08);text-align:center}
-  h1{font-size:20px;font-weight:700;color:#111827;margin-bottom:12px}
-  p{font-size:14px;color:#6b7280;margin-bottom:28px;line-height:1.6}
-  button{width:100%;padding:13px;background:#4f46e5;color:#fff;border:none;border-radius:10px;
-         font-size:15px;font-weight:600;cursor:pointer}
-  button:hover{background:#4338ca}
-</style>
-</head>
-<body>
-<div class="card">
-  <h1>Se connecter à Cutova</h1>
-  <p>Cliquez sur le bouton ci-dessous pour confirmer votre connexion.</p>
-  <form method="POST" action="/api/auth/verify?token=${esc(encodeURIComponent(tokenRaw))}&amp;returnTo=${esc(encodeURIComponent(returnTo))}">
-    <button type="submit">Me connecter</button>
-  </form>
-</div>
-</body>
-</html>`;
-  return new Response(html, {
-    status: 200,
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": CSP,
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
-}
+type Lang = "fr" | "en";
+const T = {
+  fr: { title: "Se connecter à Cutova", ask: "Un clic et vous retrouvez vos projets.", go: "Me connecter", bad: "Ce lien ne fonctionne plus", why: "Il a déjà servi, ou il a plus de 15 minutes. Demandez-en un nouveau.", home: "Retour à l'accueil" },
+  en: { title: "Sign in to Cutova", ask: "One click and your projects are back.", go: "Sign me in", bad: "This link no longer works", why: "It was already used, or it is over 15 minutes old. Ask for a new one.", home: "Back to home" },
+};
 
-function errorPage(message: string): Response {
-  const esc = (s: string) => s.replace(/</g, "&lt;");
-  const html = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Lien expiré — Cutova</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,sans-serif;background:#f9fafb;display:flex;align-items:center;
-       justify-content:center;min-height:100vh;padding:16px}
-  .card{background:#fff;border-radius:16px;padding:40px 32px;max-width:400px;width:100%;
-        box-shadow:0 4px 24px rgba(0,0,0,.08);text-align:center}
-  h1{font-size:20px;font-weight:700;color:#111827;margin-bottom:12px}
-  p{font-size:14px;color:#6b7280;margin-bottom:28px;line-height:1.6}
-  a{display:inline-block;padding:13px 24px;background:#4f46e5;color:#fff;border-radius:10px;
-    font-size:15px;font-weight:600;text-decoration:none}
-  a:hover{background:#4338ca}
-</style>
-</head>
-<body>
-<div class="card">
-  <h1>Lien invalide ou expiré</h1>
-  <p>${esc(message)}</p>
-  <a href="/">Retour à l'accueil</a>
-</div>
-</body>
-</html>`;
-  return new Response(html, {
-    status: 400,
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": CSP,
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+function page(status: number, lang: Lang, title: string, body: string): Response {
+  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title}</title>
+<style>*{box-sizing:border-box;margin:0}body{display:grid;place-items:center;min-height:100vh;padding:20px;background:#eef1f8;color:#131a33;font:16px/1.5 system-ui,sans-serif}main{width:100%;max-width:420px;padding:38px 32px;border-radius:22px;background:#fff;text-align:center}h1{margin-bottom:8px;font-size:24px;letter-spacing:-.03em}p{margin-bottom:24px;color:#535d78}button,a{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#2546eb;color:#fff;font:700 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}</style></head><body><main><h1>${title}</h1>${body}</main></body></html>`;
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": CSP, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" } });
 }
+const confirmPage = (tokenRaw: string, returnTo: string, lang: Lang): Response =>
+  page(200, lang, T[lang].title, `<p>${T[lang].ask}</p><form method="POST" action="/api/auth/verify?token=${esc(encodeURIComponent(tokenRaw))}&amp;returnTo=${esc(encodeURIComponent(returnTo))}"><button type="submit">${T[lang].go}</button></form>`);
+const errorPage = (lang: Lang): Response => page(400, lang, T[lang].bad, `<p>${T[lang].why}</p><a href="${lang === "fr" ? "/fr/" : "/"}">${T[lang].home}</a>`);
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {
   if (request.method !== "GET" && request.method !== "POST")
@@ -105,20 +38,23 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
 
   const url = new URL(request.url);
   const tokenRaw = url.searchParams.get("token") ?? "";
-  if (!tokenRaw) return errorPage("Le lien est incomplet. Redemandez un lien de connexion.");
-
   const returnToRaw = url.searchParams.get("returnTo") ?? "/";
   const returnTo = isSafeReturnTo(returnToRaw) ? returnToRaw : "/";
+  const lang: Lang = returnTo.startsWith("/fr") || returnTo === "/" ? "fr" : "en";
+  if (!tokenRaw) return errorPage(lang);
 
   // GET : affiche la page de confirmation sans toucher au jeton
-  if (request.method === "GET") return confirmPage(tokenRaw, returnTo);
+  if (request.method === "GET") return confirmPage(tokenRaw, returnTo, lang);
+
+  // Un autre site ne peut pas connecter quelqu'un à un compte qui n'est pas le sien.
+  if (!isSameOriginRequest(request, env.SITE_URL ?? "https://cutova.app")) return new Response(null, { status: 403 });
 
   // POST : consomme le jeton (atomique), crée la session
   let email: string;
   try {
     email = await verifyMagicToken(env.DB, tokenRaw, now);
   } catch {
-    return errorPage("Ce lien de connexion est invalide, déjà utilisé ou expiré. Redemandez un lien.");
+    return errorPage(lang);
   }
 
   const user = await findOrCreateUser(env.DB, email, now);

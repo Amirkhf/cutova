@@ -1,13 +1,21 @@
 /** GET /api/auth/me — retourne l'utilisateur de la session courante.
  *  PATCH /api/auth/me — met à jour le nom de l'utilisateur. */
 import { getSessionUser, getSessionTokenFromRequest, isSameOriginRequest } from "../../../edge/auth.ts";
-import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
+import { canPay, isPlus } from "../../../edge/billing.ts";
+import { LIMITS, usedBytes } from "../../../edge/projects.ts";
+import type { D1Database, EdgeEnv, PagesContext, User } from "../../../edge/types.ts";
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
+}
+
+/** Ce que l'écran doit savoir du compte. La formule est relue en base à chaque fois. */
+async function profile(db: D1Database, env: EdgeEnv, user: User, now: number) {
+  const plus = await isPlus(db, user.id, now);
+  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), price: env.PLUS_PRICE_LABEL ?? "", ai: !!env.AI_API_KEY };
 }
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {
@@ -32,10 +40,10 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
     await env.DB.prepare("UPDATE users SET name = ?, updated_at = ? WHERE id = ?")
       .bind(name, now, user.id)
       .run();
-    return json({ id: user.id, email: user.email, name, created_at: user.created_at });
+    return json(await profile(env.DB, env, { ...user, name }, now));
   }
 
-  return json({ id: user.id, email: user.email, name: user.name, created_at: user.created_at });
+  return json(await profile(env.DB, env, user, now));
 }
 
 export const onRequest = (ctx: PagesContext): Promise<Response> => handle(ctx.request, ctx.env);

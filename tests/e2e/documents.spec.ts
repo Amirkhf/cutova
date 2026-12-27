@@ -15,23 +15,62 @@ async function samplePdf(pages: number) {
   return { name: "essai.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
 }
 
-test("CV : aperçu mis en page, sauvegarde locale, PDF d'une puis de plusieurs pages", async ({ page }) => {
-  await page.goto("/fr/outils/creer-cv/");
-  await page.getByRole("button", { name: "Voir un exemple" }).click();
-  await expect(page.locator(".cv-name")).toHaveText("Camille Martin");
-  // La CSP interdit les styles en ligne : l'aperçu doit garder sa largeur A4 et sa colonne de couleur.
-  await expect(page.locator(".cv")).toHaveCSS("width", "794px");
-  await expect(page.locator(".cv-side")).toHaveCSS("background-color", "rgb(22, 32, 74)");
-  expect((await saved(page, "Télécharger le PDF")).getPageCount()).toBe(1);
+const OLD_CV = `Camille Martin
+Chargée de clientèle
+camille@exemple.fr
+06 12 34 56 78
 
-  await page.locator("textarea[name=d]").first().fill(Array.from({ length: 30 }, (_, i) => `Mission ${i + 1}`).join("\n"));
-  const long = await saved(page, "Télécharger le PDF");
-  expect(long.getPageCount()).toBe(2);
-  expect(long.getTitle()).toBe("CV Camille Martin");
+EXPÉRIENCES
+Chargée de clientèle, Assurances Rouget, Lyon
+2021 - 2025
+- Suivi de 200 clients
+- Traitement des réclamations
+
+FORMATION
+BTS Négociation, Lycée Lumière, Lyon
+2019 - 2021
+
+COMPÉTENCES
+Excel, Accueil, Vente
+`;
+test("CV : ancien CV importé, modèle changé, PDF d'une puis de plusieurs pages, sauvegarde", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/fr/outils/creer-cv/");
+  await page.locator("#app input[type=file]").first().setInputFiles({ name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from(OLD_CV) });
+  const sheet = page.locator(".st-main .cv, .st-stage .cv").first();
+  await expect(sheet).toContainText("Suivi de 200 clients");
+  await expect(page.locator("input[name=email]")).toHaveValue("camille@exemple.fr");
+  // La CSP interdit les styles en ligne : l'aperçu doit garder sa largeur A4.
+  await expect(sheet).toHaveCSS("width", "794px");
+  await page.getByRole("button", { name: "Modèles", exact: true }).click();
+  await page.locator(".cv-gallery button").nth(1).click();
+  await expect(sheet).toContainText("Camille Martin");
+  const pdf = () => saved(page, "Télécharger");
+  const one = await pdf();
+  expect(one.getPageCount()).toBe(1);
+  expect(one.getTitle()).toBe("CV Camille Martin");
+
+  await page.getByRole("button", { name: "Contenu", exact: true }).click();
+  await page.locator("textarea[name=d]").first().fill(Array.from({ length: 45 }, (_, i) => `Mission ${i + 1}`).join("\n"));
+  await expect.poll(async () => (await pdf()).getPageCount(), { timeout: 20_000 }).toBe(2);
 
   await page.reload();
-  await expect(page.locator(".cv-name")).toHaveText("Camille Martin");
+  await expect(sheet).toContainText("Mission 45");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("CV : chacun des 50 modèles donne un PDF sur le site construit", async ({ page }) => {
+  test.setTimeout(420_000);
+  await page.goto("/fr/outils/creer-cv/");
+  await page.locator("#app input[type=file]").first().setInputFiles({ name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from(OLD_CV) });
+  await page.getByRole("button", { name: "Modèles", exact: true }).click();
+  const models = page.locator(".st-panel .cv-gallery button");
+  await expect(models).toHaveCount(50);
+  for (let i = 0; i < 50; i++) {
+    await models.nth(i).click();
+    const doc = await saved(page, "Télécharger");
+    expect(doc.getPageCount(), `modèle ${i + 1}`).toBe(1);
+  }
 });
 
 test("PDF : réunir, supprimer, tourner, écrire, numéroter ; aucun envoi de fichier", async ({ page }) => {

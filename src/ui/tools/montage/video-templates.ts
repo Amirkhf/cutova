@@ -1,0 +1,25 @@
+import { tr } from "../../../i18n/tr.ts";
+import type { Anim } from "../design-maker/scene.ts";
+import type { Transition } from "./model.ts";
+
+/** Un modèle règle tout autour des images : format, musique, passages, textes. Les plans de la personne prennent la place des photos. */
+export interface VideoTemplate {
+  id: string; name: string; note: string; format: string; music: string; pass: Transition; filter: string; cueLook: string; seconds: number;
+  photos: string[];
+  /** [style, texte, hauteur, début, durée, arrivée] ; début négatif = compté depuis la fin. */
+  texts: [look: number, text: string, y: number, start: number, length: number, anim: Anim][];
+}
+const v = (id: string, name: string, note: string, format: string, music: string, pass: Transition, filter: string, cueLook: string, seconds: number, photos: string[], ...texts: VideoTemplate["texts"]): VideoTemplate => ({ id, name, note, format, music, pass, filter, cueLook, seconds, photos, texts });
+
+export const VIDEO_TEMPLATES: VideoTemplate[] = [
+  v("voyage", tr("Carnet de voyage", "Travel diary"), tr("Photos et vidéos de vacances", "Holiday photos and videos"), "vertical", "matin-clair", "zoom", "warm", "outline", 2.6, ["backgrounds/sea", "backgrounds/city", "backgrounds/field", "backgrounds/dusk"], [11, tr("Trois jours\nà la mer", "Three days\nby the sea"), 0.42, 0, 2.4, "rise"], [2, tr("Jour 1", "Day 1"), 0.14, 2.7, 2, "fade"], [7, tr("À refaire vite", "Again soon"), 0.5, -2.4, 2.4, "pop"]),
+  v("produit", tr("Présenter un produit", "Show a product"), tr("Boutique, Vinted, marché", "Shop, resale, market"), "vertical", "fierte", "left", "vivid", "yellow", 2.4, ["photos/baskets", "photos/sac", "photos/casque"], [1, tr("NOUVEAU", "NEW"), 0.2, 0, 2.2, "pop"], [3, tr("Votre avantage principal", "Your main benefit"), 0.64, 2.4, 2.3, "slide"], [10, tr("Disponible maintenant", "Available now"), 0.5, -2.3, 2.3, "pop"]),
+  v("resto", tr("Plat du jour", "Dish of the day"), tr("Restaurant, café, food truck", "Restaurant, café, food truck"), "vertical", "balade", "wipe", "warm", "white", 2.5, ["photos/oranges", "photos/vin", "photos/tournesols"], [5, tr("Au menu\naujourd'hui", "On the menu\ntoday"), 0.38, 0, 2.4, "rise"], [2, tr("12 rue du Port", "12 Harbour Street"), 0.16, -2.5, 2.5, "fade"]),
+  v("souvenir", tr("Film de famille", "Family film"), tr("Anniversaire, mariage, naissance", "Birthday, wedding, new baby"), "wide", "souvenir", "fade", "film", "quiet", 3.6, ["photos/tournesols", "photos/chiot", "backgrounds/field", "photos/ecriture"], [5, tr("Notre été", "Our summer"), 0.5, 0.3, 3, "fade"], [9, tr("Merci à tous", "Thank you all"), 0.5, -3.2, 3.2, "fade"]),
+  v("annonce", tr("Grande annonce", "Big news"), tr("Ouverture, événement, lancement", "Opening, event, launch"), "vertical", "elan", "flash", "", "punch", 1.8, ["photos/neon", "photos/foule", "backgrounds/bokeh", "backgrounds/city"], [1, tr("C'EST\nOUVERT", "WE ARE\nOPEN"), 0.4, 0, 1.7, "zoom"], [6, tr("SAMEDI 18 H", "SATURDAY 6 PM"), 0.5, 1.8, 1.8, "pop"], [3, tr("On vous attend", "See you there"), 0.64, -1.8, 1.8, "rise"]),
+  v("tuto", tr("Tutoriel", "Tutorial"), tr("Expliquer en trois étapes", "Explain in three steps"), "vertical", "petit-jeu", "up", "light", "marker", 3, ["photos/contrat", "photos/ecriture", "photos/casque"], [3, tr("Étape 1", "Step 1"), 0.14, 0, 2.9, "pop"], [3, tr("Étape 2", "Step 2"), 0.14, 3, 2.9, "pop"], [3, tr("Étape 3", "Step 3"), 0.14, 6, 3, "pop"]),
+  v("portrait", tr("Portrait, témoignage", "Portrait, testimonial"), tr("Interview, présentation", "Interview, introduction"), "wide", "douceur", "fade", "soft", "band", 4, ["photos/portrait-1", "photos/portrait-2"], [2, tr("Camille, cliente depuis 2024", "Camille, customer since 2024"), 0.16, 0.5, 3.2, "slide"], [5, tr("« Simple et rapide »", "“Simple and quick”"), 0.5, -3.4, 3.4, "fade"]),
+  v("animal", tr("Mon animal star", "My pet, the star"), tr("Court et drôle", "Short and funny"), "vertical", "petit-jeu", "circle", "pop", "words", 2, ["photos/chat", "photos/chaton", "photos/chiot"], [1, tr("Quand tu dis\n« croquettes »", "When you say\n“treats”"), 0.18, 0, 3.9, "pop"], [7, tr("Abonne-toi !", "Follow for more!"), 0.64, -2, 2, "rise"]),
+  v("rapport", tr("Résumé de projet", "Project recap"), tr("Exposé, stage, entreprise", "Class, internship, business"), "wide", "fierte", "left", "", "band", 3.2, ["photos/contrat", "backgrounds/city", "photos/foule"], [9, tr("Projet de fin d'année", "End-of-year project"), 0.42, 0.2, 2.8, "rise"], [2, tr("Ce que nous avons fait", "What we did"), 0.16, 3.3, 3, "slide"], [5, tr("Merci de votre attention", "Thank you"), 0.5, -3, 3, "fade"]),
+  v("bande-annonce", tr("Bande-annonce", "Trailer"), tr("Suspense, jeu, film", "Suspense, game, film"), "cinema", "suspense", "black", "noir", "quiet", 2.8, ["backgrounds/dusk", "photos/foule", "photos/neon", "backgrounds/bokeh"], [9, tr("Cet hiver", "This winter"), 0.5, 0.5, 2.1, "fade"], [9, tr("Rien ne sera\ncomme avant", "Nothing will\nbe the same"), 0.5, 3, 2.4, "fade"], [6, tr("LE TITRE", "THE TITLE"), 0.5, -2.8, 2.8, "zoom"]),
+];

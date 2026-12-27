@@ -23,8 +23,8 @@ const DEV_SECURITY_HEADERS = securityHeaders(MODEL_ORIGIN, { devServer: true });
 const ORT_VERSION = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { dependencies: Record<string, string> }).dependencies["onnxruntime-web"];
 
 function securityHeadersMiddleware(headers: Record<string, string>): Connect.NextHandleFunction {
-  return (_req, res, next) => {
-    for (const [name, value] of Object.entries(headers)) {
+  return (req, res, next) => {
+    for (const [name, value] of Object.entries({ ...headers, "Permissions-Policy": securityHeaders(null, { path: req.url?.split("?")[0] })["Permissions-Policy"] })) {
       res.setHeader(name, value);
     }
     next();
@@ -125,6 +125,8 @@ export default defineConfig(({ command }) => ({
     __ORT_VERSION__: JSON.stringify(ORT_VERSION),
   },
   build: {
+    // Aucun fichier intégré en « data: » : la CSP les bloque (petites polices des PDF).
+    assetsInlineLimit: 0,
     // Manifeste lu par seo/build.mjs pour retrouver le CSS haché des pages statiques.
     manifest: true,
     rollupOptions: {

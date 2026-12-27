@@ -58,7 +58,7 @@ function sheet(inv: Invoice): HTMLElement {
 
 export function mount(): HTMLElement {
   return sheetEditor<Invoice>({
-    key: "cutova-invoice", empty: blank(), example: EXAMPLE(), sheet, blocks: ".inv-line, .inv-totals, .inv-notes",
+    key: "cutova-invoice", kind: "invoice", empty: blank(), example: EXAMPLE(), sheet, blocks: ".inv-line, .inv-totals, .inv-notes",
     title: (inv) => `${KINDS[inv.kind as keyof typeof KINDS]} ${inv.fields.numero ?? ""} ${inv.fields.client ?? ""}`.trim(),
     hasContent: (inv) => !!inv.fields.client || inv.items.some((r) => r.a),
     form: (tools) => {

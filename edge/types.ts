@@ -16,7 +16,32 @@ export interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+export interface R2Object {
+  body: ReadableStream;
+  size: number;
+}
+/** Stockage de fichiers R2 : contenu des projets. */
+export interface R2Bucket {
+  put(key: string, value: ArrayBuffer | string): Promise<unknown>;
+  get(key: string): Promise<R2Object | null>;
+  delete(keys: string | string[]): Promise<void>;
+}
+
 export interface EdgeEnv {
+  /** Contenu des projets en ligne (liaison R2 "FILES"). */
+  FILES?: R2Bucket;
+  /** Stripe : clé secrète, secret du webhook et tarif de l'abonnement. Secrets CF Pages. */
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_PRICE_ID?: string;
+  /** Prix affiché, par exemple « 4,99 € par mois ». Doit correspondre au tarif Stripe. */
+  PLUS_PRICE_LABEL?: string;
+  /** Réécriture de CV par IA : clé Anthropic et modèle. */
+  AI_API_KEY?: string;
+  AI_MODEL?: string;
+  /** Recherche de photos libres (Openverse) : identifiants facultatifs, pour plus de demandes par jour. */
+  OPENVERSE_CLIENT_ID?: string;
+  OPENVERSE_CLIENT_SECRET?: string;
   /** Base D1 des compteurs agrégés (liaison "DB", voir wrangler.toml). */
   DB?: D1Database;
   /** Cloudflare Access : domaine de l'équipe (ex. "monequipe.cloudflareaccess.com"). */
@@ -46,4 +71,5 @@ export interface User {
 export interface PagesContext {
   request: Request;
   env: EdgeEnv;
+  params?: Record<string, string | string[]>;
 }

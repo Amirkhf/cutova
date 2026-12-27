@@ -1,0 +1,116 @@
+/**
+ * Comptes, enregistrement en ligne et partage, avec le vrai serveur local (wrangler, D1, R2) :
+ *   npm run build && npx playwright test --config playwright.auth.config.ts cloud
+ * Les personnes sont ajoutées directement dans la base locale : aucun e-mail ne part.
+ */
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+
+const BASE = "http://localhost:8788";
+const sql = (command: string) => execFileSync("npx", ["wrangler", "d1", "execute", "cutova-stats", "--local", "--command", command], { stdio: "ignore" });
+
+/** Ouvre un navigateur déjà connecté. */
+async function person(browser: Browser, name: string, plus = false): Promise<Page> {
+  const id = randomUUID();
+  const token = randomBytes(32).toString("base64url");
+  const now = Date.now();
+  sql(`INSERT INTO users (id, email, name, created_at, updated_at) VALUES ('${id}', '${id}@test.fr', '${name}', ${now}, ${now});
+    INSERT INTO sessions (id, user_id, token_hash, created_at, expires_at, last_seen_at) VALUES ('${randomUUID()}', '${id}', '${createHash("sha256").update(token).digest("hex")}', ${now}, ${now + 1e9}, ${now});
+    ${plus ? `INSERT INTO subscriptions VALUES ('${id}', 'cus_test', 'sub_${id}', 'active', ${now + 1e9}, ${now});` : ""}`);
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  await context.addCookies([{ name: "__Host-session", value: token, domain: "localhost", path: "/", secure: true, httpOnly: true, sameSite: "Lax" }]);
+  return context.newPage();
+}
+const share = async (page: Page, role: "view" | "edit") => {
+  await page.getByRole("button", { name: "Partager", exact: true }).click();
+  await page.getByLabel("Droit", { exact: true }).selectOption(role);
+  await page.getByRole("button", { name: "Créer le lien" }).click();
+  const link = await page.getByLabel("Lien de partage").inputValue();
+  await page.getByRole("button", { name: "Fermer", exact: true }).click();
+  return link;
+};
+
+test("rapport de stage : partagé, commenté, modifié à deux", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const lea = await person(browser, "Léa");
+  await lea.goto(`${BASE}/fr/outils/rapport-document/?template=stage`);
+  await expect(lea.locator(".dc-plan button")).not.toHaveCount(0);
+  const link = await share(lea, "edit");
+  expect(link).toContain("#s=");
+  await expect(lea).toHaveURL(/\?p=/);
+
+  // Sans compte : lecture seule.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(link);
+  await expect(visitor.locator(".dc-text")).toContainText("Remerciements");
+  await expect(visitor.locator(".cl-banner")).toContainText("Projet de Léa, en lecture.");
+  await expect(visitor.locator(".dc-text")).toHaveAttribute("contenteditable", "false");
+
+  // Compte gratuit : lire et commenter, pas modifier.
+  const paul = await person(browser, "Paul");
+  await paul.goto(link);
+  await expect(paul.getByRole("button", { name: "Modifier ce projet" })).toBeVisible();
+  await paul.getByRole("button", { name: "Modifier ce projet" }).click();
+  await expect(paul.getByRole("dialog", { name: "Cutova Plus" })).toBeVisible();
+  await paul.getByRole("button", { name: "Fermer", exact: true }).click();
+  await paul.getByRole("button", { name: "Partager", exact: true }).click();
+  await paul.getByLabel("Commentaire", { exact: true }).fill("Très clair. Ajoutez une photo <b>ici</b>.");
+  await paul.getByRole("button", { name: "Envoyer" }).click();
+  await expect(paul.locator(".cl-talk")).toContainText("<b>ici</b>");
+
+  // Avec Cutova Plus : modifier, et Léa voit le changement arriver.
+  const nadia = await person(browser, "Nadia", true);
+  await nadia.goto(link);
+  await expect(nadia.locator(".dc-text")).toHaveAttribute("contenteditable", "true", { timeout: 30_000 });
+  await nadia.locator(".dc-text h1").first().click();
+  await nadia.keyboard.press("End");
+  await nadia.keyboard.type(" (relu par Nadia)");
+  await expect(lea.locator(".dc-text")).toContainText("(relu par Nadia)", { timeout: 15_000 });
+  await expect(lea.locator(".cl-banner")).toContainText("Nadia modifie en ce moment");
+  await expect(visitor.locator(".dc-text")).toContainText("(relu par Nadia)", { timeout: 15_000 });
+
+  // Léa arrête le partage : l'accès de Nadia s'arrête.
+  await lea.getByRole("button", { name: "Partager", exact: true }).click();
+  await expect(lea.locator(".cl-talk")).toContainText("Paul");
+  await lea.locator(".cl-list").first().getByRole("button", { name: "Arrêter" }).click();
+  await lea.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(nadia.locator(".cl-banner")).toContainText("a été arrêté", { timeout: 15_000 });
+});
+
+test("CV et design gardés dans le compte, retrouvés puis supprimés", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await person(browser, "Amir");
+  await page.goto(`${BASE}/fr/outils/creer-cv/`);
+  await page.locator(".cv-start .cv-model").nth(2).click();
+  await page.getByLabel("Prénom").fill("Amir");
+  await page.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await expect(page.getByRole("button", { name: "Enregistré en ligne" })).toBeVisible();
+  await page.getByLabel("Nom", { exact: true }).fill("Essai");
+  await expect(page.getByRole("button", { name: "Enregistré en ligne" })).toBeVisible({ timeout: 10_000 });
+
+  await page.goto(`${BASE}/fr/outils/creer-affiche/`);
+  await page.locator(".dz[data-ready]").waitFor();
+  await page.getByLabel("Nom du projet").fill("Ma grande affiche");
+  await page.getByLabel("Nom du projet").press("Enter");
+  await page.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await expect(page.getByRole("button", { name: "Enregistré en ligne" })).toBeVisible();
+
+  await page.goto(`${BASE}/fr/compte/`);
+  await expect(page.locator(".ac-projects li")).toHaveCount(2);
+  await page.getByRole("link", { name: /CV Amir Essai/ }).click();
+  await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Essai");
+  await page.goto(`${BASE}/fr/compte/`);
+  await page.getByRole("link", { name: /Ma grande affiche/ }).click();
+  await expect(page.getByLabel("Nom du projet")).toHaveValue("Ma grande affiche");
+
+  await page.goto(`${BASE}/fr/compte/`);
+  page.on("dialog", (d) => void d.accept());
+  await page.locator(".ac-projects li").first().getByRole("button").click();
+  await expect(page.locator(".ac-projects li")).toHaveCount(1);
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  await page.getByRole("button", { name: "Tout supprimer" }).click();
+  await page.waitForURL(/\/fr\/$/);
+  await page.goto(`${BASE}/fr/compte/`);
+  await expect(page.getByLabel("Votre e-mail")).toBeVisible();
+});

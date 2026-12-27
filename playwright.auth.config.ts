@@ -9,7 +9,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-  testMatch: ["tests/e2e/auth.spec.ts"],
+  testMatch: ["tests/e2e/auth.spec.ts", "tests/e2e/cloud.spec.ts"],
   timeout: 30_000,
   use: {
     baseURL: "http://localhost:8788",
@@ -26,7 +26,7 @@ export default defineConfig({
   projects: [
     {
       name: "auth-chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined } },
     },
   ],
 });

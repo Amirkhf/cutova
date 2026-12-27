@@ -3,7 +3,7 @@ import { searchTools, toolPath } from "../../../catalog.ts";
 import { isFrench, tr } from "../../../i18n/tr.ts";
 import { h } from "../../dom.ts";
 import { button, type Ed } from "./ed.ts";
-import { icon, type IconName } from "./icons.ts";
+import { icon, type IconName } from "../../editors/icons.ts";
 import { loadLibrary, matches } from "./panels.ts";
 
 export interface Action { name: string; keys: string; icon: IconName; run: () => void }

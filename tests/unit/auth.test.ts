@@ -254,8 +254,8 @@ describe("cookie helpers", () => {
     expect(clearCookieHeader()).toContain("Max-Age=0");
   });
 
-  it("getSessionTokenFromRequest extrait le cookie __session", () => {
-    const r = req("GET", SITE, { headers: { Cookie: "__session=mytoken; other=value" } });
+  it("getSessionTokenFromRequest extrait le cookie de session", () => {
+    const r = req("GET", SITE, { headers: { Cookie: "__Host-session=mytoken; other=value" } });
     expect(getSessionTokenFromRequest(r)).toBe("mytoken");
   });
 
@@ -426,7 +426,7 @@ describe("POST /api/auth/verify", () => {
     const res = await onVerify(ctx(r, { DB: db }));
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/");
-    expect(res.headers.get("Set-Cookie")).toContain("__session=");
+    expect(res.headers.get("Set-Cookie")).toContain("__Host-session=");
   });
 
   it("retourne 400 si le jeton est invalide", async () => {
@@ -506,7 +506,7 @@ describe("GET /api/auth/export", () => {
     const user = await findOrCreateUser(db, "export@example.com", now);
     const sessionToken = await createSession(db, user.id, "1.2.3.4", "curl/7", now);
     const r = req("GET", SITE + "/api/auth/export", {
-      headers: { Cookie: `__session=${sessionToken}` },
+      headers: { Cookie: `__Host-session=${sessionToken}` },
     });
     const res = await onExport(ctx(r, { DB: db, SITE_URL: SITE }));
     expect(res.status).toBe(200);
@@ -533,7 +533,7 @@ describe("POST /api/auth/delete", () => {
     await createMagicToken(db, "delete@example.com", now);
 
     const r = req("POST", SITE + "/api/auth/delete", {
-      headers: { Origin: SITE, Cookie: `__session=${sessionToken}` },
+      headers: { Origin: SITE, Cookie: `__Host-session=${sessionToken}` },
     });
     const res = await onDelete(ctx(r, { DB: db, SITE_URL: SITE }));
 
@@ -557,7 +557,7 @@ describe("POST /api/auth/delete", () => {
 
     // Suppression du compte
     await onDelete(ctx(req("POST", SITE + "/api/auth/delete", {
-      headers: { Origin: SITE, Cookie: `__session=${sessionToken}` },
+      headers: { Origin: SITE, Cookie: `__Host-session=${sessionToken}` },
     }), { DB: db, SITE_URL: SITE }));
 
     // Réinscription avec le même e-mail → ne doit pas lever d'erreur UNIQUE
@@ -582,7 +582,7 @@ describe("POST /api/auth/delete", () => {
     const user = await findOrCreateUser(db, "export2@example.com", now);
     const sessionToken = await createSession(db, user.id, "", "", now);
     const r = req("POST", SITE + "/api/auth/delete", {
-      headers: { Origin: SITE, Cookie: `__session=${sessionToken}` },
+      headers: { Origin: SITE, Cookie: `__Host-session=${sessionToken}` },
     });
     const res = await onDelete(ctx(r, { DB: db, SITE_URL: SITE }));
     const data = await res.json() as { user: { email: string }; active_sessions: unknown[] };
@@ -605,7 +605,7 @@ describe("DELETE /api/auth/session/:id", () => {
 
     // Bob tente de révoquer la session d'Alice
     const r = req("DELETE", `${SITE}/api/auth/session/${u1SessId}`, {
-      headers: { Origin: SITE, Cookie: `__session=${tokenU2}` },
+      headers: { Origin: SITE, Cookie: `__Host-session=${tokenU2}` },
     });
     const res = await onSessionDelete({
       request: r,

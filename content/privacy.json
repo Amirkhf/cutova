@@ -6,16 +6,16 @@
     "en": {
       "path": "/privacy/",
       "title": "Privacy policy | Cutova",
-      "description": "Cutova processes your images in your browser. Creating an account is optional and only requires your email address.",
+      "description": "Your files are processed in your browser. A project is uploaded only if you save it online or share it. The account is optional.",
       "h1": "Privacy policy",
       "intro": [
-        "Your images never leave your device — background removal runs entirely in your browser. Creating an account is optional; it only requires your email address and lets you save your work."
+        "Your photos, videos and PDFs are processed in your browser, on your device. A project reaches our servers only if you save it online or share it. An account is optional."
       ],
       "sections": [
         {
-          "h2": "Your images",
+          "h2": "Your files",
           "paragraphs": [
-            "Background removal runs inside your browser with an AI model downloaded to your device. Images are never sent to our servers or to anyone else, and we cannot see them. The website is built so that it cannot send image data to another site (strict Content Security Policy)."
+            "Background removal, photo editing, PDFs and video editing happen in your browser. These files are not sent to our servers and we cannot see them. The AI models for photo editing are downloaded to your device and work there."
           ]
         },
         {
@@ -29,11 +29,37 @@
           ]
         },
         {
+          "h2": "Projects saved online",
+          "paragraphs": [
+            "If you click “Save online” or “Share”, the project (text, the images inside it, project name) is stored with our host Cloudflare, in private storage, with its last 20 versions. It stays there until you delete it or delete your account.",
+            "You choose who can read, comment or edit. People who open the link see your display name, and you see theirs when they comment or edit. You can stop sharing at any time."
+          ]
+        },
+        {
+          "h2": "Paying for Cutova Plus",
+          "paragraphs": [
+            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe customer ID, the subscription status and its end date."
+          ]
+        },
+        {
+          "h2": "Tailoring a resume with AI",
+          "paragraphs": [
+            "This only runs when you click it. The text of the job ad and the content of your resume are then sent to our AI provider, Anthropic. Your name, contact details and photo are not sent. We do not keep these texts on our servers, only the number of uses this month."
+          ]
+        },
+        {
+          "h2": "Photo search and microphone",
+          "paragraphs": [
+            "When you search for a photo online, your search words go through our server and then to Openverse, without your IP address or account.",
+            "The microphone in the video editor turns on only when you click “Record my voice” and your browser asks you. The recording stays on your device."
+          ]
+        },
+        {
           "h2": "What is stored on your device",
           "list": [
             "The AI model files, kept in your browser's storage (Origin Private File System) so they do not download again. You can delete them by clearing this site's data in your browser.",
             "A few preferences (recent background colors, favorite export format and sizes), kept in your browser's local storage. They are never sent anywhere.",
-            "If you are signed in: a session cookie named __session (HttpOnly, Secure, SameSite=Lax, 30-day expiry). It identifies your session on our server and is not used for advertising or tracking."
+            "If you are signed in: a session cookie named __Host-session (HttpOnly, Secure, SameSite=Lax, 30-day expiry). It identifies your session on our server and is not used for advertising or tracking."
           ]
         },
         {
@@ -55,7 +81,7 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "Cutova sets no advertising or tracking cookies. If you are signed in, one session cookie is set (__session) solely to maintain your login — it expires after 30 days or when you sign out. No consent banner is required for this functional cookie."
+            "Cutova sets no advertising or tracking cookies. If you are signed in, one session cookie is set (__Host-session) solely to maintain your login — it expires after 30 days or when you sign out. No consent banner is required for this functional cookie."
           ]
         },
         {
@@ -76,16 +102,16 @@
     "fr": {
       "path": "/fr/confidentialite/",
       "title": "Politique de confidentialité | Cutova",
-      "description": "Cutova traite vos images dans votre navigateur. La création d'un compte est optionnelle et ne demande que votre adresse e-mail.",
+      "description": "Vos fichiers sont traités dans votre navigateur. Un projet n'est envoyé que si vous l'enregistrez en ligne ou le partagez. Compte facultatif.",
       "h1": "Politique de confidentialité",
       "intro": [
-        "Vos images ne quittent jamais votre appareil — le détourage s'exécute entièrement dans votre navigateur. La création d'un compte est optionnelle ; elle ne requiert que votre adresse e-mail et permet de sauvegarder votre travail."
+        "Vos photos, vidéos et PDF sont traités dans votre navigateur, sur votre appareil. Un projet n'arrive sur nos serveurs que si vous l'enregistrez en ligne ou si vous le partagez. Le compte est facultatif."
       ],
       "sections": [
         {
-          "h2": "Vos images",
+          "h2": "Vos fichiers",
           "paragraphs": [
-            "Le détourage s'exécute dans votre navigateur, avec un modèle d'IA téléchargé sur votre appareil. Les images ne sont jamais envoyées à nos serveurs ni à personne, et nous ne pouvons pas les voir. Le site est construit pour ne pas pouvoir envoyer de données d'image vers un autre site (politique de sécurité du contenu stricte)."
+            "Le détourage, la retouche, les PDF et le montage vidéo se font dans votre navigateur. Ces fichiers ne sont pas envoyés à nos serveurs et nous ne pouvons pas les voir. Les modèles d'IA de retouche sont téléchargés sur votre appareil et travaillent chez vous."
           ]
         },
         {
@@ -99,11 +125,37 @@
           ]
         },
         {
+          "h2": "Projets enregistrés en ligne",
+          "paragraphs": [
+            "Si vous cliquez sur « Enregistrer en ligne » ou « Partager », le projet (textes, images qu'il contient, nom du projet) est stocké chez notre hébergeur Cloudflare, dans un espace privé, avec ses 20 dernières versions. Il y reste jusqu'à ce que vous le supprimiez ou que vous supprimiez votre compte.",
+            "Vous choisissez qui peut lire, commenter ou modifier. Les personnes qui ouvrent le lien voient votre nom d'affichage, et vous voyez le leur quand elles commentent ou modifient. Vous pouvez arrêter un partage à tout moment."
+          ]
+        },
+        {
+          "h2": "Paiement de Cutova Plus",
+          "paragraphs": [
+            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement l'identifiant client Stripe, l'état de l'abonnement et sa date de fin."
+          ]
+        },
+        {
+          "h2": "Adapter un CV avec l'IA",
+          "paragraphs": [
+            "Cette fonction ne se lance que si vous cliquez dessus. Le texte de l'annonce et le contenu de votre CV sont alors envoyés à notre prestataire d'IA, Anthropic. Votre nom, vos coordonnées et votre photo ne sont pas envoyés. Nous ne gardons pas ces textes sur nos serveurs, seulement le nombre d'utilisations du mois."
+          ]
+        },
+        {
+          "h2": "Recherche de photos et micro",
+          "paragraphs": [
+            "Quand vous cherchez une photo en ligne, les mots cherchés passent par notre serveur puis par Openverse, sans votre adresse IP ni votre compte.",
+            "Le micro du montage vidéo s'active seulement quand vous cliquez sur « Enregistrer ma voix » et que votre navigateur vous donne le choix. L'enregistrement reste sur votre appareil."
+          ]
+        },
+        {
           "h2": "Ce qui est stocké sur votre appareil",
           "list": [
             "Les fichiers du modèle d'IA, gardés dans le stockage de votre navigateur (Origin Private File System) pour ne pas être retéléchargés. Vous pouvez les supprimer en effaçant les données de ce site dans votre navigateur.",
             "Quelques préférences (couleurs de fond récentes, format et tailles d'export favoris), gardées dans le stockage local de votre navigateur. Elles ne sont jamais envoyées nulle part.",
-            "Si vous êtes connecté : un cookie de session nommé __session (HttpOnly, Secure, SameSite=Lax, durée 30 jours). Il identifie votre session sur notre serveur et n'est pas utilisé à des fins publicitaires ou de suivi."
+            "Si vous êtes connecté : un cookie de session nommé __Host-session (HttpOnly, Secure, SameSite=Lax, durée 30 jours). Il identifie votre session sur notre serveur et n'est pas utilisé à des fins publicitaires ou de suivi."
           ]
         },
         {
@@ -125,7 +177,7 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "Cutova ne dépose aucun cookie publicitaire ni de suivi. Si vous êtes connecté, un cookie de session est déposé (__session) uniquement pour maintenir votre connexion — il expire après 30 jours ou lorsque vous vous déconnectez. Aucun bandeau de consentement n'est requis pour ce cookie fonctionnel."
+            "Cutova ne dépose aucun cookie publicitaire ni de suivi. Si vous êtes connecté, un cookie de session est déposé (__Host-session) uniquement pour maintenir votre connexion — il expire après 30 jours ou lorsque vous vous déconnectez. Aucun bandeau de consentement n'est requis pour ce cookie fonctionnel."
           ]
         },
         {
@@ -173,7 +225,7 @@
           "list": [
             "Os arquivos do modelo de IA, guardados no armazenamento do navegador (Origin Private File System) para não serem baixados de novo. Você pode apagá-los limpando os dados deste site no navegador.",
             "Algumas preferências (cores de fundo recentes, formato e tamanhos de exportação favoritos), guardadas no armazenamento local do navegador. Elas nunca são enviadas para lugar nenhum.",
-            "Se você estiver conectado: um cookie de sessão chamado __session (HttpOnly, Secure, SameSite=Lax, validade de 30 dias) para manter o login."
+            "Se você estiver conectado: um cookie de sessão chamado __Host-session (HttpOnly, Secure, SameSite=Lax, validade de 30 dias) para manter o login."
           ]
         },
         {
@@ -195,7 +247,7 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "O Cutova não usa cookies de publicidade nem de rastreamento. Se você estiver conectado, um cookie de sessão é criado (__session) somente para manter seu acesso — expira em 30 dias ou quando você sair. Nenhum aviso de consentimento é necessário para esse cookie funcional."
+            "O Cutova não usa cookies de publicidade nem de rastreamento. Se você estiver conectado, um cookie de sessão é criado (__Host-session) somente para manter seu acesso — expira em 30 dias ou quando você sair. Nenhum aviso de consentimento é necessário para esse cookie funcional."
           ]
         },
         {
@@ -243,7 +295,7 @@
           "list": [
             "Los archivos del modelo de IA, guardados en el almacenamiento de tu navegador (Origin Private File System) para no volver a descargarlos. Puedes borrarlos eliminando los datos de este sitio en tu navegador.",
             "Algunas preferencias (colores de fondo recientes, formato y tamaños de exportación favoritos), guardadas en el almacenamiento local del navegador. Nunca se envían a ningún lugar.",
-            "Si estás conectado: una cookie de sesión llamada __session (HttpOnly, Secure, SameSite=Lax, validez de 30 días) para mantener el acceso."
+            "Si estás conectado: una cookie de sesión llamada __Host-session (HttpOnly, Secure, SameSite=Lax, validez de 30 días) para mantener el acceso."
           ]
         },
         {
@@ -265,7 +317,7 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "Cutova no instala cookies publicitarias ni de seguimiento. Si estás conectado, se crea una cookie de sesión (__session) únicamente para mantener tu acceso — caduca a los 30 días o cuando cierras sesión. No es necesario ningún aviso de consentimiento para esta cookie funcional."
+            "Cutova no instala cookies publicitarias ni de seguimiento. Si estás conectado, se crea una cookie de sesión (__Host-session) únicamente para mantener tu acceso — caduca a los 30 días o cuando cierras sesión. No es necesario ningún aviso de consentimiento para esta cookie funcional."
           ]
         },
         {
@@ -313,7 +365,7 @@
           "list": [
             "File model AI, disimpan di penyimpanan browser (Origin Private File System) agar tidak diunduh ulang. Anda bisa menghapusnya dengan menghapus data situs ini di browser.",
             "Beberapa preferensi (warna background terakhir, format dan ukuran ekspor favorit), disimpan di penyimpanan lokal browser. Preferensi ini tidak pernah dikirim ke mana pun.",
-            "Jika Anda sudah masuk: cookie sesi bernama __session (HttpOnly, Secure, SameSite=Lax, masa berlaku 30 hari) untuk mempertahankan login."
+            "Jika Anda sudah masuk: cookie sesi bernama __Host-session (HttpOnly, Secure, SameSite=Lax, masa berlaku 30 hari) untuk mempertahankan login."
           ]
         },
         {
@@ -335,7 +387,7 @@
         {
           "h2": "Cookie",
           "paragraphs": [
-            "Cutova tidak memasang cookie iklan atau pelacak. Jika Anda sudah masuk, satu cookie sesi dibuat (__session) hanya untuk mempertahankan login Anda — kedaluwarsa setelah 30 hari atau saat Anda keluar. Tidak diperlukan banner persetujuan untuk cookie fungsional ini."
+            "Cutova tidak memasang cookie iklan atau pelacak. Jika Anda sudah masuk, satu cookie sesi dibuat (__Host-session) hanya untuk mempertahankan login Anda — kedaluwarsa setelah 30 hari atau saat Anda keluar. Tidak diperlukan banner persetujuan untuk cookie fungsional ini."
           ]
         },
         {

@@ -4,6 +4,7 @@ import { isFrench, tr } from "../../../i18n/tr.ts";
 import { h } from "../../dom.ts";
 import { createCoach } from "./coach.ts";
 import { button, createPop, redraw, type Ed } from "./ed.ts";
+import { appList, openApp } from "./apps/apps.ts";
 import { openFinder, type Action } from "./finder.ts";
 import { MOCKUPS } from "./mockups.ts";
 import { downloadPanel, present } from "./output.ts";
@@ -12,8 +13,13 @@ import { bounds, drawDesign, fitText, FONTS, fontOf, hit, reformat, resize, sett
 import { allDocs, erase, get, prune, put, type Brand } from "./store.ts";
 import { PALETTES } from "./styles.ts";
 import { contextMenu, miniBar, toolbar } from "./toolbar.ts";
-import { blankDesign, DESIGN_FORMATS, element, fromTemplate, newDoc, newId, TEMPLATES } from "./templates.ts";
-import "./design-maker.css";
+import { formatList } from "./format-picker.ts";
+import { COVERED, DESIGN_FORMATS } from "./formats.ts";
+import { blankDesign, element, firstFor, fromTemplate, newDoc, newId, TEMPLATES } from "./templates.ts";
+import { projectBar } from "../../cloud/project-bar.ts";
+import { pack, unpack, type Packed } from "./online.ts";
+import "./fonts.css";
+import "../../editors/studio.css";
 
 const HANDLES: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]];
 /** Copie gardée d'un projet à l'autre, tant que l'onglet est ouvert. */
@@ -31,6 +37,8 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   let past: string[] = [];
   let future: string[] = [];
   let saved = "";
+  /** Lecture seule : projet d'une autre personne. */
+  let locked = false;
   let playing = 0;
 
   const canvas = h("canvas");
@@ -80,16 +88,18 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     },
     commit, draw, refresh,
     say(message) { status.textContent = message; },
+    async keepImage(source) {
+      const image = await decode(source);
+      const src = `img:${newId()}`;
+      ed.images.set(src, image);
+      ed.uploads.unshift(src);
+      void put(src, source).then(() => put("uploads", ed.uploads)).catch(() => undefined);
+      return src;
+    },
     async importFiles(files, replace) {
       for (const source of files) {
         try {
-          const image = await decode(source);
-          const src = `img:${newId()}`;
-          ed.images.set(src, image);
-          ed.uploads.unshift(src);
-          ed.placeImage(src, replace);
-          await put(src, source).catch(() => undefined);
-          await put("uploads", ed.uploads).catch(() => undefined);
+          ed.placeImage(await ed.keepImage(source), replace);
         } catch { ed.say(tr("Cette image ne peut pas être lue. Essayez en JPG ou PNG.", "This image cannot be read. Try JPG or PNG.")); }
       }
       if (tab === "uploads") renderPanel();
@@ -192,7 +202,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     },
     async copyAs(id) {
       const f = DESIGN_FORMATS[id];
-      const label = f.name.split(" ")[0].toLowerCase();
+      const label = f.name.toLowerCase();
       await ed.open(newDoc(structuredClone(ed.doc.pages).map((p) => ({ ...reformat(p, id, f.w, f.h), els: fresh(reformat(p, id, f.w, f.h).els) })), `${ed.doc.name || tr("Sans titre", "Untitled")} ${label}`));
       schedule();
       ed.say(tr("Copie créée. L'original est dans Projets.", "Copy created. The original is in Projects."));
@@ -260,16 +270,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     renderBar();
     ed.say(tr("Détourage en cours. La première fois, le modèle d'IA se télécharge.", "Removing the background. The first time, the AI model has to download."));
     try {
-      const [{ inferenceEngine }, { buildCutout }] = await Promise.all([import("../../../core/inference/engine-client.ts"), import("../../../core/postprocess/cutout.ts")]);
-      await inferenceEngine.preload();
-      const result = await inferenceEngine.run(await createImageBitmap(image));
-      const bitmap = await createImageBitmap(image);
-      const { mask } = buildCutout(bitmap, result.mask, result.width, result.height);
-      const out = h("canvas", { width: image.width, height: image.height });
-      const c = out.getContext("2d")!;
-      c.drawImage(bitmap, 0, 0);
-      c.globalCompositeOperation = "destination-in";
-      c.drawImage(mask, 0, 0, out.width, out.height);
+      const out = await (await import("../../../core/inference/cut-out.ts")).cutOutCanvas(image);
       const src = `img:${newId()}`;
       ed.images.set(src, out);
       const blob = await new Promise<Blob | null>((ok) => out.toBlob(ok, "image/png"));
@@ -291,6 +292,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   /** À appeler après chaque changement terminé. */
   function commit(): void {
     const next = JSON.stringify(ed.doc);
+    if (locked && saved && next !== saved) { ed.doc = JSON.parse(saved) as Doc; refresh(); return; }
     if (next !== saved) { if (saved) past.push(saved); if (past.length > 80) past.shift(); future = []; saved = next; schedule(); }
     refresh();
   }
@@ -299,6 +301,8 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     if (!saveTimer) return;
     clearTimeout(saveTimer);
     saveTimer = 0;
+    // Projet en ligne : le serveur garde la seule copie, l'appareil n'en fait pas une seconde.
+    if (online.remote) { online.changed(); return; }
     const doc = JSON.parse(saved || JSON.stringify(ed.doc)) as Doc;
     try {
       const first = doc.pages[0];
@@ -380,6 +384,9 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
       if (g.x !== undefined) line.style.left = `${g.x * scale}px`; else line.style.top = `${g.y! * scale}px`;
       return line;
     });
+    // Pendant un déplacement : ce que l'application cachera en haut et en bas d'une story.
+    const covered = moving && COVERED[ed.page.format];
+    if (covered) covered.forEach((part, i) => { const zone = h("div.dz-covered", {}, h("span", {}, tr("Caché par les boutons de l'application", "Hidden by the app's buttons"))); Object.assign(zone.style, { height: `${part * ed.page.h * scale}px`, [i ? "bottom" : "top"]: "0" }); nodes.push(zone); });
     if (sel.length === 1 && !editing) {
       const el = sel[0];
       const frame = box(el, `dz-frame${el.locked ? " is-locked" : ""}`);
@@ -418,7 +425,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     stopEditing();
     editing = el.id;
     ids = [el.id];
-    const area = h("textarea.dz-edit", { value: el.text ?? "", spellcheck: true, aria: { label: tr("Texte", "Text") }, oninput: () => { el.text = area.value; fitText(ctx, el); fit(); }, onblur: () => stopEditing(), onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); stopEditing(); page.focus(); } } });
+    const area = h("textarea.dz-edit", { value: el.text ?? "", spellcheck: true, aria: { label: tr("Texte", "Text") }, oninput: () => { online.touch(); el.text = area.value; fitText(ctx, el); fit(); }, onblur: () => stopEditing(), onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); stopEditing(); page.focus(); } } });
     const fit = () => {
       Object.assign(area.style, { width: `${el.w * scale + 2}px`, height: `${el.h * scale + 4}px`, transform: `translate(${(el.x - el.w / 2) * scale}px, ${(el.y - el.h / 2) * scale}px) rotate(${el.r}deg)`, font: fontOf({ ...el, size: el.size! * scale }), lineHeight: String(el.lineHeight), letterSpacing: `${el.spacing ?? 0}em`, textAlign: el.align!, color: el.fill, textTransform: el.caps ? "uppercase" : "none", background: el.fx === "box" ? (el.fxColor ?? "") : "" });
     };
@@ -617,12 +624,10 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
       { name: tr("Changer la taille", "Resize"), keys: "format dimension story instagram a4 size", icon: "resize", run: () => ed.pop.open(tr("Taille", "Resize")) },
       { name: tr("Ajouter une page", "Add a page"), keys: "nouvelle diapositive slide new", icon: "plus", run: () => ed.addPage() },
       { name: tr("Choisir un modèle", "Choose a template"), keys: "exemple template", icon: "layout", run: () => ed.showTab("templates") },
-      { name: tr("Voir dans une maquette", "See it in a mockup"), keys: "telephone tee shirt cadre ordinateur mockup phone", icon: "device-mobile", run: () => ed.showTab("apps") },
-      { name: tr("Créer en série", "Bulk create"), keys: "excel csv tableau badges invitations publipostage bulk", icon: "stack", run: () => ed.showTab("apps") },
-      { name: tr("Ajouter un code QR", "Add a QR code"), keys: "qrcode lien link", icon: "qr-code", run: () => ed.showTab("apps") },
       { name: tr("Dessiner ou signer", "Draw or sign"), keys: "signature crayon stylo pen", icon: "pencil-line", run: () => ed.showTab("draw") },
       { name: tr("Ouvrir un autre projet", "Open another project"), keys: "nouveau new fichier", icon: "folder", run: () => ed.showTab("projects") },
       { name: tr("Annuler la dernière action", "Undo last action"), keys: "retour erreur undo", icon: "arrow-u-up-left", run: undo },
+      ...appList().map((a): Action => ({ name: a.name, keys: `${a.keys} appli app`, icon: a.icon, run: () => { openApp(a.id); ed.showTab("apps"); } })),
       ...PALETTES.map(([label, list]): Action => ({ name: `${tr("Couleurs", "Colours")} ${label}`, keys: "palette style theme", icon: "palette", run: () => applyPalette(ed, list) })),
     ];
   }
@@ -667,7 +672,7 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     const field = (label: string, value: number) => { const i = h("input", { type: "number", min: "50", max: "6000", value: String(Math.round(value)) }); i.dataset.k = label; return [h("label.st-field", {}, label, i), i] as const; };
     const [wl, wi] = field(tr("Largeur (px)", "Width (px)"), ed.page.w);
     const [hl, hi] = field(tr("Hauteur (px)", "Height (px)"), ed.page.h);
-    return [h("p.st-small", {}, tr("Le contenu s'adapte à la nouvelle taille. Gratuit.", "Content adapts to the new size. Free.")), ...Object.entries(DESIGN_FORMATS).map(([id, f]) => button(f.name, null, { pressed: id === ed.page.format, onclick: () => ed.resizeAll(id, f.w, f.h) })),
+    return [h("p.st-small", {}, tr("Le contenu s'adapte à la nouvelle taille. Gratuit.", "Content adapts to the new size. Free.")), ...formatList(ed.page.format, (id) => ed.resizeAll(id, DESIGN_FORMATS[id].w, DESIGN_FORMATS[id].h)),
       h("div.st-grid2", {}, wl, hl), button(tr("Appliquer cette taille", "Apply this size"), null, { onclick: () => { const [w, height] = [wi, hi].map((i) => Math.max(50, Math.min(6000, Number(i.value) || 1080))); ed.resizeAll("custom", w, height); } })];
   }
 
@@ -707,6 +712,11 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   const redoButton = button(tr("Rétablir", "Redo"), "arrow-u-up-right", { onclick: redo });
   const cloud = h("span.st-cloud", { title: tr("Enregistré sur cet appareil", "Saved on this device") }, button("", "cloud-check").firstChild);
   const name = h("input.st-name", { placeholder: tr("Donnez un nom au projet", "Name your project"), maxLength: 80, aria: { label: tr("Nom du projet", "Project name") }, onchange: () => { ed.doc.name = name.value.trim(); commit(); } });
+  const online = projectBar<Packed>({
+    kind: "design", title: () => ed.doc.name || tr("Mon design", "My design"), read: () => pack(ed.doc),
+    write: async (data) => { const doc = await unpack(data); await load(doc.pages); const at = Math.min(ed.index, doc.pages.length - 1); ed.doc = doc; ed.index = at; [ids, past, future, saved] = [[], [], [], JSON.stringify(doc)]; name.value = doc.name; refresh(); renderPanel(); },
+    readonly: (on) => { locked = on; name.disabled = on; for (const zone of [aside, bar, page, root.querySelector<HTMLElement>(".st-rail")!]) zone.inert = on; },
+  });
   const zoomText = h("span");
   const count = h("span.st-count");
   const zoomer = h("input.st-zoom", { type: "range", min: "-430", max: "300", aria: { label: "Zoom" }, oninput: () => setZoom(real() * 2 ** (Number(zoomer.value) / 100)) });
@@ -714,10 +724,10 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
   const logo = h("a.st-logo", { href: isFrench ? "/fr/" : "/", title: tr("Accueil de Cutova", "Cutova home"), aria: { label: tr("Accueil de Cutova", "Cutova home") } }, h("img", { src: "/favicon.svg", alt: "", width: 28, height: 28 }));
   root.append(
     h("div.st-top", {}, logo, name, cloud, undoButton, redoButton, button(tr("Rechercher", "Search"), "magnifying-glass", { text: true, cls: "st-soft st-find", onclick: find }), status,
-      h("div.st-actions", {}, ed.pop.button(tr("Taille", "Resize"), "resize", sizes, { text: true, cls: "st-soft" }), button(tr("Présenter", "Present"), "play", { text: true, cls: "st-soft", onclick: () => { stopEditing(); present(ed); } }), ed.pop.button(tr("Télécharger", "Download"), "download-simple", () => { stopEditing(); return downloadPanel(ed, format === "presentation" ? "pptx" : print ? "pdf" : "png"); }, { text: true, cls: "st-key" }))),
+      h("div.st-actions", {}, ...online.nodes, ed.pop.button(tr("Taille", "Resize"), "resize", sizes, { text: true, cls: "st-soft st-resize" }), button(tr("Présenter", "Present"), "play", { text: true, cls: "st-soft", onclick: () => { stopEditing(); present(ed); } }), ed.pop.button(tr("Télécharger", "Download"), "download-simple", () => { stopEditing(); return downloadPanel(ed, format === "presentation" ? "pptx" : print ? "pdf" : "png"); }, { text: true, cls: "st-key" }))),
     h("nav.st-rail", { aria: { label: tr("Outils de l'éditeur", "Editor tools") } }, ...tabs),
     aside,
-    h("div.st-main", {}, bar, h("div.st-stage", {}, view, phone.matches ? coach.el : null), notes, strip, h("div.st-foot", {}, button("Notes", "note", { text: true, onclick: (e) => { notes.hidden = !notes.hidden; (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(!notes.hidden)); if (!notes.hidden) notes.focus(); } }), count, h("span.st-space"), zoomer, zoomText, button(tr("Ajuster à l'écran", "Fit to screen"), "frame-corners", { onclick: () => setZoom(null) }), button(tr("Plein écran", "Full screen"), "corners-out", { onclick: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen?.().catch(() => undefined); } }))),
+    h("div.st-main", {}, online.banner, bar, h("div.st-stage", {}, view, phone.matches ? coach.el : null), notes, strip, h("div.st-foot", {}, button("Notes", "note", { text: true, onclick: (e) => { notes.hidden = !notes.hidden; (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(!notes.hidden)); if (!notes.hidden) notes.focus(); } }), count, h("span.st-space"), zoomer, zoomText, button(tr("Ajuster à l'écran", "Fit to screen"), "frame-corners", { onclick: () => setZoom(null) }), button(tr("Plein écran", "Full screen"), "corners-out", { onclick: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen?.().catch(() => undefined); } }))),
     ed.pop.el, menu);
   aside.append(panel, ...(phone.matches ? [] : [coach.el]), closer);
 
@@ -732,10 +742,11 @@ export function mount({ mode, file }: MountOptions): HTMLElement {
     ed.uploads = list ?? [];
     const query = new URLSearchParams(location.search);
     const model = TEMPLATES.find((t) => t.id === query.get("template"));
+    if (online.opening) { root.dataset.ready = "1"; return; }
     const wanted = model ? undefined : (query.get("doc") ?? last);
     const doc = wanted ? await get<Doc>(`doc:${wanted}`).catch(() => undefined) : undefined;
     // Avant les projets, il y avait un seul design par format : on le reprend.
-    const first = model ? newDoc(fromTemplate(model.id)) : doc ?? (old?.els?.length ? newDoc([old]) : newDoc(format === "presentation" ? fromTemplate("deck-internship") : fromTemplate(TEMPLATES.find((t) => t.format === format)!.id)));
+    const first = model ? newDoc(fromTemplate(model.id, format)) : doc ?? (old?.els?.length ? newDoc([old]) : newDoc(firstFor(format)));
     await ed.open(first);
     if (old?.els?.length && !doc && !model) { schedule(); await flush(); }
     if (old && !model) void erase(`design:${format}`).catch(() => undefined);

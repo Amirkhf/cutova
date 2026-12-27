@@ -244,7 +244,7 @@ test("pdf-watermark", async ({ page }) => {
   expect((await save(page, "Télécharger le PDF")).data.length).toBeGreaterThan(source.buffer.length + 500);
 });
 
-for (const [id, button] of [["cv", "Voir un exemple"], ["letter", "Voir un exemple"], ["invoice", "Voir un exemple"]] as const) {
+for (const [id, button] of [["letter", "Voir un exemple"], ["invoice", "Voir un exemple"]] as const) {
   test(id, async ({ page }) => {
     await open(page, id);
     await page.getByRole("button", { name: button }).click();
@@ -265,6 +265,7 @@ async function design(page: Page, id: string, blank = true) {
   if (blank) await page.getByRole("button", { name: "Page vide" }).click();
 }
 const tab = (page: Page, name: string) => page.locator(".st-rail").getByRole("button", { name }).click();
+const app = (page: Page, name: string) => page.locator(".st-app").filter({ has: page.locator("strong").getByText(name, { exact: true }) }).click();
 async function saveDesign(page: Page, name: RegExp) {
   const again = page.getByRole("button", { name: "Choisir un autre type de fichier" });
   if (await again.isVisible()) { await again.click(); await expect(page.locator(".st-download").first()).toBeVisible(); }
@@ -435,7 +436,8 @@ test("design : marque, code QR, projets", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Retirer #12ab34" })).toBeVisible();
   await expect(page.locator(".st-coach")).toContainText("1/4");
   await tab(page, "Applis");
-  await page.getByLabel("Lien ou texte").fill("https://cutova.app/");
+  await app(page, "Code QR");
+  await page.getByLabel("Adresse du site").fill("https://cutova.app/");
   await page.getByRole("button", { name: "Ajouter le code QR" }).click();
   await expect(page.locator(".dz-frame.is-many")).toBeVisible();
   await page.getByLabel("Nom du projet").fill("Mon essai");
@@ -453,6 +455,36 @@ test("design : marque, code QR, projets", async ({ page }) => {
   await page.getByRole("link", { name: /Mon essai/ }).click();
   await expect(page.locator(".dz")).toHaveAttribute("data-ready", "1");
   await expect(page.getByLabel("Nom du projet")).toHaveValue("Mon essai");
+});
+
+test("design : chaque appli de dessin ajoute quelque chose", async ({ page }) => {
+  test.setTimeout(90_000);
+  await design(page, "instagram");
+  const runs: [string, string][] = [["Code-barres", "Ajouter le code-barres"], ["Tableau ou graphique", "Ajouter à la page"], ["Calendrier", "Ajouter ce mois"], ["Nuage de mots", "Créer le nuage"], ["Frise", "Ajouter la frise"], ["Organigramme", "Ajouter l'organigramme"], ["Liste à cocher", "Ajouter la liste"], ["Pourcentage", "Ajouter"], ["Tampon", "Ajouter le tampon"], ["Étiquette de prix", "Ajouter l'étiquette"], ["Motifs", "Motif 3"], ["Vagues", "Ajouter les vagues"], ["Confettis", "Lancer les confettis"]];
+  for (const [name, go] of runs) {
+    if (!(await page.getByRole("button", { name: "Page vide" }).isVisible())) await tab(page, "Modèles");
+    await page.getByRole("button", { name: "Page vide" }).click();
+    await tab(page, "Applis");
+    const back = page.getByRole("button", { name: "Toutes les applis" });
+    if (await back.isVisible()) await back.click();
+    await app(page, name);
+    await page.locator(".st-panel").getByRole("button", { name: go, exact: true }).click();
+    await expect(page.locator(".dz-frame").first(), name).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Toutes les applis" }).click();
+  await app(page, "Importer un PDF");
+  await page.locator(".st-panel input[type=file]").setInputFiles(await pdf(2));
+  await expect(page.locator(".st-pagecard")).toHaveCount(3);
+});
+
+test("design : modèle réseau adapté au format, recherche", async ({ page }) => {
+  await design(page, "tiktok", false);
+  await page.getByLabel("Chercher un modèle").fill("noël");
+  await page.getByRole("button", { name: "Modèle Noël" }).click();
+  await tab(page, "Calques");
+  await expect(page.locator(".dz-layer").filter({ hasText: "Joyeux Noël" })).toHaveCount(1);
+  const file = await saveDesign(page, /en PNG/);
+  expect(await look(page, file.data)).toMatchObject({ w: 1080, h: 1920 });
 });
 
 test("presentation", async ({ page }) => {
@@ -482,7 +514,8 @@ test("presentation", async ({ page }) => {
   await page.getByRole("button", { name: "Ajouter les 5 pages" }).click();
   await expect(page.locator(".st-count")).toHaveText("7 / 11");
   await page.getByRole("button", { name: "Taille", exact: true }).click();
-  await page.getByRole("button", { name: "Carré 1080 × 1080" }).click();
+  await page.locator(".st-pop summary", { hasText: "Publications" }).click();
+  await page.getByRole("button", { name: /Instagram carré/ }).click();
   await page.keyboard.press("Escape");
   const box = (await page.locator(".dz-page").boundingBox())!;
   expect(box.width / box.height).toBeCloseTo(1, 1);
@@ -504,7 +537,7 @@ test("design : supprimer le fond d'une image", async ({ page }) => {
   await tab(page, "Importer");
   await page.locator(".st-panel input[type=file]").setInputFiles(PERSON);
   await page.getByRole("button", { name: "Supprimer le fond" }).click();
-  await expect(page.getByRole("status")).toHaveText("Fond supprimé.", { timeout: 150_000 });
+  await expect(page.locator(".st-status")).toHaveText("Fond supprimé.", { timeout: 150_000 });
   await saveDesign(page, /en PNG/);
 });
 
@@ -571,6 +604,7 @@ test("design : maquette, création en série, recherche, vérification", async (
   await page.locator(".dz-edit").fill("Bravo {Nom} !");
   await page.keyboard.press("Escape");
   await tab(page, "Applis");
+  await app(page, "Créer en série");
   await page.getByLabel("Votre tableau").fill('nom;ville\n"Inès";Lyon\nMalo;Nantes\nZoé;Brest');
   await page.getByRole("button", { name: "Créer les pages" }).click();
   await expect(page.locator(".st-count")).toHaveText("1 / 4");
@@ -578,6 +612,8 @@ test("design : maquette, création en série, recherche, vérification", async (
   await tab(page, "Calques");
   await expect(page.locator(".dz-layer")).toHaveText(["Bravo Malo !"]);
   await tab(page, "Applis");
+  await page.getByRole("button", { name: "Toutes les applis" }).click();
+  await app(page, "Maquettes");
   await page.getByRole("button", { name: "Téléphone", exact: true }).click();
   await expect(page.locator(".st-count")).toHaveText("4 / 5");
   await page.locator(".dz-page").focus();
@@ -646,14 +682,19 @@ test("video-editor : assembler, couper, texte, musique, exporter", async ({ page
   await page.mouse.up();
   await page.locator(".mt-clip").first().click();
   await expect(page.getByLabel("Secondes à l'écran")).toBeVisible();
-  await page.getByRole("button", { name: "Retour" }).click();
+  const tab = (name: string) => page.locator(".st-rail").getByRole("button", { name, exact: true }).click();
+  await tab("Sons");
   await page.locator(".st-panel input[accept='audio/*']").setInputFiles("tests/fixtures/musique.mp3");
   await expect(page.locator(".mt-sound")).toHaveCount(1);
-  await page.getByRole("button", { name: "Retour" }).click();
-  await page.getByLabel("Fondu enchaîné").check();
-  await page.getByRole("button", { name: "Titre choc" }).click();
-  await page.getByRole("textbox", { name: "Votre texte" }).fill("Salut");
-  await page.getByRole("button", { name: "Retour" }).click();
+  await tab("Texte");
+  await page.locator(".mt-look").first().click();
+  await page.locator(".st-panel textarea").first().fill("Salut");
+  await tab("Sous-titres");
+  await page.getByLabel("Texte à découper en sous-titres").fill("Bonjour à tous. Bienvenue ici.");
+  await page.getByRole("button", { name: "Créer les sous-titres" }).click();
+  await expect(page.locator(".mt-cues textarea")).not.toHaveCount(0);
+  await tab("Format");
+  await page.locator("[data-k='fmt-wide']").click();
   await page.getByRole("button", { name: "720p" }).click();
   await page.getByRole("button", { name: "Lire", exact: true }).click();
   await page.waitForTimeout(700);

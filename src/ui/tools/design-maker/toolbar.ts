@@ -3,9 +3,9 @@ import { tr } from "../../../i18n/tr.ts";
 import { filePicker, h } from "../../dom.ts";
 import { button, colors, range, title, type Align2, type Ed } from "./ed.ts";
 import { FILTERS, filtered, type Adjust } from "./filters.ts";
-import type { IconName } from "./icons.ts";
+import type { IconName } from "../../editors/icons.ts";
 import { FONTS, secondsOf, type Align, type Anim, type ChartKind, type Effect, type El } from "./scene.ts";
-import { DESIGN_FORMATS } from "./templates.ts";
+import { DESIGN_FORMATS } from "./formats.ts";
 
 const cmd = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl ";
 /** Taille affichée : points pour l'imprimé, pixels pour l'écran. */

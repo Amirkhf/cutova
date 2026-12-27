@@ -104,6 +104,7 @@ test("fichiers racine : robots.txt (robots IA autorisés), sitemap.xml (toutes l
 });
 
 test("pages guides : aucune violation axe (5 langues)", async ({ page }) => {
+  test.setTimeout(120_000);
   for (const url of ["/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/pt-br/", "/es/guias/quitar-fondo-de-una-foto/", "/id/untuk/toko-online/"]) {
     await page.goto(url);
     const results = await new AxeBuilder({ page }).analyze();

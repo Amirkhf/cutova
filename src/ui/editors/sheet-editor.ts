@@ -1,6 +1,7 @@
-import { domToPdf, PAGE_W, paginate } from "../../core/export/dom-to-pdf.ts";
 import { tr } from "../../i18n/tr.ts";
-import { editorBar, h, saveFile } from "../dom.ts";
+import { editorBar, h } from "../dom.ts";
+import { projectBar, type Kind } from "../cloud/project-bar.ts";
+import { sheetStage } from "./sheet-stage.ts";
 
 export type Row = Record<string, string>;
 /** [clé, libellé, genre] ; « wide » prend toute la largeur, « area » est un texte long, sinon type d'input. */
@@ -19,6 +20,7 @@ export interface SheetTools<T> {
 
 export interface SheetOptions<T> {
   key: string;
+  kind: Kind;
   empty: T;
   example: T;
   form: (tools: SheetTools<T>) => (Node | null)[];
@@ -65,41 +67,42 @@ export function rowList(title: string, items: Row[], defs: Field[], { update, re
   small(`+ ${add}`, add, () => items.push({ ...blank })));
 }
 
+/** Garde, dans un contenu reçu d'ailleurs, seulement ce qui a la même forme que le modèle vide. */
+export function sameShape<T extends object>(data: T, empty: T): T {
+  const text = (r: unknown): Row => Object.fromEntries(Object.entries((r ?? {}) as object).filter(([, v]) => typeof v === "string"));
+  return Object.fromEntries(Object.entries(empty).map(([k, v]) => {
+    const got = (data as Record<string, unknown>)[k];
+    if (Array.isArray(v)) return [k, Array.isArray(got) ? got.slice(0, 300).map(text) : structuredClone(v)];
+    if (typeof v === "object") return [k, text(got)];
+    return [k, typeof got === typeof v ? got : v];
+  })) as T;
+}
+
 /** Éditeur de feuille A4 : formulaire, aperçu fidèle, sauvegarde sur l'appareil et vrai PDF. */
 export function sheetEditor<T extends object>(o: SheetOptions<T>): HTMLElement {
   const form = h("form.ed-panel", { onsubmit: (e: Event) => e.preventDefault() });
-  const stage = h("div.ed-stage");
+  const stage = sheetStage(o.blocks);
   const status = h("p.ed-note", { role: "status" });
   const download = h("button.btn.btn-primary", { type: "button", onclick: () => void exportPdf() }, tr("Télécharger le PDF", "Download PDF"));
   const tools: SheetTools<T> = { state: loadState(o.key, o.empty), update, refresh, notify: (message) => { status.textContent = message; } };
 
-  function update(): void {
-    const sheet = o.sheet(tools.state);
-    stage.replaceChildren(h("div.ed-sheet", {}, sheet));
-    const pages = paginate(sheet, o.blocks);
-    fit();
-    let saved = true;
-    try { localStorage.setItem(o.key, JSON.stringify(tools.state)); } catch { saved = false; }
-    status.textContent = `${pages} page${pages > 1 ? "s" : ""}. ${saved ? tr("Enregistré sur cet appareil.", "Saved on this device.") : tr("Non enregistré : la mémoire du navigateur est pleine ou bloquée.", "Not saved: browser storage is full or blocked.")}`;
-  }
+  const cloud = projectBar<T>({ kind: o.kind, title: () => o.title(tools.state), read: () => tools.state, write: (data) => { tools.state = sameShape(data, o.empty); refresh(); }, readonly: (on) => { form.inert = on; } });
+  let last = "";
 
-  /** La feuille garde sa taille A4 réelle ; seul l'affichage est réduit. */
-  function fit(): void {
-    const holder = stage.firstElementChild as HTMLElement | null;
-    const sheet = holder?.firstElementChild as HTMLElement | undefined;
-    if (!holder || !sheet) return;
-    const zoom = Math.min(1, stage.clientWidth / PAGE_W);
-    sheet.style.transform = `scale(${zoom})`;
-    holder.style.width = `${PAGE_W * zoom}px`;
-    holder.style.height = `${sheet.offsetHeight * zoom}px`;
+  function update(): void {
+    const pages = stage.show(o.sheet(tools.state));
+    let saved = true;
+    const now = JSON.stringify(tools.state);
+    if (last && now !== last) cloud.changed();
+    last = now;
+    if (!cloud.remote) try { localStorage.setItem(o.key, now); } catch { saved = false; }
+    status.textContent = `${pages} page${pages > 1 ? "s" : ""}. ${cloud.remote ? "" : saved ? tr("Enregistré sur cet appareil.", "Saved on this device.") : tr("Non enregistré : la mémoire du navigateur est pleine ou bloquée.", "Not saved: browser storage is full or blocked.")}`;
   }
 
   async function exportPdf(): Promise<void> {
     download.disabled = true;
     try {
-      await document.fonts.ready;
-      const title = o.title(tools.state);
-      saveFile((await domToPdf(stage.querySelector<HTMLElement>(".ed-sheet > *")!, title)) as BlobPart, `${title.replace(/[^\p{L}\d]+/gu, "-").replace(/^-|-$/g, "")}.pdf`, "application/pdf");
+      await stage.download(o.title(tools.state));
     } catch (error) {
       console.error(error);
       status.textContent = tr("Le PDF n'a pas pu être créé. Rechargez la page, puis réessayez.", "The PDF could not be created. Reload the page, then try again.");
@@ -120,8 +123,7 @@ export function sheetEditor<T extends object>(o: SheetOptions<T>): HTMLElement {
     update();
   }
 
-  new ResizeObserver(fit).observe(stage);
   // Les mesures (pages, zoom) demandent que l'éditeur soit déjà dans la page.
   requestAnimationFrame(() => { refresh(); void document.fonts.ready.then(update); });
-  return h("div.ed", {}, editorBar(status, download), h("div.ed-body", {}, form, h("div.ed-view", { tabIndex: 0, role: "region", aria: { label: tr("Aperçu", "Preview") } }, stage)));
+  return h("div.ed", {}, editorBar(status, ...cloud.nodes, download), cloud.banner, h("div.ed-body", {}, form, h("div.ed-view", { tabIndex: 0, role: "region", aria: { label: tr("Aperçu", "Preview") } }, stage.el)));
 }

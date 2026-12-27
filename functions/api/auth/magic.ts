@@ -3,6 +3,8 @@ import { RateLimiter } from "../../../edge/ratelimit.ts";
 import {
   createMagicToken,
   isEmailRateLimited,
+  isSafeReturnTo,
+  isSameOriginRequest,
   sendMagicLinkEmail,
 } from "../../../edge/auth.ts";
 import type { EdgeEnv, PagesContext } from "../../../edge/types.ts";
@@ -20,6 +22,7 @@ function json(data: unknown, status = 200): Response {
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  if (!isSameOriginRequest(request, env.SITE_URL ?? "https://cutova.app")) return json({ error: "forbidden" }, 403);
 
   if (!env.DB) return json({ error: "storage_not_configured" }, 503);
   if (!env.RESEND_API_KEY) return json({ error: "email_not_configured" }, 503);
@@ -49,10 +52,12 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
 
   const raw = await createMagicToken(env.DB, normalizedEmail, now);
   const siteUrl = (env.SITE_URL ?? "https://cutova.app").replace(/\/$/, "");
-  const magicUrl = `${siteUrl}/api/auth/verify?token=${encodeURIComponent(raw)}`;
+  const wanted = (body as Record<string, unknown>).returnTo;
+  const returnTo = typeof wanted === "string" && isSafeReturnTo(wanted) ? wanted : "/";
+  const magicUrl = `${siteUrl}/api/auth/verify?token=${encodeURIComponent(raw)}&returnTo=${encodeURIComponent(returnTo)}`;
 
   try {
-    await sendMagicLinkEmail(env.RESEND_API_KEY, normalizedEmail, magicUrl);
+    await sendMagicLinkEmail(env.RESEND_API_KEY, normalizedEmail, magicUrl, (body as Record<string, unknown>).lang === "en" ? "en" : "fr");
   } catch {
     // Ne pas révéler les erreurs d'envoi à l'appelant
   }

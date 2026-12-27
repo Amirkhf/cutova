@@ -75,6 +75,9 @@ export interface Design {
   seconds?: number;
 }
 
+/** Plus grand côté d'une page, en pixels. */
+export const FORMATS_MAX = 8000;
+
 /** Un projet : plusieurs pages du même format. */
 export interface Doc {
   id: string;
@@ -88,6 +91,8 @@ export type Images = Map<string, CanvasImageSource & { width: number; height: nu
 export const FONTS: Record<string, [number, number]> = {
   "Schibsted Grotesk": [400, 800], Poppins: [400, 700], "Space Grotesk": [400, 700], Oswald: [400, 700], Anton: [400, 400], "Bebas Neue": [400, 400],
   Lora: [400, 700], "Playfair Display": [700, 700], "Abril Fatface": [400, 400], "Dancing Script": [400, 700], Caveat: [600, 600], Pacifico: [400, 400],
+  "Montserrat": [400, 700], "Raleway": [400, 700], "Lato": [400, 700], "Merriweather": [400, 700], "Roboto Condensed": [400, 700], "Source Serif 4": [400, 700], "Bangers": [400, 400], "Righteous": [400, 400], "Lobster": [400, 400], "Fredoka": [400, 700], "Archivo Black": [400, 400], "DM Serif Display": [400, 400],
+  "Great Vibes": [400, 400], "Satisfy": [400, 400], "Amatic SC": [400, 700], "Press Start 2P": [400, 400], "Comfortaa": [400, 700], "Josefin Sans": [400, 700], "Unbounded": [400, 700], "Syne": [400, 700], "Shadows Into Light": [400, 400], "Permanent Marker": [400, 400], "Cinzel": [400, 700], "Rubik Mono One": [400, 400],
 };
 export const fontOf = (el: Pick<El, "font" | "bold" | "size" | "italic">): string => `${el.italic ? "italic " : ""}${(FONTS[el.font!] ?? [400, 700])[el.bold ? 1 : 0]} ${el.size}px "${el.font}", sans-serif`;
 export const shown = (el: El): string => { const text = el.caps ? (el.text ?? "").toUpperCase() : (el.text ?? ""); return el.list ? text.replace(/^(?=.)/gm, "•  ") : text; };
