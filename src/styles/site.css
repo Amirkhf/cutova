@@ -180,16 +180,18 @@ body:has(.tool--studio) { display: flex; flex-direction: column; }
   .h-hero { padding: 34px 0 28px; }
   .h-needs { grid-template-columns: 1fr 1fr; }
   .h-start { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .h-panel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .h-tile { flex-direction: row; align-items: center; } .h-tile img { width: 54px; height: 64px; object-fit: cover; }
+  .h-panel { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .h-tabs label { flex-direction: column; align-items: flex-start; } .h-tabs small { margin: 0; }
   .h-tabs label { position: relative; } .h-tabs small { position: absolute; top: 14px; right: 14px; }
   .h-promise { padding: 32px 26px; } .h-promise ol { gap: 24px; }
   .t-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@media (max-width: 720px) { .h-start { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) {
   .h-start { grid-template-columns: 1fr 1fr; gap: 10px; }
   .h-needs { grid-template-columns: 1fr; gap: 10px; }
-  .h-tile { flex-direction: row; align-items: center; } .h-tile img { width: 50px; height: 60px; object-fit: cover; }
+  .h-tile img { width: 50px; height: 60px; object-fit: cover; }
   .h-models img { height: 130px; }
   .h-show { grid-template-columns: 1fr; } .h-show img { height: 140px; }
   .h-tabs { display: flex; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; } .h-tabs label { flex: none; flex-direction: row; align-items: center; min-height: 52px; padding: 6px 14px 6px 8px; } .h-tabs small { position: static; } .h-tabs .g-icon { width: 36px; height: 36px; }
