@@ -68,6 +68,7 @@ for (const tool of TOOLS) {
 test("PDF : protéger, puis déverrouiller avec le mot de passe", async ({ page }) => {
   await open(page, "pdf-protect");
   await example(page);
+  await expect(page.locator(".side input[type=password]")).toHaveCount(2);
   for (const field of await page.locator(".side input[type=password]").all()) await field.fill("tramway citron");
   const locked = await download(page);
   expect(locked.toString("latin1")).toContain("AESV3");
@@ -102,7 +103,9 @@ test("CV : pas d'import d'ancien CV ; le texte reste après rechargement et la c
   await page.getByRole("button", { name: "Contenu" }).click();
   await page.getByLabel("Prénom et nom").fill("Lina Essai");
   await page.waitForTimeout(500);
+  const kept = page.evaluate(() => new Promise((ok) => addEventListener("lab", ok, { once: true })).then(() => true));
   expect((await download(page)).toString("latin1")).toMatch(/^%PDF/);
+  await kept;
   await page.reload();
   await page.getByRole("button", { name: "Contenu" }).click();
   await expect(page.getByLabel("Prénom et nom")).toHaveValue("Lina Essai");
