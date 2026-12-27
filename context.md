@@ -32,10 +32,12 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## Sécurité
 - En-têtes : `security-headers.mjs` seulement (COOP, COEP, CSP stricte, micro permis uniquement sur le montage vidéo). Pas de style ni de script en ligne, aucun script tiers.
-- Toute écriture `/api/` exige la même origine et l'en-tête `X-Cutova: 1`. Session : cookie `__Host-session`, jeton haché en base.
+- Toute écriture `/api/` exige la même origine et l'en-tête `X-Cutova: 1`. Contrôlé pour toutes les routes par `functions/api/_middleware.ts` (exceptions : webhook Stripe signé ; `event` et `verify`, origine seule). Session : cookie `__Host-session`, jeton haché en base.
 - Jeton de partage dans le fragment d'adresse (`#s=`), jamais envoyé dans l'URL au serveur ni aux journaux. Haché en base.
 - Droits, quotas, abonnement : décidés par le serveur (`edge/projects.ts`, `edge/billing.ts`). Webhook Stripe : signature vérifiée.
 - PDF protégés : chiffrés dans le navigateur, relus pour vérification ; ni le fichier ni le mot de passe ne partent.
+- Limites par adresse : toujours `clientKey()` (`edge/ratelimit.ts`, IPv6 par bloc /64). Connexion : 10 essais ratés par quart d'heure pour une adresse e-mail depuis un réseau, 30 en tout.
+- Anciennes versions d'un projet : propriétaire et personnes qui peuvent modifier, jamais en lecture seule. Place : revérifiée dans l'écriture SQL.
 - IA : nom, coordonnées et photo ne partent jamais ; `check()` retire les compétences inventées.
 
 ## Pages SEO
@@ -48,7 +50,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## Endpoints
 - `/api/event`, `/api/stats` (Cloudflare Access).
-- `/api/auth/password` : créer un compte, se connecter, code de secours (10 essais ratés par 15 min). `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
+- `/api/auth/password` : créer un compte, se connecter, code de secours. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
 - `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, domaine public).
 

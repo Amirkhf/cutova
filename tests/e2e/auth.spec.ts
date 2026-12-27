@@ -52,7 +52,7 @@ test.describe("API sans cookie", () => {
 
   test("POST /api/auth/logout sans session → 204 idempotent, efface cookie", async ({ request }) => {
     const res = await request.post(`${BASE}/api/auth/logout`, {
-      headers: { Origin: BASE },
+      headers: { "X-Cutova": "1", Origin: BASE },
     });
     expect(res.status()).toBe(204);
     expect(res.headers()["set-cookie"] ?? "").toContain("Max-Age=0");
@@ -65,8 +65,17 @@ test.describe("API sans cookie", () => {
     expect(res.status()).toBe(403);
   });
 
+  test("toute écriture sans l'en-tête maison → 403, et réponses jamais lues comme une page", async ({ request }) => {
+    for (const path of ["auth/logout", "auth/delete", "auth/magic", "auth/password", "projects"]) expect((await request.post(`${BASE}/api/${path}`, { data: {} })).status()).toBe(403);
+    expect((await request.post(`${BASE}/api/event`, { headers: { Origin: "https://evil.com" }, data: { type: "page_view", page: "/", lang: "fr" } })).status()).toBe(403);
+    const { "x-content-type-options": sniff, "content-security-policy": csp } = (await request.get(`${BASE}/api/auth/me`)).headers();
+    expect(sniff).toBe("nosniff");
+    expect(csp).toContain("sandbox");
+  });
+
   test("POST /api/auth/magic email invalide → 200 {status:sent} (réponse identique)", async ({ request }) => {
     const res = await request.post(`${BASE}/api/auth/magic`, {
+      headers: { "X-Cutova": "1" },
       data: { email: "pas-un-email" },
     });
     expect(res.status()).toBe(200);
@@ -77,6 +86,7 @@ test.describe("API sans cookie", () => {
     request,
   }) => {
     const res = await request.post(`${BASE}/api/auth/magic`, {
+      headers: { "X-Cutova": "1" },
       data: { email: "magic-test@example.com" },
     });
     expect(res.status()).toBe(200);
@@ -169,7 +179,7 @@ test.describe("Parcours magic link complet", () => {
 
     // POST /logout → efface la session
     const logoutRes = await request.post(`${BASE}/api/auth/logout`, {
-      headers: { Origin: BASE, Cookie: `__Host-session=${sessionToken}` },
+      headers: { "X-Cutova": "1", Origin: BASE, Cookie: `__Host-session=${sessionToken}` },
     });
     expect(logoutRes.status()).toBe(204);
     expect(logoutRes.headers()["set-cookie"] ?? "").toContain("Max-Age=0");
@@ -251,7 +261,7 @@ test.describe("Suppression de compte RGPD", () => {
     const sessionToken = verifyRes.headers()["set-cookie"]!.match(/__Host-session=([^;]+)/)![1]!;
 
     const deleteRes = await request.post(`${BASE}/api/auth/delete`, {
-      headers: { Origin: BASE, Cookie: `__Host-session=${sessionToken}` },
+      headers: { "X-Cutova": "1", Origin: BASE, Cookie: `__Host-session=${sessionToken}` },
       maxRedirects: 0,
     });
     expect(deleteRes.status()).toBe(200);

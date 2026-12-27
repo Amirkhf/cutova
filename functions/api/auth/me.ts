@@ -3,6 +3,7 @@
 import { getSessionUser, getSessionTokenFromRequest, isSameOriginRequest } from "../../../edge/auth.ts";
 import { canPay, isPlus } from "../../../edge/billing.ts";
 import { canProveEmail, LIMITS, usedBytes } from "../../../edge/projects.ts";
+import { HttpError, readJson, text } from "../../../edge/http.ts";
 import type { D1Database, EdgeEnv, PagesContext, User } from "../../../edge/types.ts";
 
 function json(data: unknown, status = 200): Response {
@@ -32,11 +33,9 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   if (!user) return json({ error: "unauthenticated" }, 401);
 
   if (request.method === "PATCH") {
-    let body: unknown;
-    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
-    const name = typeof (body as Record<string, unknown>).name === "string"
-      ? ((body as Record<string, unknown>).name as string).trim().slice(0, 100)
-      : user.name;
+    let body: Record<string, unknown>;
+    try { body = await readJson(request, 2000); } catch (e) { return json({ error: "invalid_json" }, e instanceof HttpError ? e.status : 400); }
+    const name = typeof body.name === "string" ? text(body.name, 100) : user.name;
     await env.DB.prepare("UPDATE users SET name = ?, updated_at = ? WHERE id = ?")
       .bind(name, now, user.id)
       .run();

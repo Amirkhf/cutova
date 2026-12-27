@@ -3,7 +3,7 @@ import { isFrench, tr } from "../../i18n/tr.ts";
 import { button } from "../editors/studio.ts";
 import { icon } from "../editors/icons.ts";
 import { h } from "../dom.ts";
-import { modal, needPlus, signIn } from "./account.ts";
+import { modal, needPlus, RETURN_HASH, signIn } from "./account.ts";
 import { safeData } from "./safe-data.ts";
 import "./cloud.css";
 
@@ -44,6 +44,9 @@ const LOOK_EVERY = 4000;
 export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
   const params = new URLSearchParams(location.search);
   // Le jeton est après « # » : il n'est envoyé ni au serveur du site, ni dans l'adresse d'origine d'un lien.
+  let kept = "";
+  try { kept = sessionStorage.getItem(RETURN_HASH) ?? ""; sessionStorage.removeItem(RETURN_HASH); } catch { /* stockage fermé */ }
+  if (!location.hash && kept.startsWith(`${location.pathname}#s=`)) history.replaceState(null, "", location.pathname + location.search + kept.slice(location.pathname.length));
   const token = /^#s=([\w-]{20,100})$/.exec(location.hash)?.[1];
   const wanted = params.get("p");
   let info: Info | null = null;
