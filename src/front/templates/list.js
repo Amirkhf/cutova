@@ -57,9 +57,13 @@ signature|Signature|Signature|elegant epure|rédaction communication écriture w
 lettres|Belles lettres|Letters|elegant|professeur enseignant édition teacher publishing
 papier|Papier|Paper|retro|voyage photographe travel photographer
 equilibre|Équilibre|Balance|epure|cadre gestion ressources humaines management hr
-0|Sauge|Sage|epure moderne|classique simple classic
+0|Sauge|Sage|epure moderne|classique simple colonne classic
 1|Clair|Light|epure|classique simple classic
-4|Orsay|Orsay|elegant epure|classique cadre classic`;
+3|Bandeau|Band|moderne|commercial tech
+4|Orsay|Orsay|elegant epure|classique presse classic
+5|Menthe|Mint|epure joyeux|santé social care
+6|Repères|Timeline|moderne epure|parcours dates timeline
+14|Texte pur|Plain text|epure|ats robot recrutement sans photo simple`;
 const CARTE = `
 barbier|Rasoir|Razor|retro sombre|barbier coiffeur coiffure salon barber hair
 nappe|Da Lucia|Da Lucia|retro joyeux|pizza pizzeria restaurant italien italian

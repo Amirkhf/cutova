@@ -1,7 +1,8 @@
 import * as C from './core.js';
 const { h, t, I, btn, ibtn, work, range, select, seg, color, check, text, group, layout, dropzone, toCanvas, canvas, save, busy, base, size, clamp, fail, toast, drag } = C;
-const VT = 'video/*,.mp4,.mov,.webm,.mkv,.m4v'; let M; const mb = async () => M ||= await import(/* @vite-ignore */ location.origin + '/app/lib/mediabunny.min.mjs');
-const mmss = (s, d = 1) => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${(s % 60).toFixed(d).padStart(d ? 3 + d : 2, '0')}` }, even = v => Math.max(2, Math.round(v / 2) * 2);
+const VT = 'video/*,.mp4,.mov,.webm,.mkv,.m4v'; let M; export const mb = async () => M ||= await import(/* @vite-ignore */ location.origin + '/app/lib/mediabunny.min.mjs');
+export const even = v => Math.max(2, Math.round(v / 2) * 2);
+const mmss = (s, d = 1) => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${(s % 60).toFixed(d).padStart(d ? 3 + d : 2, '0')}` };
 if (typeof VideoEncoder === 'undefined') setTimeout(() => toast(t('Ce navigateur ne sait pas créer de vidéos. Essayez Chrome, Edge ou un Safari récent.', 'This browser cannot create videos. Try Chrome, Edge or a recent Safari.'), true), 400);
 
 async function open(f) {
@@ -9,8 +10,8 @@ async function open(f) {
   if (v && !await v.canDecode()) throw Error(t('Ce navigateur ne sait pas décoder cette vidéo (format ', 'This browser cannot decode this video (format ') + (v.codec || '?') + ').'); const W = v ? await val(v, 'displayWidth', 'getDisplayWidth') : 0, H = v ? await val(v, 'displayHeight', 'getDisplayHeight') : 0; return { f, input, v, a: a && await a.canDecode() ? a : null, d, w: W, h: H, url: URL.createObjectURL(f) };
 }
 const val = async (o, p, g) => o[p] !== undefined && typeof o[p] !== 'function' ? o[p] : await o[g]();
-const vcodec = async (w, H, br) => { const m = await mb(), c = await m.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1', 'vp8'], { width: w, height: H, bitrate: Math.round(br || 4e6) }); if (!c) throw Error(t('Ce navigateur ne sait pas encoder cette taille de vidéo.', 'This browser cannot encode this video size.')); return c };
-const acodec = async () => { const m = await mb(); return await m.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 128000 }) };
+export const vcodec = async (w, H, br) => { const m = await mb(), c = await m.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1', 'vp8'], { width: w, height: H, bitrate: Math.round(br || 4e6) }); if (!c) throw Error(t('Ce navigateur ne sait pas encoder cette taille de vidéo.', 'This browser cannot encode this video size.')); return c };
+export const acodec = async () => { const m = await mb(); return await m.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 128000 }) };
 async function convert(src, o, stage, label) { // conversion avec progression et annulation
   if (o.video?.bitrate) o.video.bitrate = Math.round(o.video.bitrate);
   const m = await mb(), target = new m.BufferTarget(), fmt = o.format || new m.Mp4OutputFormat({ fastStart: 'in-memory' }), output = new m.Output({ format: fmt, target }), b = busy(stage, label || t('Création de la vidéo', 'Creating the video'));

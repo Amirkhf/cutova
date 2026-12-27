@@ -211,6 +211,7 @@ async function main() {
         title: `${text.title} | Cutova`, description,
         jsonLd: [app(locale, `${name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name, url: address }]), faqPageLd(faq.map(([q, a]) => ({ q, a })))] });
       // Archive de l'ancien éditeur : ouvre les projets et les liens de partage déjà créés.
+      if (tool.mode === "word") continue; // outil né après l'ancien éditeur
       const old = pathsOf((l) => classicPath(tool, l));
       const languages = ["en", "fr"].map((l) => ({ href: old[l], hreflang: l, lang: l, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
       await publish({ paths: old, locale, hidden: true, header: siteHeader(locale, languages, tool.group), footer: footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) }), assets: classicAssets, main: toolPageHtml(tool, locale), title: `${text.name} | Cutova`, description: text.desc, jsonLd: [] });
