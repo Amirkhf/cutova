@@ -59,7 +59,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 
 ## Endpoints
 - `/api/event`, `/api/stats` (Cloudflare Access). Le nouveau front compte aussi les téléchargements (`save()` de `core.js` : outil et format). Provenance : référent, `utm_source` ou navigateur intégré de TikTok / Instagram.
-- `/api/auth/password` : créer un compte, se connecter, code de secours. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
+- `/api/auth/password` : créer un compte, se connecter, changer de mot de passe, code de secours, lien d'oubli par e-mail. `/api/auth/confirm` : prouver son adresse, en étant connecté. Sans `RESEND_API_KEY`, la page propose le code de secours et ne parle pas d'e-mail. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
 - `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, secours Wikimedia Commons CC0 ; refus fréquents sans clé Openverse, la page réessaie).
 

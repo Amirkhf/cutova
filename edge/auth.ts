@@ -2,7 +2,7 @@
  * Fonctions d'authentification partagées entre les Pages Functions.
  * Web Crypto API uniquement — aucune dépendance externe.
  */
-import type { D1Database, User } from "./types.ts";
+import type { D1Database, EdgeEnv, User } from "./types.ts";
 
 // ── Crypto helpers ─────────────────────────────────────────────────────────
 
@@ -66,18 +66,24 @@ export function isSafeReturnTo(value: string): boolean {
 
 const MAGIC_TTL_MS = 15 * 60 * 1_000; // 15 minutes
 
+/** À quoi sert un lien : l'usage est mêlé à l'empreinte, un lien ne peut donc jamais servir à autre chose. */
+const tokenHash = (raw: string, use: string): Promise<string> => hashToken(use ? `${use}|${raw}` : raw);
+
+/** `use` : vide pour se connecter, « reset » pour changer de mot de passe, « confirm:<compte> » pour prouver son adresse. */
 export async function createMagicToken(
   db: D1Database,
   email: string,
   now = Date.now(),
+  use = "",
+  ttl = MAGIC_TTL_MS,
 ): Promise<string> {
   const raw = await generateToken();
-  const hash = await hashToken(raw);
+  const hash = await tokenHash(raw, use);
   await db
     .prepare(
       "INSERT INTO magic_tokens (id, email, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
     )
-    .bind(uuidv4(), email, hash, now, now + MAGIC_TTL_MS)
+    .bind(uuidv4(), email, hash, now, now + ttl)
     .run();
   return raw;
 }
@@ -91,8 +97,9 @@ export async function verifyMagicToken(
   db: D1Database,
   tokenRaw: string,
   now = Date.now(),
+  use = "",
 ): Promise<string> {
-  const hash = await hashToken(tokenRaw);
+  const hash = await tokenHash(tokenRaw, use);
   const row = await db
     .prepare(
       `UPDATE magic_tokens SET used_at = ?
@@ -192,7 +199,7 @@ export async function getSessionUser(
     .bind(now, r.sid)
     .run();
 
-  return { id: r.id, email: r.email, name: r.name, created_at: r.created_at, verified: !!r.verified_at };
+  return { id: r.id, email: r.email, name: r.name, created_at: r.created_at, verified: !!r.verified_at, session: r.sid };
 }
 
 export async function deleteSession(db: D1Database, tokenRaw: string): Promise<void> {
@@ -261,10 +268,35 @@ export function getSessionTokenFromRequest(request: Request): string | null {
 
 // ── Resend email ────────────────────────────────────────────────────────────
 
-export async function sendMagicLinkEmail(apiKey: string, to: string, magicUrl: string, lang: "fr" | "en" = "fr"): Promise<void> {
-  const t = lang === "fr"
+type MailText = { subject: string; open: string; intro: string; note: string };
+const MAILS: Record<"reset" | "confirm", Record<"fr" | "en", MailText>> = {
+  reset: {
+    fr: { subject: "Votre nouveau mot de passe Cutova", open: "Choisir un mot de passe", intro: "Voici le lien pour choisir un nouveau mot de passe.", note: "Il est valable 15 minutes et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas." },
+    en: { subject: "Your new Cutova password", open: "Choose a password", intro: "Here is the link to choose a new password.", note: "It is valid for 15 minutes and works once. If you did not ask for it, ignore this email: your password stays the same." },
+  },
+  confirm: {
+    fr: { subject: "Confirmez votre adresse e-mail", open: "Confirmer mon adresse", intro: "Bienvenue sur Cutova. Il reste à confirmer votre adresse e-mail.", note: "Le lien est valable 24 heures. Si vous n'avez pas créé de compte, ignorez cet e-mail." },
+    en: { subject: "Confirm your email address", open: "Confirm my address", intro: "Welcome to Cutova. One thing left: confirm your email address.", note: "The link is valid for 24 hours. If you did not create an account, ignore this email." },
+  },
+};
+
+const CONFIRM_TTL_MS = 24 * 60 * 60 * 1_000;
+/** Le jeton est dans le fragment (#) : il n'est écrit dans aucun journal, et un antivirus qui ouvre le lien ne l'use pas. */
+export async function sendAccountEmail(db: D1Database, env: EdgeEnv, kind: "reset" | "confirm", user: { id: string; email: string }, lang: "fr" | "en", now = Date.now()): Promise<void> {
+  if (!env.RESEND_API_KEY || (await isEmailRateLimited(db, user.email, 5, now))) return;
+  const raw = kind === "reset" ? await createMagicToken(db, user.email, now, "reset") : await createMagicToken(db, user.email, now, `confirm:${user.id}`, CONFIRM_TTL_MS);
+  const page = `${(env.SITE_URL ?? "https://cutova.app").replace(/\/$/, "")}${lang === "fr" ? "/fr/compte/" : "/account/"}`;
+  try {
+    await sendMagicLinkEmail(env.RESEND_API_KEY, user.email, `${page}?mode=${kind}#t=${raw}&e=${encodeURIComponent(user.email)}`, lang, MAILS[kind][lang]);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+export async function sendMagicLinkEmail(apiKey: string, to: string, magicUrl: string, lang: "fr" | "en" = "fr", words?: MailText): Promise<void> {
+  const t = words ?? (lang === "fr"
     ? { subject: "Votre lien de connexion Cutova", open: "Ouvrir Cutova", intro: "Voici votre lien pour vous connecter à Cutova.", note: "Il est valable 15 minutes et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez cet e-mail." }
-    : { subject: "Your Cutova sign-in link", open: "Open Cutova", intro: "Here is your link to sign in to Cutova.", note: "It is valid for 15 minutes and works once. If you did not ask for it, ignore this email." };
+    : { subject: "Your Cutova sign-in link", open: "Open Cutova", intro: "Here is your link to sign in to Cutova.", note: "It is valid for 15 minutes and works once. If you did not ask for it, ignore this email." });
   const url = magicUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -274,7 +306,7 @@ export async function sendMagicLinkEmail(apiKey: string, to: string, magicUrl: s
       to,
       subject: t.subject,
       text: `${t.intro}\n\n${magicUrl}\n\n${t.note}`,
-      html: `<div style="font-family:sans-serif;font-size:16px;color:#131a33"><p>${t.intro}</p><p><a href="${url}" style="display:inline-block;padding:13px 24px;border-radius:11px;background:#2546eb;color:#fff;font-weight:700;text-decoration:none">${t.open}</a></p><p style="color:#535d78;font-size:14px">${t.note}</p></div>`,
+      html: `<div style="font-family:sans-serif;font-size:16px;color:#131113"><p>${t.intro}</p><p><a href="${url}" style="display:inline-block;padding:13px 24px;border-radius:11px;background:#131113;color:#fefefb;font-weight:700;text-decoration:none">${t.open}</a></p><p style="color:#565e50;font-size:14px">${t.note}</p></div>`,
     }),
   });
   if (!res.ok) throw new Error(`resend_error:${res.status}`);
