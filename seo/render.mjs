@@ -145,6 +145,12 @@ export function footerHtml({ brand, legal }) {
 export const linkListHtml = (links, className) =>
   `<ul class="${className}">${links.map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`).join("")}</ul>`;
 
+/** Adresse e-mail de la page « Nous contacter ». Le bouton « Copier » est affiché par src/front/pages.js : sans JavaScript il ne servirait à rien. `email_off` : Cloudflare n'y remplace pas l'adresse par un code à déchiffrer. */
+function contactHtml({ email, write, copy, copied }) {
+  const href = `mailto:${esc(email)}`;
+  return `<!--email_off--><div class="contact"><a class="contact-mail" href="${href}">${esc(email)}</a><div><a class="btn btn-primary" href="${href}">${esc(write)}</a><button class="btn btn-secondary" type="button" data-copied="${esc(copied)}" hidden>${esc(copy)}</button></div></div><!--/email_off-->`;
+}
+
 /**
  * Page statique complète (article / tutoriel). `assets` = { css: [href], js: [href] } venant du
  * manifeste Vite (même CSS que l'application : jetons, polices, boutons).
@@ -158,6 +164,7 @@ export function renderArticlePage({ lang, head, chrome, homePath, toolPath = hom
     `<h1>${esc(page.h1)}</h1>`,
     page.answer ? `<p class="seo-answer"><strong>${esc(page.answer.label)}</strong> ${esc(page.answer.text)}</p>` : "",
     ...page.intro.map((p) => `<p class="seo-lead">${esc(p)}</p>`),
+    page.email ? contactHtml(page) : "",
     page.noCta ? "" : ctaHtml(chrome, toolPath, page.cta),
     page.table ? tableHtml(page.table) : "",
     page.steps ? stepsHtml(chrome.stepsTitle, page.steps) : "",

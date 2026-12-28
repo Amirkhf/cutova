@@ -15,4 +15,14 @@ if (!document.getElementById('head')) {
 initChrome();
 const account = document.getElementById('account');
 if (account) import('../ui/cloud/account-page.ts').then(m => m.mountAccount(account));
+const copy = document.querySelector('.contact button');
+if (copy) {
+  const text = copy.textContent;
+  copy.hidden = false;
+  copy.onclick = async () => {
+    const mail = document.querySelector('.contact-mail');
+    try { await navigator.clipboard.writeText(mail.textContent); copy.textContent = copy.dataset.copied; setTimeout(() => { copy.textContent = text }, 2000) }
+    catch { getSelection().selectAllChildren(mail) } // copie refusée : l'adresse est sélectionnée
+  };
+}
 track({ type: 'page_view' });

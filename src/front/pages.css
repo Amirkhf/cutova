@@ -7,3 +7,7 @@ body.seo-page{background:var(--bg);color:var(--ink)}
 /* site.css masque un des deux dessins de l'ancien bouton clair / sombre ; ici il n'y en a qu'un */
 #mode{border:0}#mode path{display:inline!important}
 .ac-in h1{margin:0;font-size:clamp(34px,4vw,48px)}
+/* Nous contacter : page courte, le pied de page reste en bas de l'écran */
+.seo-main:has(.contact){min-height:calc(100dvh - 178px)}
+.contact{display:grid;gap:22px;margin-block:28px 48px}.contact-mail{width:fit-content;font-size:clamp(25px,4.2vw,44px);font-weight:750;letter-spacing:-.04em;line-height:1.2}
+.contact div{display:flex;flex-wrap:wrap;gap:12px}.contact .btn[hidden]{display:none}

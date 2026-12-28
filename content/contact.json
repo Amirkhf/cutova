@@ -1,0 +1,31 @@
+{
+  "id": "contact",
+  "type": "contact",
+  "email": "contact@cutova.app",
+  "locales": {
+    "en": {
+      "path": "/contact/",
+      "title": "Contact us by email | Cutova",
+      "description": "Write to Cutova by email: a question, a problem with a tool or an idea.",
+      "h1": "Contact us",
+      "intro": [
+        "A question, a problem or an idea? Write to us by email."
+      ],
+      "write": "Write an email",
+      "copy": "Copy the address",
+      "copied": "Address copied"
+    },
+    "fr": {
+      "path": "/fr/contact/",
+      "title": "Nous contacter par e-mail | Cutova",
+      "description": "Écrivez à Cutova par e-mail : une question, un problème avec un outil ou une idée.",
+      "h1": "Nous contacter",
+      "intro": [
+        "Une question, un problème ou une idée ? Écrivez-nous par e-mail."
+      ],
+      "write": "Écrire un e-mail",
+      "copy": "Copier l'adresse",
+      "copied": "Adresse copiée"
+    }
+  }
+}
