@@ -73,7 +73,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
-- Pied de page : le nom, les 3 pages légales et « Nous contacter » (demandé le 28/12/2026), rien d'autre. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
+- Pied de page : le nom, les 3 pages légales et « Nous contacter » (en bas seulement, jamais dans le menu du haut : demandé le 28/12/2026), rien d'autre. Formulaire : `edge/contact.ts`, puis le programme `mailer/` (Worker `cutova-mailer`, secret `OWNER_EMAIL`) écrit à la boîte du propriétaire. Rien n'est enregistré. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
