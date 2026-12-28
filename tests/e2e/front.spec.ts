@@ -45,6 +45,37 @@ test("accueil : menus, familles d'outils, mode sombre, langue, Labo fermé sans 
   await page.waitForURL((u) => u.pathname === "/");
 });
 
+test("recherche de l'en-tête : outils et modèles en images, clavier, faute de frappe, toutes les pages", async ({ page }) => {
+  const errors = watch(page);
+  await page.goto("/fr/");
+  await page.locator("#find").click();
+  const field = page.locator(".s-card input"), hits = page.locator(".s-out a");
+  await expect(field).toBeFocused();
+  await expect(hits).toHaveCount(6);
+  for (const [words, name] of [["enlever le fond", "Supprimer le fond"], ["signer un contrat", "Signer un PDF"], ["fusioner", "Fusionner des PDF"], ["cv", "Créer un CV"]]) {
+    await field.fill(words);
+    await expect(hits.first()).toHaveText(name);
+  }
+  await field.fill("anniversaire");
+  await expect(page.locator('.s-out a[href*="modele="]').first()).toBeVisible();
+  await field.fill("<b>zzqx");
+  await expect(page.locator(".s-no")).toContainText("« <b>zzqx »");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#mega")).not.toHaveClass(/on/);
+  // Un guide n'a pas les styles de l'accueil ; Ctrl K et Entrée y marchent aussi.
+  await page.goto("/fr/tutoriels/creer-png-transparent/");
+  await page.locator("#find").waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Control+k");
+  await field.fill("compresser pdf");
+  await expect(hits.first()).toHaveText("Compresser un PDF");
+  await page.keyboard.press("Enter");
+  await page.locator('#tool[data-ready="compress-pdf"]').waitFor();
+  await page.locator("#find").click();
+  await expect(hits.first()).toHaveText("Compresser un PDF"); // dernier outil ouvert
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
 test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
