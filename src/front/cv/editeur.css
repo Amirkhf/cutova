@@ -71,6 +71,8 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px}output{color:v
 #tb .pf{border:1px solid var(--line);justify-content:space-between;width:134px;font-weight:500}.pf span{overflow:hidden;text-overflow:ellipsis}.pf .u{width:16px;height:16px}
 .fl{max-height:270px;overflow:auto;margin-top:10px;width:270px;scrollbar-width:thin}.fl button{display:block;width:100%;text-align:left;font-size:19px;padding:8px 12px;border-radius:10px}.fl button[hidden]{display:none}.fl button:hover{background:var(--menu)}.fl [aria-pressed=true]{background:var(--btn)!important;color:var(--onbtn)}
 #tb .grip{cursor:grab;touch-action:none}
+#lasso{position:absolute;z-index:4;border:1.5px solid #5f6b51;background:#8f9b7e2e;border-radius:3px;pointer-events:none}
+#poig{position:absolute;z-index:6;width:30px;height:30px;scale:var(--u,1);transform-origin:0 0;display:grid;place-items:center;border-radius:50%;background:#5f6b51;color:#fff;box-shadow:0 0 0 2px #fff,0 3px 10px #0004;cursor:grab;touch-action:none}#poig[hidden]{display:none}#poig::after{content:"";position:absolute;inset:-7px}#poig .u{width:17px;height:17px}
 @container app (max-width:759px){.fl{width:100%;max-height:220px}.cu{width:100%}}
 .lb{color:var(--soft);font-size:14px;padding:0 8px 0 10px;flex:none}#pop .fonts{width:330px}#pop .bas{margin:14px 0 0}
 @container app (max-width:759px){#pop .fonts{width:100%}}
@@ -129,7 +131,7 @@ mark{background:#d5dfa6;color:#131113;border-radius:4px;padding:0 3px}#panel .ct
 body:has(#cved){overflow:hidden}body:has(#cved) .cl-banner{position:fixed;top:74px;left:50%;translate:-50% 0;z-index:55;max-width:calc(100% - 24px)}
 #tool #cved #top .t-on{margin:0;width:auto;gap:8px;flex:none}#tool #cved #top .t-on>*{box-shadow:none;height:44px;min-height:0;padding:0 16px;border:1px solid var(--line);border-radius:14px;font-size:15px;font-weight:650;background:none;color:var(--ink);white-space:nowrap}#tool #cved #top .t-on>:hover{background:var(--menu)}
 @media(max-width:1100px){#tool #cved #top .t-on>:first-child{display:none}}
-#tool .ro #cved{#cvrail,#panel,#fold,.hist,#tb{display:none}#app{grid-template-columns:0 0 minmax(0,1fr)}#sheet{pointer-events:none}}
+#tool .ro #cved{#cvrail,#panel,#fold,.hist,#tb,#poig{display:none}#app{grid-template-columns:0 0 minmax(0,1fr)}#sheet{pointer-events:none}}
 #cved .pv img{width:100%;height:100%;object-fit:cover;display:block}#cved a.logo{color:inherit;text-decoration:none}#cved .sup{position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:11px;background:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}#cved .thx{position:relative}
 /* lettre et facture (genres.js) */
 #cved{.pv .pg{display:block;padding:0;border:0;border-radius:0;text-align:left;position:relative;width:794px;min-height:1123px;background:#fff;color:#222;white-space:pre-wrap;overflow-wrap:break-word;font-synthesis:none;line-height:normal}.pv .dr1{display:inline-block;overflow:visible;flex:none;vertical-align:top;max-width:none}.pv .pg img{width:auto;height:auto}

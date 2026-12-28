@@ -143,6 +143,10 @@ Nouveau CV|New resume
 Ils sont gardés sur cet appareil.|They are kept on this device.
 Vos CV seront gardés ici, sur cet appareil.|Your resumes will be kept here, on this device.
 Glisser pour déplacer|Drag to move
+Tout le bloc|Whole block
+Grouper|Group
+Dégrouper|Ungroup
+Déplacer tout le bloc, ou seulement ce texte|Move the whole block, or only this text
 Changer|Change
 Taille du texte|Text size
 Couleur du texte|Text colour

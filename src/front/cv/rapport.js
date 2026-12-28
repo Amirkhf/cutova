@@ -6,6 +6,7 @@ import * as C from '../core.js';
 import { esc, h, lang, t } from '../core.js';
 import { draft, picShrink, saved } from '../docs.js';
 import { clean, MORE_PLANS, readDoc } from '../docs-more.js';
+import { poignee, suivre, tirer } from './deplacer.js';
 import { ui } from './formes.js';
 import { uiBarre } from './icones.js';
 import { enPdf, enWord, garde, gardeDe, GARDES, PLANS } from './rapport-sortie.js';
@@ -21,7 +22,7 @@ const put = (e, html) => { e.innerHTML = html.replace(/ style="/g, ' data-st="')
 
 export default async function rapport(root, { k: outil, doc }) {
   const plans = { ...PLANS(), ...MORE_PLANS() }, neuf = () => ({ id: idDoc(), html: plans.stage[1], title: plans.stage[0], sub: t('Poste occupé, nom de l’entreprise', 'Position, company name'), by: t('Prénom Nom', 'First Last'), info: t('Formation et année', 'Course and year'), cover: true, toc: true, num: true, tpl: 'sobre', font: 'Lora', size: 11.5, col: '#0b6b4f' });
-  const lire = st => { const d = st ? { ...neuf(), just: false, ...st } : neuf(); d.id = st?.id || idDoc(); d.tpl = gardeDe(d.tpl)[0]; d.html = clean(d.html); return d };
+  const lire = st => { const d = st ? { ...neuf(), just: false, ...st } : neuf(); d.id = st?.id || idDoc(); d.tpl = gardeDe(d.tpl)[0]; d.html = clean(d.html); if (!Object.keys(d.pos || {}).length) d.pos = undefined; return d };
   let S = lire(doc?.state || await saved(outil)), H = [], hi = -1, tab = 'modeles', last = 'modeles', liste = [], zoom = 0, k = 1, choix = null, mort = false, tm;
   await C.loadFaces(); await C.needFonts([S.font]).catch(() => { });
 
@@ -31,6 +32,8 @@ export default async function rapport(root, { k: outil, doc }) {
   root.append(coque); if (partage) $('#top').insertBefore(partage, $('#voir'));
   const app = $('#app'), panel = $('#panel'), sheet = $('#sheet'), hold = $('#hold'), cv = $('#cv'), corps = $('#corps'), tb = $('#tb'), pop = $('#pop'), modal = $('#modal'), vues = $('#vues'), phone = () => app.clientWidth < 760;
   const toast = m => { const e = $('#cvtoast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600) };
+
+  const poig = h('button', { id: 'poig', type: 'button', hidden: true, title: t('Glisser pour déplacer', 'Drag to move'), 'aria-label': t('Déplacer ce texte : glisser, ou flèches haut et bas', 'Move this text: drag, or up and down arrows') }), ligne = h('div', { id: 'ici', hidden: true }); poig.innerHTML = ui('move'); sheet.append(poig, ligne);
 
   /* ---- historique : un état par pause, avec la place du curseur ---- */
   const mark = () => { $('#undo').disabled = hi < 1; $('#redo').disabled = hi >= H.length - 1 };
@@ -53,10 +56,52 @@ export default async function rapport(root, { k: outil, doc }) {
   function couverture() { const g = $('#garde'); g.hidden = !S.cover; g.replaceChildren(...(S.cover ? [dessin(S, true)] : [])); for (const e of g.querySelectorAll('[data-p]')) { e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', { title: t('Titre', 'Title'), sub: t('Sous-titre', 'Subtitle'), by: t('Auteur', 'Author'), info: t('Précision', 'Details') }[e.dataset.p]) } }
   /** Le texte suit les mêmes mesures que le PDF : marges, taille, interligne. */
   function texte() { const [a, b] = metrics(S.font, false, false), px = PW / 595.28; corps.style.cssText = `--dc:${S.col};--li:${((a + b) * 1.32).toFixed(3)};--lh:${((a + b) * 1.15).toFixed(3)};--fs:${(S.size * px).toFixed(2)}px;font-family:"Cu${S.font}",serif;text-align:${S.just ? 'justify' : 'left'}` }
-  function size() { const w = cv.clientWidth, a = (w - (phone() ? 24 : 72)) / PW; k = zoom || Math.min(a, 1); sheet.style.transform = `scale(${k})`; hold.style.width = PW * k + 'px'; hold.style.height = sheet.offsetHeight * k + 'px'; $('#zv').textContent = Math.round(k * 100) + ' %' }
+  function size() { const w = cv.clientWidth, a = (w - (phone() ? 24 : 72)) / PW; k = zoom || Math.min(a, 1); sheet.style.transform = `scale(${k})`; hold.style.width = PW * k + 'px'; hold.style.height = sheet.offsetHeight * k + 'px'; $('#zv').textContent = Math.round(k * 100) + ' %'; sheet.style.setProperty('--u', 1 / k); montrer(prise) }
   function tout() { couverture(); texte(); size(); if (document.activeElement !== $('#docname')) $('#docname').value = titre(); if (!vues.hidden) voir() }
   const chg = () => { tout(); save(); show(1) };
   async function police(f) { await C.needFonts([f]); S.font = f; chg() }
+
+  /* ---- déplacer : un texte de la page de garde va où l'on veut, un bloc du document change de place dans le texte ---- */
+  let prise = null, tirage = false;
+  /** Le bloc qui se déplace d'un coup : un élément de liste, ou un paragraphe, un titre, une image, un tableau. */
+  const bloc = n => { let e = n?.nodeType === 3 ? n.parentElement : n; if (!e || e === corps || !corps.contains(e)) return null; const li = e.closest('li'); if (li && !li.closest('td')) return li; while (e.parentNode !== corps) e = e.parentNode; return e };
+  function montrer(n) { if (tirage) return; prise = n?.isConnected ? n : null; poignee(poig, sheet, prise, k) }
+  /** Places des textes de la garde, en points. Au premier déplacement, elles sont toutes notées : les autres textes ne bougent pas. */
+  function places() {
+    const g = $('#garde'), P = sheet.getBoundingClientRect(), r = PW / 595.28, o = {}, lu = (e, haut = 0) => { const b = e.getBoundingClientRect(); return { x: +((b.left - P.left) / k / r).toFixed(2), y: +(((b.top - P.top) / k - haut) / r).toFixed(2), w: +(b.width / k / r).toFixed(2) } };
+    for (const e of g.querySelectorAll('[data-p]')) { const x = e.closest('.tx1'); o[e.dataset.p] = lu(x, parseFloat(x.style.top) || 0) } const b = !S.pos && S.tpl === 'sobre' && g.querySelector('.fg1 svg'); if (b) o.barre = lu(b); return { ...S.pos, ...o }
+  }
+  function tirerGarde(ev, n, seuil) {
+    /* `S.bloc` : les textes de la garde sont groupés et bougent ensemble */
+    const p = n.dataset.p, l = S.bloc ? [...$('#garde').querySelectorAll('[data-p]')] : [n]; let o; tirer(ev, { sheet, n, k, seuil, debut: () => { tirage = true; o = places(); for (const e of l) { e.style.position = 'relative'; e.style.zIndex = 2 } }, pose: (x, y) => { for (const e of l) { e.style.left = x + 'px'; e.style.top = y + 'px' } poig.style.translate = `${x}px ${y}px` }, apres: () => { tirage = false },
+      fin: (x, y) => { const r = PW / 595.28; S.pos = { ...o, ...Object.fromEntries([...l.map(e => e.dataset.p), ...(S.bloc && o.barre ? ['barre'] : [])].map(q => [q, { ...o[q], x: +(o[q].x + x / r).toFixed(2), y: +(o[q].y + y / r).toFixed(2) }])) }; chg(); montrer($(`#garde [data-p=${p}]`)) } });
+  }
+  /** Les endroits où l'on peut poser `n` : entre les blocs, et pour un élément de liste, aussi entre les lignes des listes. */
+  function endroits(n) {
+    const P = sheet.getBoundingClientRect(), l = [], haut = e => (e.getBoundingClientRect().top - P.top) / k, bas = e => (e.getBoundingClientRect().bottom - P.top) / k, li = n.nodeName === 'LI';
+    const entre = (enfants, poser) => enfants.forEach((e, i) => { const a = enfants[i - 1]; l.push({ y: a ? (bas(a) + haut(e)) / 2 : haut(e) - 4, poser: () => poser(e, 0) }); if (i === enfants.length - 1) l.push({ y: bas(e) + 4, poser: () => poser(e, 1) }) }), pres = (e, x, apres) => e[apres ? 'after' : 'before'](x);
+    if (li) for (const u of corps.querySelectorAll('ul,ol')) if (!u.closest('td')) entre([...u.children], (e, a) => pres(e, n, a));
+    entre([...corps.children], (e, a) => { if (!li) return pres(e, n, a); const u = document.createElement(n.parentNode.nodeName); pres(e, u, a); u.append(n) }); return l
+  }
+  /** Un texte sélectionné sur plusieurs blocs : ils se déplacent ensemble. */
+  function ensemble(n) { if (!choix || choix.collapsed || !corps.contains(choix.startContainer)) return [n]; const l = [...n.parentNode.children].filter(e => choix.intersectsNode(e)); return l.includes(n) ? l : [n] }
+  function poserBloc(n, lieu, l = [n]) { const u = n.parentNode, i = l.indexOf(n); lieu.poser(); n.before(...l.slice(0, i)); n.after(...l.slice(i + 1)); if (u !== corps && !u.children.length) u.remove(); choix = null; save(); size(); montrer(n) }
+  function tirerBloc(ev, n) {
+    const l = endroits(n), avec = ensemble(n), P0 = () => sheet.getBoundingClientRect(); let lieu, y = ev.clientY, tour;
+    const viser = () => { const Y = (y - P0().top) / k; lieu = l.reduce((a, e) => Math.abs(e.y - Y) < Math.abs(a.y - Y) ? e : a); ligne.style.top = lieu.y + 'px'; poig.style.top = Y - 15 / k + 'px' };
+    /* près du bord, la page défile : un long document se traverse d'un seul geste */
+    const defile = () => { const c = cv.getBoundingClientRect(), d = y < c.top + 70 ? y - c.top - 70 : y > c.bottom - 70 ? y - c.bottom + 70 : 0; if (d) { cv.scrollTop += Math.max(-18, Math.min(18, d / 4)); viser() } tour = requestAnimationFrame(defile) };
+    suivre(ev, 3, m => { y = m.clientY; if (!tirage) { tirage = true; document.activeElement?.blur?.(); sheet.classList.add('drag'); avec.forEach(e => e.classList.add('part')); ligne.hidden = false; defile() } viser() }, bouge => {
+      cancelAnimationFrame(tour); tirage = false; ligne.hidden = true; sheet.classList.remove('drag'); for (const e of avec) { e.classList.remove('part'); if (!e.className) e.removeAttribute('class') } if (bouge && n.isConnected) poserBloc(n, lieu, avec); else montrer(n)
+    });
+  }
+  ecoute(sheet, 'pointerdown', ev => {
+    if (ev.target.closest('#poig')) { ev.preventDefault(); if (prise) prise.dataset.p ? tirerGarde(ev, prise, 2) : tirerBloc(ev, prise); return }
+    const e = ev.target.closest('#garde [data-p]'); if (e && ev.pointerType === 'mouse' && !ev.button && e !== document.activeElement) tirerGarde(ev, e)
+  });
+  ecoute(sheet, 'pointermove', ev => { if (ev.pointerType !== 'mouse' || ev.buttons) return; const n = ev.target.closest('#garde [data-p]') || bloc(ev.target); if (n && n !== prise) montrer(n) });
+  ecoute(sheet, 'focusin', ev => { if (ev.target.closest('#garde [data-p]')) montrer(ev.target) });
+  ecoute(poig, 'keydown', ev => { const d = { ArrowUp: -1, ArrowDown: 1 }[ev.key]; if (!d || !prise || prise.dataset.p) return; ev.preventDefault(); const v = d < 0 ? prise.previousElementSibling : prise.nextElementSibling; if (!v) return; poserBloc(prise, { poser: () => v[d < 0 ? 'before' : 'after'](prise) }); prise.scrollIntoView({ block: 'nearest' }) });
 
   /* ---- vraies pages, telles que dans le PDF ---- */
   let tour = 0;
@@ -76,7 +121,7 @@ export default async function rapport(root, { k: outil, doc }) {
   const noeud = () => { const n = getSelection().anchorNode; return n && corps.contains(n) ? n.nodeType === 3 ? n.parentElement : n : null };
   /** Garde la sélection (la liste de styles et le champ du lien prennent le curseur) et montre ce qui est actif. */
   function vise() {
-    const n = noeud(); if (!n) return; choix = getSelection().getRangeAt(0).cloneRange(); const b = n.closest('h1,h2,h3,blockquote,p'), dans = s => { const e = n.closest(s); return !!e && corps.contains(e) && e !== corps };
+    const n = noeud(); if (!n) return; if (!tirage) montrer(bloc(n)); choix = getSelection().getRangeAt(0).cloneRange(); const b = n.closest('h1,h2,h3,blockquote,p'), dans = s => { const e = n.closest(s); return !!e && corps.contains(e) && e !== corps };
     $('#style').value = b && corps.contains(b) && b !== corps ? b.nodeName.toLowerCase() : 'p'; $('#tab').hidden = !dans('td');
     const al = n.closest('[align]')?.getAttribute('align') || 'left', liste = dans('ol') ? 'insertOrderedList' : dans('ul') ? 'insertUnorderedList' : '';
     for (const x of tb.querySelectorAll('[data-a=fmt],[data-a=al],[data-a=surligner]')) { const v = x.dataset.v; x.setAttribute('aria-pressed', x.dataset.a === 'al' ? al === v : x.dataset.a === 'surligner' ? dans('mark') : /List$/.test(v) ? liste === v : document.queryCommandState(v)) }
@@ -90,7 +135,7 @@ export default async function rapport(root, { k: outil, doc }) {
   const COUL = ['#0b6b4f', '#131113', '#5f6b51', '#123a63', '#2545f0', '#6b4fb3', '#d9417a', '#7a1f2b', '#a8402a', '#e8533a'], bascule = (c, l) => `<button class="tog" role="switch" data-a="tog" data-v="${c}" aria-checked="${!!S[c]}">${l}<i></i></button>`, champ = (c, l) => `<label class="f"><span>${l}</span><input data-f="${c}" value="${esc(S[c])}" autocomplete="off"></label>`;
   const V = {
     modeles: () => `<h2>${t('Modèles', 'Templates')}</h2><div class="scroll"><h3>${t('Couleur', 'Colour')}</h3><div class="sws duos">${COUL.map(c => `<button data-a="col" data-v="${c}" aria-label="${c}" aria-pressed="${c === S.col}" style="background:${c}"></button>`).join('')}<label class="any" title="${t('Autre couleur', 'Other colour')}"><input type="color" id="autre" value="${S.col}" aria-label="${t('Autre couleur', 'Other colour')}"></label></div><button class="tx pol" data-a="police"><span>${t('Police', 'Font')}</span><b style="font-family:&quot;Cu${S.font}&quot;">${esc(C.fontName(S.font))}</b></button><label class="cu"><span>${t('Taille du texte', 'Text size')}</span><input type="range" id="taille" min="9" max="15" step=".5" value="${S.size}"><output>${S.size}</output></label><h3 class="ti2">${t('Pages de garde', 'Cover pages')}</h3><div class="ths">${GARDES.map(g => `<button class="th" data-a="tpl" data-v="${g[0]}" aria-pressed="${S.cover && g[0] === S.tpl}"><span class="pv" data-tp="${g[0]}"></span><span class="nm">${t(g[1], g[2])}</span></button>`).join('')}</div></div>`,
-    garde: () => `<h2>${t('Page de garde', 'Cover')}</h2><p class="note">${t('Remplissez ici, ou écrivez directement sur la page.', 'Fill in here, or write straight on the page.')}</p><div class="scroll">${champ('title', t('Titre', 'Title'))}${champ('sub', t('Sous-titre', 'Subtitle'))}${champ('by', t('Auteur', 'Author'))}${champ('info', t('Précision', 'Details'))}${bascule('cover', t('Page de garde', 'Cover page'))}${bascule('toc', t('Sommaire automatique', 'Automatic outline'))}${bascule('num', t('Numéros de page', 'Page numbers'))}${bascule('just', t('Texte justifié', 'Justified text'))}<p class="note">${t('Le sommaire se fait avec vos titres. Il apparaît dans « Voir les pages » et dans le fichier.', 'The outline is built from your headings. It shows in “See the pages” and in the file.')}</p></div>`,
+    garde: () => `<h2>${t('Page de garde', 'Cover')}</h2><p class="note">${t('Remplissez ici, ou écrivez directement sur la page.', 'Fill in here, or write straight on the page.')}</p><div class="scroll">${champ('title', t('Titre', 'Title'))}${champ('sub', t('Sous-titre', 'Subtitle'))}${champ('by', t('Auteur', 'Author'))}${champ('info', t('Précision', 'Details'))}${S.cover ? `<p class="note">${t('Faites glisser un texte pour le mettre où vous voulez.', 'Drag a text to put it wherever you like.')}</p>` : ''}${S.cover ? bascule('bloc', t('Grouper les textes de la garde', 'Group the cover texts')) : ''}${S.pos ? `<button class="alt full" data-a="pos0">${ui('undo-2')}${t('Remettre les textes à leur place', 'Put the texts back in place')}</button>` : ''}${bascule('cover', t('Page de garde', 'Cover page'))}${bascule('toc', t('Sommaire automatique', 'Automatic outline'))}${bascule('num', t('Numéros de page', 'Page numbers'))}${bascule('just', t('Texte justifié', 'Justified text'))}<p class="note">${t('Le sommaire se fait avec vos titres. Il apparaît dans « Voir les pages » et dans le fichier.', 'The outline is built from your headings. It shows in “See the pages” and in the file.')}</p></div>`,
     plans: () => `<h2>${t('Plans', 'Outlines')}</h2><p class="note">${t('Le texte actuel sera remplacé. « Annuler » le ramène.', 'This replaces the current text. “Undo” brings it back.')}</p><div class="scroll">${Object.entries(plans).map(([v, [n]]) => `<button class="tx mid" data-a="plan" data-v="${v}">${n}</button>`).join('')}</div>`,
     inserer: () => `<h2>${t('Insérer', 'Insert')}</h2><p class="note">${t('Ajouté là où se trouve votre curseur.', 'Added where your cursor is.')}</p><div class="scroll ins">${[['image', ui('image'), 'Image', 'Image'], ['tableau', IC.table, 'Tableau', 'Table'], ['fmt', ui('list'), 'Liste', 'List', 'insertUnorderedList'], ['fmt', ui('list-ordered'), 'Liste numérotée', 'Numbered list', 'insertOrderedList'], ['bloc', IC.citation, 'Citation', 'Quote', 'blockquote'], ['saut', IC.saut, 'Saut de page', 'Page break']].map(([a, i, f, e, v = '']) => `<button class="tx" data-a="${a}" data-v="${v}">${i}${t(f, e)}</button>`).join('')}</div>`,
     importer: () => `<h2>${t('Importer', 'Import')}</h2><div class="scroll"><button class="drop" data-a="ouvrirf">${ui('cloud-upload')}<b>${t('Ouvrir un fichier Word', 'Open a Word file')}</b><span>${t('Ou un fichier texte, Markdown ou HTML', 'Or a text, Markdown or HTML file')}</span></button><p class="note">${t('Le fichier est lu sur votre appareil. Le texte actuel sera remplacé, « Annuler » le ramène.', 'The file is read on your device. It replaces the current text, “Undo” brings it back.')}</p></div>`,
@@ -104,7 +149,7 @@ export default async function rapport(root, { k: outil, doc }) {
     if (y) panel.querySelector('.scroll').scrollTop = y; if (f?.a) [...panel.querySelectorAll(`[data-a="${f.a}"]`)].find(e => e.dataset.v === f.v)?.focus({ preventScroll: true });
   }
   /** Un modèle apporte sa couleur et sa police, sauf si la personne a choisi les siennes. */
-  const accord = g => { const a = gardeDe(S.tpl); return { tpl: g[0], ...(S.font === a[3] ? { font: g[3] } : {}), ...(S.col === a[4] ? { col: g[4] } : {}) } };
+  const accord = g => { const a = gardeDe(S.tpl); return { tpl: g[0], pos: undefined, ...(S.font === a[3] ? { font: g[3] } : {}), ...(S.col === a[4] ? { col: g[4] } : {}) } };
 
   /* ---- sortie ---- */
   function dialogue() { const n = t('Télécharger le document', 'Download the document'); put(modal, `<div role="dialog" aria-modal="true" aria-label="${n}"><div class="row"><h2>${n}</h2><button data-a="close" aria-label="${t('Fermer', 'Close')}">${ui('x')}</button></div>${[['pdf', 'PDF', t('Pour rendre, imprimer ou envoyer. La mise en page ne bouge pas.', 'To hand in, print or send. The layout stays put.'), t('Conseillé', 'Recommended')], ['word', 'Word', t('Pour continuer dans Word. La page de garde y est simplifiée.', 'To carry on in Word. The cover page is simpler there.')]].map(([a, b, c, e]) => `<button class="ch" data-a="${a}">${ui('file-text')}<span><b>${b}</b>${c}</span>${e ? `<em>${e}</em>` : ''}</button>`).join('')}</div>`); modal.hidden = false; modal.querySelector('.ch').focus() }
@@ -114,6 +159,7 @@ export default async function rapport(root, { k: outil, doc }) {
   const A = {
     tab: v => { tab = tab === v && phone() ? '' : v; show() }, fold: () => { tab = tab ? '' : last; show() }, undo: () => go(-1), redo: () => go(1),
     tpl: v => { Object.assign(S, accord(gardeDe(v)), { cover: true }); chg(); cv.scrollTop = 0 }, col: v => { S.col = v; chg() }, tog: v => { S[v] = !S[v]; chg() },
+    pos0: () => { S.pos = undefined; chg() },
     police: async () => { try { await (await import('../font-picker.js')).openPicker({ value: S.font, full: true }, police) } catch (e) { C.fail(e) } },
     plan: v => { remplacer(plans[v][1], plans[v][0]); toast(t('Plan ajouté.', 'Outline added.')) },
     fmt: v => { if (!vues.hidden) pagesVues(false); cmd(v) }, bloc: v => { if (!vues.hidden) pagesVues(false); cmd('formatBlock', `<${v}>`) },
@@ -152,7 +198,7 @@ export default async function rapport(root, { k: outil, doc }) {
   });
   /* page de garde : on écrit dessus, un collage reste du texte simple */
   const g = $('#garde'); ecoute(g, 'input', ev => { const p = ev.target.dataset.p; if (!CHAMPS.includes(p)) return; S[p] = ev.target.textContent.replace(/\s+/g, ' '); const f = panel.querySelector(`[data-f=${p}]`); if (f) f.value = S[p]; if (p === 'title') $('#docname').value = S.title; saveSoon() });
-  ecoute(g, 'focusout', ev => { if (ev.target.dataset.p) { save(); setTimeout(() => { if (!mort && !g.contains(document.activeElement)) couverture() }) } });
+  ecoute(g, 'focusout', ev => { if (ev.target.dataset.p) { save(); setTimeout(() => { if (!mort && !tirage && !g.contains(document.activeElement)) { couverture(); if (prise?.dataset.p) montrer($(`#garde [data-p=${prise.dataset.p}]`)) } }) } });
   ecoute(g, 'paste', ev => { ev.preventDefault(); ev.stopPropagation(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain').replace(/\s+/g, ' ')) });
   ecoute(panel, 'input', ev => { const e = ev.target; if (e.dataset.f) { S[e.dataset.f] = e.value; tout(); saveSoon() } else if (e.id === 'taille') { S.size = +e.value; e.nextElementSibling.textContent = e.value; tout(); saveSoon() } else if (e.id === 'autre') { S.col = e.value; tout(); saveSoon() } });
   ecoute(panel, 'change', ev => { if (/^(taille|autre)$/.test(ev.target.id)) { ev.target.blur(); chg() } });

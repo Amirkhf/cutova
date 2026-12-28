@@ -15,6 +15,7 @@ import { ofType, STYLES, thumb as vignette } from '../templates/list.js';
 import { EN } from './en.js';
 import { ANIMS, DEGRADES, FORMANIM, FORMES, FR, formeSvg, GRAPHES, ICONES, ILLUS, LIGNES, MOUV, ui } from './formes.js';
 import { COUV, uiBarre } from './icones.js';
+import { poignee, suivre, tirer } from './deplacer.js';
 import { LOGOS } from './logos.js';
 import { BLOCS, blocSel, clair, dessin, EFFETS, EFFETS2, esc, fxObjet, fxTexte, IMG, places, PUCES, puces, src } from './pieces.js';
 import { marked, mesurer, pages, PH, render } from './rendu.js';
@@ -36,8 +37,8 @@ function put(e, html) {
 const jobs = l => (l || []).filter(e => e && (e.role || e.place || e.text || e.dates)).map(e => ({ r: e.role || '', p: e.place || '', d: e.dates || '', l: lignes(e.text) }));
 /** Les données, telles que le site les garde (brouillon, projet en ligne), vers celles de l'éditeur. Les photos sont mises de côté dans IMG. */
 function contenu(d) { const img = 'p' + idCv(); if (d.photo) { IMG[img] = d.photo; IMG[img + 'r'] = d.round || d.photo } return { img: d.photo ? img : null, d: { ...vide(), name: d.name || '', title: d.title || '', email: d.email || '', phone: d.phone || '', city: d.city || '', web: d.link || '', profile: d.profile || '', exp: jobs(d.exp), edu: jobs(d.edu), ...Object.fromEntries(['skills', 'langs', 'hobbies', 'certs'].map(k => [k, liste1(d[k])])) } } }
-const poses = st => { const range = u => { if (!/^data:/.test(u || '')) return u; const id = 'i' + idCv() + Object.keys(IMG).length; IMG[id] = u; return id }; return { mv: st?.mv || {}, els: (st?.els || []).map(e => ({ ...e, ...(e.k === 'img' ? { ref: range(e.ref) } : {}), ...(e.img ? { img: range(e.img) } : {}) })) } };
-const versPoses = S => ({ mv: S.mv, els: S.els.map(e => ({ ...e, ...(e.k === 'img' ? { ref: src(e.ref) } : {}), ...(e.img ? { img: src(e.img) } : {}) })) });
+const poses = st => { const range = u => { if (!/^data:/.test(u || '')) return u; const id = 'i' + idCv() + Object.keys(IMG).length; IMG[id] = u; return id }; return { mv: st?.mv || {}, gr: st?.gr || [], els: (st?.els || []).map(e => ({ ...e, ...(e.k === 'img' ? { ref: range(e.ref) } : {}), ...(e.img ? { img: range(e.img) } : {}) })) } };
+const versPoses = S => ({ mv: S.mv, ...(S.gr?.length ? { gr: S.gr } : {}), els: S.els.map(e => ({ ...e, ...(e.k === 'img' ? { ref: src(e.ref) } : {}), ...(e.img ? { img: src(e.img) } : {}) })) });
 function depuisSt(st) {
   const s = st.s || {}, cvBase = cvBase0;
   return { id: s.id || idCv(), nom: s.nom || '', own: !!st.own, tpl: String(known(s.tpl) ?? 'galerie'), col: s.col || null, font: s.f || s.hf ? [s.hf || cvBase(known(s.tpl) ?? 'galerie').hf, s.f || cvBase(known(s.tpl) ?? 'galerie').f] : null, z: s.zoom || 1, photo: s.photo !== false, une: s.one !== false, ord: s.ord || '', off: s.off ? s.off.split(' ') : [], ad: s.ad || '', ...contenu(st.d || {}), ...poses(st) }
@@ -60,6 +61,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   let S = lireSt(doc?.state || await saved(outil)); if (!G && tpl != null && known(tpl) != null && known(tpl) !== known(S.tpl)) Object.assign(S, { tpl: String(known(tpl)), col: null });
   const exemple = async () => Object.assign(S, contenu(await sampleFor(known(S.tpl)))); if (!S.own && !G) await exemple(); await C.loadFaces();
   put(coque, COQUE); root.append(coque); const feuille = new CSSStyleSheet(); document.adoptedStyleSheets = [...document.adoptedStyleSheets, feuille]; if (box) $('#top').insertBefore(box, $('#dl'));
+  const poig = h('button', { id: 'poig', type: 'button', tabIndex: -1, hidden: true, title: t('Glisser pour déplacer', 'Drag to move'), 'aria-label': t('Glisser pour déplacer', 'Drag to move') }); poig.innerHTML = ui('move');
   const app = $('#app'), panel = $('#panel'), sheet = $('#sheet'), hold = $('#hold'), cv = $('#cv'), tb = $('#tb'), pop = $('#pop'), modal = $('#modal');
   const RAIL = [['modeles', 'Modèles', 'layout-template'], ['infos', 'Mes infos', 'id-card'], ['elements', 'Éléments', 'shapes'], ['texte', 'Texte', 'type'], ['importer', 'Importer', 'cloud-upload'], ['connect', 'Connecteurs', 'link'], ['outils', 'Outils', 'wand-sparkles'], ['mescv', 'Mes CV', 'folder']].filter(([id]) => !G || G.rail.includes(id));
   const COULEURS = ['#131113', '#5f6b51', '#1f6b66', '#1b4b9c', '#2545f0', '#6a2bd0', '#d9417a', '#a32a1d', '#dd3a1e', '#e55a0c', '#ffc20e', '#ffffff'];
@@ -73,14 +75,14 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     ...(G ? {} : { linkedin: ['LinkedIn', 'Mettre votre profil dans le CV', 'Ajouter'],
     calendly: ['Calendly', 'Mettre un lien de rendez-vous dans le CV', 'Ajouter'] })
   };
-  let tab = 'modeles', cat = '', all = '', q = '', filtre = '', sel = null, secSel = null, txtSel = null, zoom = 0, k = 1, recE = [{ k: 'forme', ref: 'Rond' }, { k: 'ligne', ref: 'Trait' }, { k: 'icone', ref: 'phone' }, { k: 'ill', ref: 'laptop' }], H = [], hi = -1, ad = S.ad || '', items = [], plus = false, ia = null, dlApres = false, liste = [], nPages = 1, mort = false;
+  let tab = 'modeles', cat = '', all = '', q = '', filtre = '', sel = null, secSel = null, txtSel = null, bloc = null, multi = null, plusieurs = false, seul = null, zoom = 0, k = 1, recE = [{ k: 'forme', ref: 'Rond' }, { k: 'ligne', ref: 'Trait' }, { k: 'icone', ref: 'phone' }, { k: 'ill', ref: 'laptop' }], H = [], hi = -1, ad = S.ad || '', items = [], plus = false, ia = null, dlApres = false, liste = [], nPages = 1, mort = false;
   const nz = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), phone = () => app.clientWidth < 760, get = p => p.split('.').reduce((o, x) => o?.[x], S.d), set = (p, v) => { const a = p.split('.'), l = a.pop(); a.reduce((o, x) => o[x], S.d)[l] = v }, sorte = () => !!NEW[S.tpl] && !G;
 
   /* ---- historique ---- */
   const mark = () => { $('#undo').disabled = hi < 1; $('#redo').disabled = hi >= H.length - 1 };
   function save() { let j = JSON.stringify(S); if (j === H[hi]) return; if (H.length && !S.own) { S.own = true; j = JSON.stringify(S) } H = H.slice(Math.max(0, hi - 60), hi + 1); H.push(j); hi = H.length - 1; mark(); $('#saved').textContent = t('Enregistré', 'Saved'); if (hi > 0) garder() }
   let tm; const saveSoon = () => { C.live.on?.(); $('#saved').textContent = t('Enregistrement…', 'Saving…'); clearTimeout(tm); tm = setTimeout(save, 600) };
-  function go(n) { save(); if (!H[hi + n]) return; hi += n; S = JSON.parse(H[hi]); if (ia?.fini) ia.fini = 0; sel = secSel = null; draw(); show(1); mark(); garder() }
+  function go(n) { save(); if (!H[hi + n]) return; hi += n; S = JSON.parse(H[hi]); multi = null; plusieurs = false; if (ia?.fini) ia.fini = 0; sel = secSel = null; draw(); show(1); mark(); garder() }
 
   /* ---- page ---- */
   let pret = {}, prep;
@@ -104,10 +106,11 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     const o = z ? [z.startContainer, z.endContainer].map((n, i) => n.nodeType === 3 ? [z.startOffset, z.endOffset][i] : i ? 1e6 : 0) : [0, 0], o2 = z?.collapsed ? [o[0], o[0]] : o;
     IMG.moi = !G && IMG[S.img + 'r'] || '/app/samples/cv-camille.webp'; if (pret.c !== cleP()) preparer(); if (!pret.c) return;
     feuille.replaceSync(places(S.mv?.[S.tpl])); const box = sheet.querySelector('#page') || sheet.appendChild(h('div', { id: 'page' })); let r, n = 2;
-    const essai = q => { r = dessinerPage(q * S.z); muet = true; box.replaceChildren(r.el); muet = false; return n = pages(r, S.une) };
+    const essai = q => { r = dessinerPage(q * S.z); muet = true; box.replaceChildren(r.el); muet = false; return n = pages(r, S.une) }; sheet.classList.add('mesure');
     if (!S.une) essai(1); else { let a = sorte() ? 0 : 3, b = FIT.length - 1; at = Math.max(a, at); if (essai(FIT[at]) === 1) b = at; else a = at + 1; while (a < b) { const m = a + b >> 1; if (essai(FIT[m]) === 1) b = m; else a = m + 1 } if (at !== b || n > 1) essai(FIT[at = b]); if (n > 1) n = pages(r, false) }
+    sheet.classList.remove('mesure');
     nPages = n; r.el.style.height = n * PH + 'px'; for (let i = 1; i < n; i++) r.el.append(h('i.brk', { style: { top: i * PH + 'px' } }));
-    if (!sheet.querySelector('#els')) sheet.append(h('div', { id: 'els' })); els(); size(); if (a) curseurA(a, o2);
+    if (!sheet.querySelector('#els')) sheet.append(h('div', { id: 'els' }), poig); els(); size(); if (a) curseurA(a, o2);
   }
   let at = 3, muet = false;
   function size() {
@@ -132,8 +135,9 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   const boite = (v, l) => `<span class="sz"><button data-a="n-" aria-label="Moins">${ui('minus')}</button><input id="sz" inputmode="numeric" aria-label="${l}" title="${l}" value="${v}"><button data-a="n+" aria-label="Plus">${ui('plus')}</button></span>`, bt = (a, i, l, on) => `<button data-a="${a}" aria-label="${l}" title="${l}" aria-pressed="${!!on}">${i}</button>`, mot = (a, l, on) => `<button class="w" data-a="${a}" aria-pressed="${!!on}">${l}</button>`;
   const ESP = '<svg class="u" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M12 3v9M3 18h18M6 15l-3 3 3 3M18 15l3 3-3 3"/></svg>', DAM = `<svg class="u" viewBox="0 0 24 24" fill="currentColor">${[0, 1, 2, 3].map(x => [0, 1, 2, 3].map(y => (x + y) % 2 ? '' : `<rect x="${2 + x * 5}" y="${2 + y * 5}" width="5" height="5" opacity="${1 - x * .25}"/>`).join('')).join('')}</svg>`;
   const hexa = c => '#' + ((c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(v => Math.round(c.startsWith('color') ? v * 255 : v).toString(16).padStart(2, '0')).join(''));
+  /* `dep` : ce qui se déplace. Un texte bouge seul, un titre emmène sa rubrique, et « Tout le bloc » (`bloc`) change ce choix. */
   /* la cible de la barre : un élément posé, ou un bloc, une rubrique, un titre ou un texte du CV */
-  const cle = () => secSel && (txtSel || secSel), lire = () => cur() || S.mv?.[S.tpl]?.[cle()] || {}, cible = () => cur() || (((S.mv ||= {})[S.tpl] ||= {})[cle()] ||= {});
+  const cle = () => secSel && (txtSel || secSel), dep = () => txtSel && !(bloc ?? txtSel.startsWith('h:')) ? txtSel : secSel, lire = () => cur() || S.mv?.[S.tpl]?.[cle()] || {}, cible = () => cur() || (((S.mv ||= {})[S.tpl] ||= {})[cle()] ||= {});
   const rendre = () => { if (cur()) els(); else draw() }, regle = o => { Object.assign(cible(), o); rendre(); save(); if (tab === 'modeles' && !cur()) show(1) };
   function encre() { const e = cur(); if (e) return { ...e, al: e.al || 'left' }; const n = sheet.querySelector(blocSel(cle())), p = lire(), g = getComputedStyle(n?.querySelector('[data-p]') || n || sheet); return { f: g.fontFamily.split(',')[0].replace(/["']/g, '').replace(/^Cu/, ''), c: hexa(g.color), s: Math.round(parseFloat(g.fontSize) * (!txtSel && p.k || 1)), b: g.fontWeight >= 600, i: g.fontStyle === 'italic', u: p.u, st: p.st, cas: g.textTransform === 'uppercase', al: p.al || ({ center: 'center', right: 'right', justify: 'justify' }[g.textAlign] || 'left'), an: p.an, fx: p.fx, o: p.o, li: p.li, ls: p.ls } }
   const AL = { left: 'start', center: 'center', right: 'end', justify: 'justify' };
@@ -141,16 +145,21 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   function bar() {
     const e = cur(), at = e ? sheet.querySelector(`[data-e="${e.id}"]`) : secSel && sheet.querySelector(blocSel(secSel)); let html = '';
     sheet.querySelectorAll('.pg .on,.pg .vise').forEach(x => x.classList.remove('on', 'vise'));
-    if (at) {
+    if (sel || secSel) multi = null; if (multi && !(multi = multi.filter(c => noeuds(c).length)).length) multi = null;
+    if (multi) {
+      multi.forEach(c => noeuds(c).forEach(n => n.classList.add('on'))); const n = multi.length, g = entier(multi), poses = multi.every(c => c.startsWith('e:'));
+      html = `<button class="grip" data-move aria-label="Glisser pour déplacer" title="Glisser pour déplacer">${ui('move')}</button><span class="lb" data-nt>${n < 2 ? t('Touchez les autres éléments', 'Tap the other items') : t(`${n} éléments`, `${n} items`)}</span>` + (n < 2 ? '' : g ? mot('degrouper', 'Dégrouper') : mot('grouper', 'Grouper', 1)) + (g ? '' : mot('fini', 'Annuler')) + (poses && n > 1 ? '<hr>' + bt('dup', ui('copy'), 'Dupliquer') + bt('del', ui('trash-2'), 'Supprimer') : '');
+    } else if (at) {
       const x = encre(), l = !e && /^p:rows\.(\d+)\./.exec(txtSel || '')?.[1], fixe2 = G?.fixe.includes(secSel), texte = e ? e.k === 'txt' : secSel !== 'ph', rub = !e && !BLOCS[secSel], photo = !e && secSel === 'ph' || e?.k === 'cadre', fixe = e && 'fleche fanim'.includes(e.k), sep = '<hr>';
       if (!e) { sheet.querySelectorAll('.pg ' + blocSel(secSel)).forEach(n => n.classList.add('on')); if (txtSel) sheet.querySelector(blocSel(txtSel))?.classList.add('vise') }
-      html = (e ? '' : `<button class="grip" data-move aria-label="Glisser pour déplacer" title="Glisser pour déplacer">${ui('move')}</button>`)
+      html = (e ? '' : `<button class="grip" data-move aria-label="Glisser pour déplacer" title="Glisser pour déplacer">${ui('move')}</button>` + (txtSel ? `<button class="w" data-a="bloc" aria-pressed="${dep() === secSel}" title="Déplacer tout le bloc, ou seulement ce texte">Tout le bloc</button>` : ''))
+        + (groupeDe(seule()) ? mot('degrouper', 'Dégrouper') : mot('plusieurs', 'Grouper'))
         + (photo ? mot(e ? 'cimg' : 'photo', ui('image') + 'Changer') : '')
         + (texte ? police(x.f) + boite(x.s, 'Taille du texte') + coul(x.c) + bt('gras', '<b>B</b>', 'Gras', x.b) + bt('ital', ui('italic'), 'Italique', x.i) + bt('soul', ui('underline'), 'Souligné', x.u) + bt('barre', ui('strikethrough'), 'Barré', x.st) + bt('casse', '<span>aA</span>', 'Majuscules', x.cas) + bt('p-al', ui('text-align-' + AL[x.al]), 'Alignement') + (e || rub ? bt('p-li', ui('list'), 'Liste', x.li) : '') + bt('p-esp', ESP, 'Espacement') : '')
         + (e?.k === 'graphe' ? boite(e.v ?? 80, 'Niveau en %') : '') + (!texte && e?.c ? `<button data-a="p-col" aria-label="Couleur" title="Couleur"><i class="sw" style="background:${e.c}"></i></button>` : '')
         + bt('p-op', DAM, 'Transparence', x.o != null && x.o < 1) + sep + mot('p-fx', 'Effets', x.fx) + (fixe ? '' : mot('p-an', 'Animer', x.an)) + mot('p-pos', 'Position') + (e || rub ? sep : '') + (e ? bt('dup', ui('copy'), 'Dupliquer') : rub && (G ? G.ajout.includes(secSel) : secSel !== 'profile') ? bt('s-add', ui('plus'), 'Ajouter une ligne') : '') + (l ? bt('l-del', ui('trash-2'), t('Supprimer la ligne', 'Delete this line')) : '') + (G && !e && secSel === 'ph' ? bt('ph-del', ui('trash-2'), 'Supprimer') : '') + (e || rub && !fixe2 ? bt(e ? 'del' : 's-del', ui('trash-2'), e ? 'Supprimer' : 'Enlever la rubrique') : '');
     }
-    const id = sel || cle(); if (id !== tb.id2 && tb.id2 !== undefined) pop.hidden = true; tb.id2 = id;
+    sheet.querySelectorAll('.el.on').forEach(x => { if (x.dataset.e !== sel && !multi?.includes('e:' + x.dataset.e)) x.classList.remove('on') }); poignee(poig, sheet, multi ? cadre(multi) : !e && at && sheet.querySelector(blocSel(dep())), k); const id = multi ? multi.join() : sel || cle(); if (id !== tb.id2 && tb.id2 !== undefined) pop.hidden = true; tb.id2 = id;
     tb.hidden = !html; if (!html) { tb.h = ''; return } if (tb.h !== html) { const l = tb.scrollLeft; put(tb, html); tb.h = html; tb.scrollLeft = l }
     if (phone()) { tb.style.left = tb.style.top = tb.style.maxWidth = ''; return }
     const A = app.getBoundingClientRect(), C = cv.getBoundingClientRect(); tb.style.maxWidth = C.width - 24 + 'px'; tb.style.left = C.left - A.left + (C.width - tb.offsetWidth) / 2 + 'px'; tb.style.top = C.top - A.top + 12 + 'px';
@@ -273,19 +282,23 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     'p-esp': (v, b) => openPop(b, curseur('ls', 'Entre les lettres', -5, 40, Math.round((lire().ls || 0) * 100)) + curseur('lh', 'Entre les lignes', 80, 240, Math.round((lire().lh || (cur() ? 1.2 : 1.4)) * 100))), 'p-op': (v, b) => openPop(b, curseur('o', 'Transparence', 10, 100, Math.round((lire().o ?? 1) * 100))),
     'p-fx': (v, b) => { const tx = cur() ? cur().k === 'txt' : secSel !== 'ph', c = encre().c || '#5f6b51', im = !cur() && S.photo ? `<img src="${esc(src(G ? S.img : 'moi'))}" alt="">` : ''; openPop(b, `<div class="mv fx">${Object.entries(tx ? EFFETS : EFFETS2).map(([id, n]) => `<button data-a="fx" data-v="${id}" aria-pressed="${(lire().fx || '') === id}"><span style="color:${clair(c) ? '#5f6b51' : c}"><i style="${tx ? fxTexte(id) : fxObjet(id)}">${tx ? 'Aa' : cur() ? dessin({ ...cur(), w: 40, h: 40, v: cur().v }) : im}</i></span>${n}</button>`).join('')}</div>`) }, fx: v => { regle({ fx: v }); choisi('.fx button', v) },
     'p-an': (v, b) => openPop(b, `<div class="mv">${Object.entries(MOUV).map(([id, n]) => `<button data-a="ean" data-v="${id}" aria-pressed="${(lire().an || '') === id}"><span class="${id ? 'an-' + id : ''}">${id ? formeSvg('Étoile', '#5f6b51') : ui('x')}</span>${n}</button>`).join('')}</div><p class="note">Visible sur le CV en ligne. Fixe dans le PDF.</p>`), ean: v => { regle({ an: v }); choisi('.mv button', v) },
-    'p-pos': (v, b) => { const e = cur(), L = (a, i, n) => `<button data-a="${a}">${ui(i)}${n}</button>`, m = S.mv?.[S.tpl]?.[secSel]; openPop(b, `<div class="ls">${e ? L('front', 'bring-to-front', 'Mettre devant') + L('behind', 'layers', 'Mettre derrière') : ''}${!G && !e && !BLOCS[secSel] ? L('s-up', 'arrow-up', 'Monter la rubrique') + L('s-dn', 'arrow-down', 'Descendre la rubrique') : ''}${secSel === 'name' && !e ? L('inv', 'arrow-left-right', 'Inverser prénom et nom') : ''}${L('mid', 'align-center-vertical', 'Centrer sur la page')}${m?.x || m?.y ? L('b0', 'undo-2', 'Remettre à sa place') : ''}</div>`) },
+    'p-pos': (v, b) => { const e = cur(), L = (a, i, n) => `<button data-a="${a}">${ui(i)}${n}</button>`, m = S.mv?.[S.tpl]?.[dep()]; openPop(b, `<div class="ls">${e ? L('front', 'bring-to-front', 'Mettre devant') + L('behind', 'layers', 'Mettre derrière') : ''}${!G && !e && !BLOCS[secSel] ? L('s-up', 'arrow-up', 'Monter la rubrique') + L('s-dn', 'arrow-down', 'Descendre la rubrique') : ''}${secSel === 'name' && !e ? L('inv', 'arrow-left-right', 'Inverser prénom et nom') : ''}${L('mid', 'align-center-vertical', 'Centrer sur la page')}${m?.x || m?.y ? L('b0', 'undo-2', 'Remettre à sa place') : ''}</div>`) },
     front: () => { const e = cur(); S.els = [...S.els.filter(x => x !== e), e]; els(); save() }, behind: () => { const e = cur(); S.els = [e, ...S.els.filter(x => x !== e)]; els(); save() },
-    mid: () => { const e = cur(); if (e) { e.x = 397 - e.w / 2; els(); save(); return } const r = sheet.querySelector(blocSel(secSel)).getBoundingClientRect(), p = place(); p.x = Math.round((p.x || 0) + 397 - (r.left + r.width / 2 - sheet.getBoundingClientRect().left) / k); pop.hidden = true; chg() },
-    dup: () => { const e = cur(), n = { ...e, id: e.id + 'x' + S.els.length, x: e.x + 24, y: e.y + 24 }; S.els.push(n); sel = n.id; els(); save() }, del: () => { S.els = S.els.filter(e => e.id !== sel); sel = null; pop.hidden = true; els(); save() },
+    mid: () => { const e = cur(); if (e) { e.x = 397 - e.w / 2; els(); save(); return } const n = sheet.querySelector(blocSel(dep())), r = n.getBoundingClientRect(), p = place(); p.x = Math.round((p.x || 0) + (397 - (r.left + r.width / 2 - sheet.getBoundingClientRect().left) / k) / (n.currentCSSZoom || 1)); pop.hidden = true; chg() },
+    plusieurs: () => { const c = seule(); pop.hidden = true; plusieurs = true; multi = [...groupeDe(c) || [c]]; sel = secSel = txtSel = null; document.activeElement?.blur?.(); els() }, fini: () => { multi = null; plusieurs = false; els() },
+    grouper: () => { S.gr = [...(S.gr || []).filter(g => !g.some(c => multi.includes(c))), [...multi]]; plusieurs = false; seul = null; els(); save(); toast(t('Groupé. Ces éléments bougent ensemble.', 'Grouped. These items move together.')) },
+    degrouper: () => { const l = multi || [seule()]; S.gr = S.gr.filter(g => !g.some(c => l.includes(c))); multi = null; seul = null; els(); save(); toast(t('Dégroupé. Chaque élément bouge seul.', 'Ungrouped. Each item moves on its own.')) },
+    dup: () => { if (multi) { const g = entier(multi), l = S.els.filter(e => multi.includes('e:' + e.id)).map((e, i) => ({ ...e, id: idCv() + i, x: e.x + 24, y: e.y + 24 })); S.els.push(...l); multi = l.map(e => 'e:' + e.id); if (g) S.gr = [...S.gr, [...multi]]; els(); return save() } const e = cur(), n = { ...e, id: e.id + 'x' + S.els.length, x: e.x + 24, y: e.y + 24 }; S.els.push(n); sel = n.id; els(); save() }, del: () => { const l = multi || ['e:' + sel]; S.els = S.els.filter(e => !l.includes('e:' + e.id)); multi = null; sel = null; pop.hidden = true; els(); save() },
     's-up': () => mv(-1), 's-dn': () => mv(1), 's-del': () => { S.off.push(secSel); toast(t(`${TITRES[secSel]} : enlevé. Le panneau Texte permet de le remettre.`, `${tr1(TITRES[secSel])}: removed. You can put it back from the Text panel.`)); secSel = null; chg() }, 's-add': () => { A.jadd(secSel) },
     'l-del': () => { const i = +txtSel.split('.')[1]; pop.hidden = true; A.jdel('rows.' + i) }, 'ph-del': () => { S.img = null; secSel = null; pop.hidden = true; chg() },
     jadd: v => { if (G) { if (!G.ajoute?.(S, v)) S.d[v].push(t('À compléter', 'To complete')); return chg() } if (v === 'exp' || v === 'edu') decale(v, 0, 1), S.d[v].unshift({ r: v === 'exp' ? t('Votre poste', 'Your job') : t('Votre diplôme', 'Your degree'), p: v === 'exp' ? t('Entreprise, ville', 'Company, city') : t('École, ville', 'School, city'), d: String(new Date().getFullYear()), l: v === 'exp' ? [t('Ce que vous avez fait', 'What you did')] : [] }); else S.d[v].push(t('À compléter', 'To complete')); chg() }, jdel: v => { const [a, i] = v.split('.'); decale(a, +i, -1); S.d[a].splice(+i, 1); chg() },
     sec: v => { S.off = S.off.filter(x => x !== v); if (G && !S.d[v]?.length && v !== 'when') S.d[v] = Array.isArray(S.d[v]) ? [t('À compléter', 'To complete')] : t('À compléter', 'To complete'); else if (!G && !S.d[v].length) { if (v === 'profile') S.d.profile = t('Vous en deux phrases', 'You in two sentences'); else if (v === 'exp' || v === 'edu') return A.jadd(v); else S.d[v] = [v === 'certs' ? t('Permis B', 'Driving licence') : t('À compléter', 'To complete')] } secSel = v; txtSel = sel = null; chg(); sheet.querySelector(`[data-s="${v}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) },
     kw: v => { S.d.skills.push(v[0].toUpperCase() + v.slice(1)); chg() }, col: v => { S.col = v; chg(); choisi('.sws button', v) }, col0: () => { S.col = null; chg(); choisi('.sws button', cvBase(S.tpl).col) }, font: v => { S.font = PAIRES[v].slice(0, 2); chg(); choisi('.fonts button', v) }, font0: () => { S.font = null; chg(); choisi('.fonts button', '') }, ph: () => { S.photo = !S.photo; chg() }, une: () => { S.une = !S.une; chg() },
     file: () => image('add'), photo: () => image('cv'), cimg: () => image('el'),
-    new: () => { garder(); if (G) { S = { ...S, id: idCv(), nom: '', off: [], els: [], mv: {}, own: true, d: G.neuf(structuredClone(S.d)) }; tab = 'infos'; sel = secSel = txtSel = null; chg(); return nomme() } S = { ...S, id: idCv(), nom: '', off: [], ord: '', els: [], mv: {}, own: true, d: { ...vide(), name: t('Prénom Nom', 'First Last'), title: t('Votre métier', 'Your job'), profile: t('Vous en deux phrases', 'You in two sentences'), exp: [{ r: t('Votre poste', 'Your job'), p: t('Entreprise, ville', 'Company, city'), d: '2026', l: [t('Ce que vous avez fait', 'What you did')] }], edu: [{ r: t('Votre diplôme', 'Your degree'), p: t('École, ville', 'School, city'), d: '2026', l: [] }], skills: [t('À compléter', 'To complete')] } }; tab = 'infos'; sel = secSel = null; chg(); nomme() },
+    new: () => { garder(); if (G) { S = { ...S, id: idCv(), nom: '', off: [], els: [], mv: {}, gr: [], own: true, d: G.neuf(structuredClone(S.d)) }; tab = 'infos'; sel = secSel = txtSel = null; chg(); return nomme() } S = { ...S, id: idCv(), nom: '', off: [], ord: '', els: [], mv: {}, gr: [], own: true, d: { ...vide(), name: t('Prénom Nom', 'First Last'), title: t('Votre métier', 'Your job'), profile: t('Vous en deux phrases', 'You in two sentences'), exp: [{ r: t('Votre poste', 'Your job'), p: t('Entreprise, ville', 'Company, city'), d: '2026', l: [t('Ce que vous avez fait', 'What you did')] }], edu: [{ r: t('Votre diplôme', 'Your degree'), p: t('École, ville', 'School, city'), d: '2026', l: [] }], skills: [t('À compléter', 'To complete')] } }; tab = 'infos'; sel = secSel = null; chg(); nomme() },
     ouvrir: async v => { const st = await C.kv.get(rang.un + v); if (!st || v === S.id) return; garder(); S = lireSt(st); S.id = v; sel = secSel = null; H = []; hi = -1; draw(); show(1); save(); garder(); nomme() },
     oublier: async v => { liste = liste.filter(c => c.id !== v); show(1); await C.kv.del(rang.un + v); C.kv.put(rang.liste, liste) },
+    bloc: () => { bloc = dep() !== secSel; bar() },
     b0: () => { const p = place(); delete p.x; delete p.y; pop.hidden = true; chg() }, inv: () => { const w = S.d.name.trim().split(/\s+/); if (w.length > 1) S.inv ? w.unshift(w.pop()) : w.push(w.shift()); S.inv = !S.inv; S.d.name = w.join(' '); chg() },
     'z-': () => { zoom = Math.max(.25, k - .1); size() }, 'z+': () => { zoom = Math.min(2, k + .1); size() }, z0: () => { zoom = 0; size() },
     dl: () => { dialog(); fautesVue() }, pdf: (v, b) => sortie(b, async () => [await enPdf(), 'pdf']), word: (v, b) => sortie(b, async () => { if (G) return [await G.word(S), 'docx']; const st = versSt(S, 1), m = cvBase(S.tpl); return [await cvWord(st.d, { col: NEW[S.tpl] ? deep(S.col || m.col) : S.col || m.col, font: m.f, title: m.hf, photo: S.photo }, st.s), 'docx'] }),
@@ -301,18 +314,46 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     close: () => { modal.hidden = true }
   };
   if (G) Object.assign(A, G.actions(E));
-  const place = () => ((S.mv ||= {})[S.tpl] ||= {})[secSel] ||= {}, choisi = (q, v) => pop.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  const place = () => ((S.mv ||= {})[S.tpl] ||= {})[dep()] ||= {}, choisi = (q, v) => pop.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   const curseur = (id, l, a, b, v) => `<label class="cu"><span>${l}</span><input type="range" data-r="${id}" min="${a}" max="${b}" value="${v}"><output>${v}</output></label>`;
   function nombre(n) { if (!Number.isFinite(n)) return bar(); if (!cur() && !secSel) { S.z = Math.max(70, Math.min(140, Math.round(n))) / 100; return chg() } if (cur()?.k === 'graphe') return regle({ v: Math.max(0, Math.min(100, Math.round(n))) }); n = Math.max(6, Math.min(200, Math.round(n))); if (!cur() && !txtSel && !BLOCS[secSel]) regle({ k: +((lire().k || 1) * n / encre().s).toFixed(3) }); else regle({ s: n }) }
   ecoute(tb, 'change', ev => { if (ev.target.id === 'sz') nombre(parseFloat(ev.target.value)) });
-  /* déplacer un bloc du CV : en glissant le bloc à la souris, ou avec la poignée au doigt */
-  function glisse(ev, poignee) {
-    const n = sheet.querySelector(blocSel(secSel)), x0 = ev.clientX, y0 = ev.clientY, o = { x: 0, y: 0, ...S.mv?.[S.tpl]?.[secSel] }, R = n.getBoundingClientRect(), P = sheet.getBoundingClientRect(), c0 = (R.left + R.width / 2 - P.left) / k; let on = false, x, y;
-    const move = m => { x = (m.clientX - x0) / k; y = (m.clientY - y0) / k; if (!on) { if (Math.hypot(m.clientX - x0, m.clientY - y0) < (poignee ? 2 : 6)) return; on = true; document.activeElement?.blur?.(); sheet.classList.add('drag'); n.classList.add('on') } m.preventDefault(); getSelection().removeAllRanges(); const mid = Math.abs(c0 + x - 397) < 7; if (mid) x = 397 - c0; sheet.classList.toggle('mid', mid); n.style.translate = `${o.x + x}px ${o.y + y}px`; tb.style.visibility = 'hidden' };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); sheet.classList.remove('mid', 'drag'); tb.style.visibility = ''; if (on) { Object.assign(place(), { x: Math.round(o.x + x), y: Math.round(o.y + y) }); dragged = true; setTimeout(() => dragged = false, 50); chg() } };
-    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  /* déplacer un texte ou un bloc : en le glissant à la souris, ou avec une poignée (souris ou doigt) */
+  const glisse = (ev, seuil) => deplace(ev, multi || [dep()], seuil);
+  function deplace(ev, cles, seuil, sinon) {
+    const tous = cles.map(c => ({ c, l: noeuds(c) })).filter(x => x.l.length), n = tous.filter(x => !tous.some(y => y !== x && y.l[0].contains(x.l[0]))).map(({ c, l }) => { const e = c.startsWith('e:') && S.els.find(z => 'e:' + z.id === c), m = e || S.mv?.[S.tpl]?.[c]; return { c, l, e, x: m?.x || 0, y: m?.y || 0, z: e ? 1 : l[0].currentCSSZoom || 1 } }); if (!n.length) return;
+    tirer(ev, {
+      sheet, n: cadre(cles), k, seuil, pages: nPages, debut: () => { n.forEach(o => o.l.forEach(x => x.classList.add('on'))); tb.style.visibility = 'hidden' }, apres: () => { tb.style.visibility = '' }, sinon,
+      pose: (x, y) => { for (const o of n) { const a = o.x + x / o.z + 'px', b = o.y + y / o.z + 'px'; for (const e of o.l) if (o.e || o.c.startsWith('p:')) { if (!o.e) e.style.position = 'relative'; e.style.left = a; e.style.top = b } else e.style.translate = a + ' ' + b } poig.style.translate = `${x}px ${y}px` },
+      fin: (x, y) => { for (const o of n) Object.assign(o.e || (((S.mv ||= {})[S.tpl] ||= {})[o.c] ||= {}), { x: Math.round(o.x + x / o.z), y: Math.round(o.y + y / o.z) }); dragged = true; setTimeout(() => dragged = false, 50); chg() }
+    });
   }
-  ecoute(tb, 'pointerdown', ev => { if (ev.target.closest('[data-move]')) { ev.preventDefault(); glisse(ev, true) } });
+
+  /* ---- plusieurs éléments à la fois. Une clé : `e:id` pour un élément posé, sinon celle de `blocSel` (texte, bloc, rubrique). `S.gr` : les groupes. ---- */
+  const noeuds = c => [...sheet.querySelectorAll(c.startsWith('e:') ? `[data-e="${c.slice(2)}"]` : '.pg ' + blocSel(c))];
+  const cadre = l => ({ getBoundingClientRect: () => { const r = l.flatMap(noeuds).map(e => e.getBoundingClientRect()), a = Math.min(...r.map(x => x.left)), b = Math.min(...r.map(x => x.top)); return { left: a, top: b, width: Math.max(...r.map(x => x.right)) - a, height: Math.max(...r.map(x => x.bottom)) - b } } });
+  const groupeDe = c => { const g = S.gr?.find(g => g.includes(c))?.filter(x => noeuds(x).length); return g?.length > 1 ? g : null }, entier = l => { const g = groupeDe(l[0]); return !!g && g.length === l.length && g.every(c => l.includes(c)) };
+  const cleDe = n => { const e = n.closest('.el'); if (e) return 'e:' + e.dataset.e; if (!n.closest('#page')) return null; const b = n.closest('[data-b]')?.dataset.b, p = n.closest('[data-p]'); return b === 'name' || b === 'ti' ? b : p ? 'p:' + p.dataset.p : b || n.closest('[data-s]')?.dataset.s || null };
+  const seule = () => cur() ? 'e:' + sel : dep();
+  function choisir(c) { multi = null; plusieurs = false; sel = secSel = txtSel = null; if (c.startsWith('e:')) sel = c.slice(2); else { const n = noeuds(c)[0]; if (c.startsWith('p:')) txtSel = c; secSel = txtSel ? n.closest('[data-b]')?.dataset.b || n.closest('[data-s]')?.dataset.s : c } els() }
+  function ajouter(c) { const l = multi || [seule()].filter(Boolean), g = groupeDe(c) || [c]; multi = l.includes(c) ? l.filter(x => !g.includes(x)) : [...l, ...g.filter(x => !l.includes(x))]; if (!multi.length) multi = null; sel = secSel = txtSel = null; els() }
+  /** Un appui sur la page qui concerne plusieurs éléments. Rend `true` s'il est traité ici. */
+  function appui(ev) {
+    const c = cleDe(ev.target), el = ev.target.closest('.el'), souris = ev.pointerType === 'mouse', bout = el && ev.target.closest('[data-h]'); if (bout) return false;
+    if (ev.shiftKey || plusieurs) { if (c) { ev.preventDefault(); document.activeElement?.blur?.(); ajouter(c); return true } plusieurs = false }
+    const deja = !!c && !!multi?.includes(c), g = c && groupeDe(c); if (!c || !deja && (!g || seul === c)) { multi = null; if (c !== seul) seul = null; if (!c && souris) lasso(ev); return false }
+    if (!deja) { multi = [...g]; sel = secSel = txtSel = null; seul = null; els() } const isole = () => { if (deja) { seul = g ? c : null; choisir(c) } };
+    if (el) ev.preventDefault(); if (el || souris) deplace(ev, multi, 6, isole); else isole(); return true;
+  }
+  /** Depuis un endroit vide : un cadre tiré à la souris prend tout ce qu'il contient. */
+  function lasso(ev) {
+    const P = cv.getBoundingClientRect(), b = h('div', { id: 'lasso' }), x0 = ev.clientX, y0 = ev.clientY; let r;
+    suivre(ev, 6, m => { if (!r) { cv.append(b); document.activeElement?.blur?.() } r = { l: Math.min(x0, m.clientX), t: Math.min(y0, m.clientY), r: Math.max(x0, m.clientX), b: Math.max(y0, m.clientY) }; Object.assign(b.style, { left: r.l - P.left + cv.scrollLeft + 'px', top: r.t - P.top + cv.scrollTop + 'px', width: r.r - r.l + 'px', height: r.b - r.t + 'px' }) }, on => {
+      b.remove(); if (!on) return; dragged = true; setTimeout(() => dragged = false, 50); const l = new Set(); for (const n of sheet.querySelectorAll('.el,.pg [data-p],.pg [data-b=ph]')) { const q = n.getBoundingClientRect(); if (q.width && q.left >= r.l && q.right <= r.r && q.top >= r.t && q.bottom <= r.b) { const c = cleDe(n); (groupeDe(c) || [c]).forEach(x => l.add(x)) } }
+      if (l.size === 1) choisir([...l][0]); else if (l.size) { multi = [...l]; sel = secSel = txtSel = null; els() }
+    });
+  }
+  ecoute(tb, 'pointerdown', ev => { if (ev.target.closest('[data-move]')) { ev.preventDefault(); glisse(ev, 2) } });
   const mv = n => {
     const me = sheet.querySelector(`[data-s="${secSel}"]`), l = [...new Set([...me.parentNode.children].map(x => x.dataset.s).filter(Boolean))], i = l.indexOf(secSel), j = i + n; if (!l[j]) return toast(t('Elle est déjà au bout de sa colonne.', 'It is already at the end of its column.'));
     [l[i], l[j]] = [l[j], l[i]]; const was = S.ord; S.ord = [...l, ...was.split(' ').filter(x => x && !l.includes(x))].join(' '); draw(); const now = [...sheet.querySelectorAll('[data-s]')].map(x => x.dataset.s).filter(x => l.includes(x)), ok = now.indexOf(secSel) < now.indexOf(l[i]) === n < 0;
@@ -342,7 +383,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     sel = secSel = null; els(); return (await import('./export.js')).pdfDe(sheet, { titre: titre(), auteur: G ? G.auteur(S) : S.d.name, n: nPages, k, S });
   }
   /* les styles suivent leur ligne quand on en ajoute ou en retire une */
-  function decale(l, i, n) { txtSel = null; for (const t in S.mv || {}) S.mv[t] = Object.fromEntries(Object.entries(S.mv[t]).flatMap(([c, p]) => { const m = c.match(/^p:(\w+)\.(\d+)(.*)$/); if (!m || m[1] !== l || +m[2] < i) return [[c, p]]; return n < 0 && +m[2] === i ? [] : [[`p:${l}.${+m[2] + n}${m[3]}`, p]] })) }
+  function decale(l, i, n) { txtSel = multi = null; const suit = c => { const m = c.match(/^p:(\w+)\.(\d+)(.*)$/); return !m || m[1] !== l || +m[2] < i ? c : n < 0 && +m[2] === i ? null : `p:${l}.${+m[2] + n}${m[3]}` }; S.gr = (S.gr || []).map(g => g.map(suit).filter(Boolean)).filter(g => g.length > 1); for (const t in S.mv || {}) S.mv[t] = Object.fromEntries(Object.entries(S.mv[t]).flatMap(([c, p]) => { const d = suit(c); return d ? [[d, p]] : [] })) }
   let last = 'modeles', dragged = false;
   ecoute(app, 'click', ev => {
     if (dragged) { dragged = false; return }
@@ -351,8 +392,8 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     const b = ev.target.closest('[data-a]'); if (b) { if (tab) last = tab; A[b.dataset.a]?.(b.dataset.v, b); return }
   });
   ecoute(cv, 'pointerdown', ev => {
-    if (ev.target.closest('#tb,#pop')) return; pop.hidden = true; const h = ev.target.closest('[data-h]'), el = ev.target.closest('.el');
-    if (!el) { const s = ev.target.closest('[data-s]'), b = ev.target.closest('#sheet [data-b]')?.dataset.b, edite = ev.target.closest('[data-p]') && ev.target.closest('[data-p]') === document.activeElement; sel = null; const f = ev.target.closest('[data-p]'); secSel = b || (s ? s.dataset.s : null); txtSel = b === 'name' || b === 'ti' || !secSel ? null : f ? 'p:' + f.dataset.p : !b && ev.target.closest('[data-h]') ? 'h:' + secSel : null; if (phone() && tab && ev.target.closest('#sheet')) { tab = ''; show() } els(); if (secSel && ev.pointerType === 'mouse' && !edite) glisse(ev); return }
+    if (ev.target.closest('#tb,#pop')) return; if (ev.target.closest('#poig')) { ev.preventDefault(); return glisse(ev, 2) } pop.hidden = true; if (appui(ev)) return; const h = ev.target.closest('[data-h]'), el = ev.target.closest('.el');
+    if (!el) { const s = ev.target.closest('[data-s]'), b = ev.target.closest('#sheet [data-b]')?.dataset.b, edite = ev.target.closest('[data-p]') && ev.target.closest('[data-p]') === document.activeElement; sel = null; const f = ev.target.closest('[data-p]'), avant = secSel; secSel = b || (s ? s.dataset.s : null); if (secSel !== avant) bloc = null; txtSel = b === 'name' || b === 'ti' || !secSel ? null : f ? 'p:' + f.dataset.p : !b && ev.target.closest('[data-h]') ? 'h:' + secSel : null; if (phone() && tab && ev.target.closest('#sheet')) { tab = ''; show() } els(); if (secSel && ev.pointerType === 'mouse' && !edite) glisse(ev); return }
     const e = S.els.find(x => x.id === el.dataset.e), was = sel === e.id; if (was && !h && e.k === 'txt' && document.activeElement?.closest?.('.txt')) return;
     ev.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (!was) { sel = e.id; secSel = null; if (phone() && tab) { tab = ''; show() } els() }
@@ -419,12 +460,12 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   ecoute(window, 'pagehide', () => save());
   ecoute(window, 'keydown', ev => {
     if (document.querySelector('.cl-modal,dialog[open]')) return; const typing = ev.target.closest?.('input,textarea,[contenteditable=true]');
-    if (ev.key === 'Escape') { if (!modal.hidden) return A.close(); if (typing) ev.target.blur(); sel = secSel = null; pop.hidden = true; els(); return }
+    if (ev.key === 'Escape') { if (!modal.hidden) return A.close(); if (typing) ev.target.blur(); sel = secSel = multi = null; plusieurs = false; pop.hidden = true; els(); return }
     if (G && ev.target.dataset?.p && clavier(ev)) return ev.preventDefault();
     if (ev.key === 'Enter' && ev.target.dataset?.p) { ev.preventDefault(); const p = ev.target.dataset.p, m = p.match(/^(.*)\.(\d+)$/); if (m && get(p).trim()) { get(m[1]).splice(+m[2] + 1, 0, ''); if (G) decale(m[1], +m[2] + 1, 1); const np = `${m[1]}.${+m[2] + 1}`; neuve(np) } else ev.target.blur(); return }
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); go(ev.shiftKey ? 1 : -1); return }
-    if (typing || !cur()) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-    if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); A.del() } else if (d) { ev.preventDefault(); const s = ev.shiftKey ? 10 : 1; cur().x += d[0] * s; cur().y += d[1] * s; els(); saveSoon() }
+    if (typing || !cur() && !multi) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); if (cur() || multi.every(c => c.startsWith('e:'))) A.del() } else if (d) { ev.preventDefault(); const s = ev.shiftKey ? 10 : 1; if (multi) { for (const c of multi) { const e = S.els.find(x => 'e:' + x.id === c) || (((S.mv ||= {})[S.tpl] ||= {})[c] ||= {}); e.x = (e.x || 0) + d[0] * s; e.y = (e.y || 0) + d[1] * s } draw(); return saveSoon() } cur().x += d[0] * s; cur().y += d[1] * s; els(); saveSoon() }
   });
   ecoute(cv, 'scroll', bar, { passive: true });
   const imgs = () => Object.keys(IMG).filter(x => x[0] === 'i' && !x.endsWith('r') && !IMG[x + 'r']), titre = () => S.nom.trim() || (G ? G.titre(S) : `CV ${S.d.name}`.trim()), nomme = () => { $('#docname').value = titre() };

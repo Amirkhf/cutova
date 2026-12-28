@@ -161,6 +161,7 @@ test("CV, lettre : la colonne de couleur commence au bord de la page", async ({ 
     await open(page, id);
     await page.locator(`[data-a=tpl][data-v="${tpl}"]`).click();
     await expect(page.locator(`[data-a=tpl][data-v="${tpl}"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#sheet .bg1 svg").first().waitFor();
     await expect.poll(() => page.evaluate(() => { const l = (s: string) => document.querySelector(s)!.getBoundingClientRect().left; return Math.abs(l("#sheet .bg1 svg") - l("#sheet")); }), { message: id }).toBeLessThan(1);
   }
 });
@@ -339,5 +340,73 @@ test("rapport : on écrit sur la page de garde et dans le texte, on annule, le P
   await page.locator("#tool[data-ready]").waitFor();
   await expect(page.locator("#garde [data-p=title]")).toHaveText("Stage au musée");
   await expect(page.locator("#corps")).toContainText("Une phrase ajoutée.");
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+/** Fait glisser le début d'un élément et attend que la page soit redessinée. */
+async function glisse(page: Page, sel: string, dx: number, dy: number) {
+  const b = (await page.locator(sel).first().boundingBox())!;
+  const x = b.x + Math.min(b.width / 2, 20);
+  const y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+}
+const place = async (page: Page, sel: string) => {
+  const b = (await page.locator(sel).first().boundingBox())!;
+  return [Math.round(b.x), Math.round(b.y)];
+};
+
+test("CV : un texte se déplace seul, puis un groupe bouge ensemble et se dégroupe", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "cv");
+  const [a, b] = ['.pg [data-p="exp.0.r"]', '.pg [data-p="exp.0.p"]'];
+  await page.locator(a).waitFor();
+  const [a0, b0] = [await place(page, a), await place(page, b)];
+  await glisse(page, a, 40, 30);
+  await expect.poll(async () => (await place(page, a))[1] - a0[1]).toBeGreaterThan(27);
+  expect(await place(page, b)).toEqual(b0);
+  await page.locator("#undo").click();
+  await expect.poll(() => place(page, a)).toEqual(a0);
+
+  await page.locator(a).click();
+  await page.locator("#tb [data-a=plusieurs]").click();
+  await page.locator(b).click();
+  await page.locator("#tb [data-a=grouper]").click();
+  await glisse(page, "#poig", 0, 40);
+  await expect.poll(async () => (await place(page, b))[1] - b0[1]).toBeGreaterThan(37);
+  expect((await place(page, a))[1] - a0[1]).toBeGreaterThan(37);
+  expect((await cvPdf(page)).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await page.locator(a).click();
+  await page.locator("#tb [data-a=degrouper]").click();
+  await page.keyboard.press("Escape");
+  const b1 = await place(page, b);
+  await glisse(page, a, 40, 0);
+  await expect.poll(async () => (await place(page, a))[0] - a0[0]).toBeGreaterThan(37);
+  expect(await place(page, b)).toEqual(b1);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("rapport : déplacer un texte de la garde et un bloc du document", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "document");
+  const [t, s] = ["#garde [data-p=title]", "#garde [data-p=sub]"];
+  const [t0, s0] = [await place(page, t), await place(page, s)];
+  await glisse(page, s, 50, 40);
+  await expect.poll(async () => (await place(page, s))[0] - s0[0]).toBeGreaterThan(47);
+  expect(await place(page, t)).toEqual(t0);
+  const premier = await page.locator("#corps h1").first().textContent();
+  await page.locator("#corps h1").nth(1).hover();
+  await page.locator("#poig").focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#corps h1").nth(1)).toHaveText(premier!);
+  expect((await cvPdf(page)).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await expect.poll(async () => (await place(page, s))[0] - s0[0]).toBeGreaterThan(47);
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });

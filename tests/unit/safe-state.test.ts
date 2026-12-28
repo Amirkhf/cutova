@@ -39,6 +39,10 @@ describe("safeState", () => {
     expect(s.els).toEqual([{ id: "a", k: "txt", t: "<b>", x: 0, y: 0, w: 100 }, { id: "n2", k: "ill", ref: "Rond", x: 0, y: 0, w: 100, h: 100 }, { id: "n3", k: "txt", t: "R", lien: "https://calendly.com/a/b", x: 0, y: 0, w: 100 }]);
     expect(s.s).toMatchObject({ ord: "exp edu", off: "" });
   });
+  it("places et groupes : seulement des nombres et des clés connues", () => {
+    expect(safeState("cover-letter", { gr: [["e:a1", "p:to.0", '"]{}', 3], ["name"], "x"] }, clean).gr).toEqual([["e:a1", "p:to.0"]]);
+    expect(safeState("write-document", { pos: { title: { x: 12, y: "a", w: 1e9, c: inject }, autre: { x: 1 } } }, clean).pos).toEqual({ title: { x: 12 } });
+  });
   it("rapport : le texte est nettoyé", () => {
     expect(safeState("write-document", { html: "<p>a</p><script>x</script>", font: "Lora", cover: true, tpl: "<b>", size: 900, x: { y: 1 } }, clean)).toEqual({ html: "<p>a</p>", title: "", sub: "", by: "", info: "", font: "Lora", cover: true, tpl: "sobre", size: 15 });
   });
