@@ -36,7 +36,7 @@ test("affiche : la police choisie s'applique, et revient après un rechargement"
   expect(heavy, "le catalogue ne pèse rien tant qu'on ne l'ouvre pas").toEqual([]);
   await page.getByRole("button", { name: "Texte", exact: true }).click();
   await page.locator(".side .card2").first().click();
-  await choose(page, page.locator(".props .fontb"), "Abril Fatface");
+  await choose(page, page.locator("#tb .fontb"), "Abril Fatface");
   expect(await loaded(page, "CuAbrilFatface")).toBe(true);
   expect(heavy.filter((u) => u.includes("/g/")).every((u) => u.includes("AbrilFatface"))).toBe(true);
   await page.waitForTimeout(1200);
@@ -48,7 +48,7 @@ test("la liste : familles, recherche sans accent ni espace, récentes, raccourci
   await open(page, "/fr/outils/creer-affiche/");
   await page.getByRole("button", { name: "Texte", exact: true }).click();
   await page.locator(".side .card2").first().click();
-  const button = page.locator(".props .fontb"), box = page.getByRole("dialog", { name: "Choisir une police" }), rows = box.locator(".fontl button:visible");
+  const button = page.locator("#tb .fontb"), box = page.getByRole("dialog", { name: "Choisir une police" }), rows = box.locator(".fontl button:visible");
   await button.click();
   await expect(rows.first().locator("svg")).toBeVisible();
   await box.getByRole("button", { name: "Manuscrites" }).click();

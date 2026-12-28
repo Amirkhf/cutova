@@ -1,0 +1,38 @@
+/* Éditeurs de design (coque.js) : la présentation vient de editeur.css, ici seulement ce qui leur est propre. */
+#tool #dsed{
+#app{grid-template-rows:64px minmax(0,1fr) auto;gap:0;align-items:stretch}#cvrail,#panel{grid-row:2/4}
+.side{position:static;max-height:none;display:block;border:0;border-radius:0;background:none;padding:4px 14px 40px 4px}.side>*+*{margin-top:18px}
+#top{min-width:0}#undo{margin:0;padding:0;color:inherit}.hist button:disabled{opacity:.3}#docname{min-height:0;height:42px;background:none;border-color:transparent;border-radius:10px;font-weight:600}#docname:hover,#docname:focus{border-color:var(--line)}
+#cv{border-radius:0;background:none;padding:0;min-height:0;overflow:auto;place-items:initial}
+.view{margin:auto;border:solid transparent;border-width:80px 36px 40px;box-sizing:content-box;box-shadow:none;background:none}.view .canvas-container{box-shadow:0 2px 6px #0001,0 18px 50px #1311131f}.view canvas{max-width:none;max-height:none}
+/* réglages de l'élément, dans le panneau */
+.pop{display:grid;gap:18px}.side>.pop{margin-top:0}.tuning>h2,.tuning .side>:not(.pop){display:none}.pop>.row{justify-content:space-between;flex-wrap:nowrap}.pop>.row h3{font-size:20px;font-weight:750;letter-spacing:-.03em}
+/* choix côte à côte, sans case seule qui s'étire */
+.pop .seg{display:grid;grid-template-columns:1fr 1fr}
+/* barre au-dessus de la page */
+#tb{top:76px;left:calc(432px + (100% - 432px)/2);translate:-50% 0;max-width:calc(100% - 456px)}.shut #tb{left:calc(84px + (100% - 84px)/2);max-width:calc(100% - 108px)}
+#tb .fontb{width:138px;min-width:0;height:38px;min-height:0;display:block;font-size:15px;border-width:1px;border-radius:11px;padding:0 28px 0 10px}#tb .sz input{width:42px;min-height:0;border:0;background:none;padding:0}
+#tb .ca .u{display:none}#tb .ca:not(:has(b)) i{width:24px;height:24px;border-radius:50%}#tb .w{width:auto;margin:0}
+#pop{width:332px;max-height:min(70vh,600px);overflow:auto;scrollbar-width:thin}#pop>*+*{margin-top:16px}#pop.dlp{width:372px}#pop .row{gap:6px}#pop .grp h3{font-size:15px}#pop .grp+.grp{border:0;padding:0}
+.ls{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ls button{display:flex;align-items:center;gap:9px;padding:9px 8px;border-radius:10px;font-weight:600;font-size:14.5px;text-align:left}.ls button:hover{background:var(--menu)}
+.pill.cont{width:100%;margin-top:10px;border:1px solid var(--line)}
+/* calques, étiquettes, formes */
+.lay{display:grid;gap:6px}.lr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px;border-radius:12px;background:var(--menu);border:2px solid transparent}.lr[aria-current]{border-color:#8f9b7e}.lr>button:first-child{text-align:left;padding:8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.lr .ib{background:none;width:38px;height:38px}
+.el{position:static;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.el button{aspect-ratio:1;border-radius:12px;background:var(--menu);display:grid;place-items:center}.el svg{width:60%;height:60%}.el.emo{grid-template-columns:repeat(6,1fr)}.emo button{font-size:24px}
+.tp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tp button{padding:4px;border-radius:12px;background:var(--menu);transition:transform .25s}.tp button:hover{transform:translateY(-3px)}.tp img{width:100%;height:auto;border-radius:9px}
+.tpls{max-height:none;overflow:visible;display:grid;grid-template-columns:1fr 1fr}.tpls button{width:auto}
+/* pages d'une carte ou d'une présentation */
+.strip{grid-column:3;display:flex;gap:10px;overflow-x:auto;padding:10px 150px 12px 18px;background:var(--bg);border-top:1px solid var(--line);scrollbar-width:thin}.strip button{flex:none}.strip>button{width:112px;padding:4px;border-radius:10px;border:2.5px solid transparent;background:var(--menu);font-size:13px;font-weight:650}.strip>button[aria-pressed=true]{border-color:var(--ink)}.strip canvas{width:100%;border-radius:6px}.strip .row{flex-wrap:nowrap;flex:none;gap:6px}
+#app:has(.strip) #zoom{bottom:134px}
+@container app (max-width:900px){.view{border-width:130px 24px 40px}}
+@container app (max-width:759px){
+#cv{bottom:70px;display:grid}.view{border-width:16px 12px 78px}
+/* le panneau ouvert ne cache pas la page : elle se range au-dessus */
+#app:not(.shut) #cv{bottom:calc(54% + 70px)}#app:not(.shut) .view{border-width:12px}#app:not(.shut) #tb{bottom:calc(54% + 78px)}
+#tb,.shut #tb{translate:none;left:8px;right:8px;top:auto;max-width:none}#pop,#pop.dlp{width:auto;max-height:56%}#pop.dlp{bottom:78px}
+#dl span,#present span{display:none}#dl,#present{padding:0 14px}#cvrail{justify-content:safe center;overflow-x:auto}#cvrail button{min-width:64px}
+.strip{grid-area:auto;position:absolute;left:0;right:0;bottom:70px;z-index:2;padding:8px 14px}.strip>button{width:84px}#app:not(.shut) .strip{display:none}#app.shut:has(.strip) #cv{bottom:178px}#app.shut:has(.strip) .view{border-bottom-width:24px}#pop.dlp{z-index:9}
+}
+}
+#tool .ro #dsed .strip .row{display:none}
+body:has(#dsed) .toast{bottom:90px}

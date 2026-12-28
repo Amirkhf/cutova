@@ -315,6 +315,16 @@ test("design actuel : enregistré puis rouvert à l'identique", async ({ browser
   await saved(page);
   await page.waitForTimeout(3000);
   expect(await content()).toBe(before);
+  // vu par lien : la création s'affiche, sans outils ni barre de réglages, et rien ne bouge
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(await share(page, "view"));
+  await ready(visitor);
+  await expect(visitor.locator(".cl-banner")).toBeVisible();
+  await expect(visitor.locator("#cvrail")).toBeHidden();
+  const box = (await visitor.locator("#cv .view canvas").first().boundingBox())!;
+  await visitor.mouse.click(box.x + box.width * .4, box.y + box.height * .33);
+  await expect(visitor.locator("#tb")).toBeHidden();
+  await expect(visitor.locator("#dl")).toBeEnabled();
   expect(errors).toEqual([]);
 });
 
