@@ -73,6 +73,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
+- Menu du haut : `src/front/menu.js` (noms courts, phrases, vignettes), une carte par famille. « Modèles » n'y est plus (demandé le 28/12/2026), la page reste accessible depuis l'accueil.
 - Pied de page : le nom, les 3 pages légales et « Nous contacter » (en bas seulement, jamais dans le menu du haut : demandé le 28/12/2026), rien d'autre. Formulaire : `edge/contact.ts`, puis le programme `mailer/` (Worker `cutova-mailer`, secret `OWNER_EMAIL`) écrit à la boîte du propriétaire. Rien n'est enregistré. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
