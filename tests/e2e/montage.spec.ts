@@ -40,7 +40,7 @@ test("mes fichiers : vidéo posée sur une photo, export MP4 en 720p", async ({ 
   await chooser.setFiles(["public/app/samples/video.mp4", "public/examples/person.webp"]);
   await expect(page.locator(".ck.p")).toHaveCount(2, { timeout: 30_000 });
   await page.locator(".ck.p").first().click(); await act(page, "pip");
-  await expect(page.locator(".ck.o")).toHaveCount(1);
+  await expect(page.locator(".trk.dess .ck")).toHaveCount(1);
   await page.locator("#docname").fill("Mon essai"); // sans accent : Chromium sous Linux les refuse dans un nom de fichier
   await page.locator("#exp").click(); await act(page, "q:720");
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), act(page, "dl")]);
@@ -66,4 +66,32 @@ test("voix et caméra", async ({ page }) => {
     await page.locator(".rec .cta").click(); await page.waitForTimeout(1200); await page.locator(".rec .cta").click();
     await expect(page.locator(track)).toHaveCount(n, { timeout: 15_000 });
   }
+});
+
+test("deux pistes vidéo : poser par-dessus, couper à part, changer de piste, export", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "sport");
+  const bas = page.locator(".trk.v .ck"), haut = page.locator(".trk.dess .ck");
+  await act(page, "pardessus"); await act(page, "chat");
+  await expect(haut).toHaveCount(1); await expect(bas).toHaveCount(3);
+  // Couper celle du dessus ne touche pas à la première piste.
+  const box = (await haut.boundingBox())!, ruler = (await page.locator(".rul").boundingBox())!;
+  expect(box.x).toBeLessThan(ruler.x + 25); // posée au début du plan
+  await page.keyboard.press("ArrowRight");
+  await act(page, "split"); await expect(haut).toHaveCount(2); await expect(bas).toHaveCount(3);
+  await act(page, "undo"); await expect(haut).toHaveCount(1);
+  // Glisser d'une piste à l'autre.
+  const glisse = async (l: typeof bas, dy: number) => { const b = (await l.boundingBox())!; await page.mouse.move(b.x + b.width / 2, b.y + 20); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + 8, b.y + 20 + dy, { steps: 6 }); await page.mouse.up(); };
+  await glisse(bas.nth(1), -50); await expect(bas).toHaveCount(2); await expect(page.locator(".trk.dess .ck")).toHaveCount(2);
+  await act(page, "undo"); await expect(bas).toHaveCount(3);
+  await glisse(haut.first(), 55); await expect(bas).toHaveCount(4); await expect(haut).toHaveCount(0);
+  await act(page, "undo"); await expect(haut).toHaveCount(1);
+  // La caméra enregistrée se pose aussi par-dessus.
+  await act(page, "rail:enreg"); await act(page, "rec:camera");
+  await page.locator(".rec .cta").click(); await page.waitForTimeout(1200); await page.locator(".rec .cta").click();
+  await expect(haut).toHaveCount(2, { timeout: 15_000 }); await expect(bas).toHaveCount(3);
+  await page.locator("#exp").click(); await act(page, "q:720");
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), act(page, "dl")]);
+  expect((await import("node:fs")).statSync(await file.path()).size).toBeGreaterThan(100_000);
 });
