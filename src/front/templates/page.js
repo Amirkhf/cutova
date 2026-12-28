@@ -7,12 +7,15 @@ const tt = (L, fr, en) => L ? en : fr;
 export const useUrl = (type, id, L) => `${url(tool(TYPES[type].tool), L)}?modele=${id}`;
 /** Types mélangés régulièrement : la page ne commence pas par quarante CV. */
 export const MIXED = (() => { const n = {}, all = {}; for (const m of LIST) all[m.type] = (all[m.type] || 0) + 1; return LIST.map(m => [((n[m.type] = (n[m.type] || 0) + 1) - .5) / all[m.type], m]).sort((a, b) => a[0] - b[0]).map(x => x[1]) })();
+/** Texte de l'image : le type d'abord, car beaucoup de modèles s'appellent « Affiche » ou « Smash ». */
+export const altOf = (k, m, L) => L ? `${TYPES[k].n[1]} template: ${m.n[1]}` : `Modèle ${TYPES[k].n[0]} : ${m.n[0]}`;
+export const hasTemplates = slug => Object.values(TYPES).some(t => t.tool === slug);
 export const HEAD = [
-  { h1: 'Tous les modèles', title: 'Modèles gratuits : CV, cartes de visite, posts Instagram, affiches | Cutova', desc: `${LIST.length} modèles gratuits à personnaliser en ligne : CV, cartes de visite, posts Instagram, stories, affiches, flyers, invitations, diplômes. Sans compte.` },
-  { h1: 'All templates', title: 'Free Templates: Resumes, Business Cards, Instagram Posts, Posters | Cutova', desc: `${LIST.length} free templates to customise online: resumes, business cards, Instagram posts, stories, posters, flyers, invitations, certificates. No account.` }
+  { h1: 'Tous les modèles', title: 'Modèles gratuits : CV, affiches, cartes de visite | Cutova', desc: `${LIST.length} modèles gratuits à personnaliser en ligne : CV, cartes de visite, posts Instagram, stories, affiches, flyers, invitations, diplômes. Sans compte.` },
+  { h1: 'All templates', title: 'Free Templates: Resumes, Posters, Business Cards | Cutova', desc: `${LIST.length} free templates to customise online: resumes, business cards, Instagram posts, stories, posters, flyers, invitations, certificates. No account.` }
 ];
 export const count = (n, L) => L ? `${n} template${n > 1 ? 's' : ''}` : `${n} modèle${n > 1 ? 's' : ''}`;
-const card = (m, L, i) => `<a href="${esc(useUrl(m.type, m.id, L))}" data-m="${m.type}/${m.id}"><span class="g-im"><img src="${thumb(m.type, m.id, L)}" width="${TYPES[m.type].w}" height="${TYPES[m.type].h}" alt="${esc(m.n[L])}"${i > 7 ? ' loading="lazy"' : ''} decoding="async"></span><b>${esc(m.n[L])}</b><small>${TYPES[m.type].n[L]}</small></a>`;
+const card = (m, L, i) => `<a href="${esc(useUrl(m.type, m.id, L))}" data-m="${m.type}/${m.id}"><span class="g-im"><img src="${thumb(m.type, m.id, L)}" width="${TYPES[m.type].w}" height="${TYPES[m.type].h}" alt="${esc(altOf(m.type, m, L))}"${i > 7 ? ' loading="lazy"' : ''} decoding="async"></span><b>${esc(m.n[L])}</b><small>${TYPES[m.type].n[L]}</small></a>`;
 const chips = (id, label, all, opts, L) => `<div class="g-row"><p id="l-${id}">${label}</p><div class="g-chips" id="${id}" role="group" aria-labelledby="l-${id}"><button type="button" data-v="" aria-pressed="true">${all}</button>${opts.map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="false">${n[L]}</button>`).join('')}</div></div>`;
 /** Questions repliées en bas de page. */
 export const FAQ = [

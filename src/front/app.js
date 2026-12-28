@@ -1,7 +1,6 @@
 import { btn, h, t, ibtn, I, fail, lab, live } from './core.js';
 import { L } from './chrome.js';
-import { C, HOME, head, nm, tool } from './views.js';
-import { LEADS } from './leads.js';
+import { C, HOME, nm, tool } from './views.js';
 import { notice } from './inapp.js';
 const FAM = ['photo', 'pdf', 'docs', 'design', 'video'];
 const APPS = { photo: () => import('./photo.js'), pdf: () => import('./pdf.js'), docs: () => import('./docs.js'), design: () => import('./design.js'), video: () => import('./video.js'), charts: () => import('./charts.js') };
@@ -9,7 +8,7 @@ const at = k => ({ 'add-text-to-photo': 'design', 'transparent-signature': 'phot
 /** Ouvre l'outil de la page. `id` : création du Labo à reprendre ; ?modele= : modèle à poser. Titre et phrase sont déjà dans la page publiée. */
 export async function open(k, id, remote) {
   const host = document.getElementById('tool'), name = nm(tool(k), L), root = h('div.tl'), box = h('div.t-on', { hidden: true });
-  const words = host.querySelector('.t-head>div') || h('div', h('h1', head(k, L)), h('p', LEADS(k)[L])), more = host.querySelector('.t-more');
+  const words = host.querySelector('.t-head>div') || h('div', h('h1', name)), more = host.querySelector('.t-more');
   host.replaceChildren(...[h('div.w', h('div.t-head', ibtn(I.left, t('Retour', 'Back'), () => { location.href = HOME[L] + '#outils' }), words, box), notice(), root), more].filter(Boolean));
   const doc = id ? await lab.get(id).catch(() => null) : null; let stop;
   try {

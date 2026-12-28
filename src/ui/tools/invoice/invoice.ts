@@ -51,7 +51,7 @@ function sheet(inv: Invoice): HTMLElement {
     row("inv-line.inv-head", tr("Description", "Description"), tr("Qté", "Qty"), tr("Prix unit.", "Unit price"), tr("TVA", "Tax"), noTax ? "Total" : tr("Total HT", "Net total")),
     ...items.map((l) => row("inv-line", l.label, l.qty.toLocaleString(locale), money(l.price), `${l.rate.toLocaleString(locale)} %`, money(l.qty * l.price))),
     h("div.inv-totals", {}, ...(noTax ? [] : [total("", tr("Total HT", "Net total"), sum.net), ...sum.taxes.map(([rate, amount]) => total("", `${tr("TVA", "Tax")} ${rate.toLocaleString(locale)} %`, amount))]), total("inv-due", noTax ? "Total" : tr("Total TTC", "Total due"), sum.gross)),
-    h("div.inv-notes", {}, noTax && isFrench ? h("p", {}, "TVA non applicable, art. 293 B du CGI") : null, ...lines(f.notes).map((s) => h("p", {}, s)), kind === "devis" ? h("p", {}, tr("Date et signature du client, précédées de « Bon pour accord » :", "Client date and signature:")) : null));
+    h("div.inv-notes", {}, noTax && isFrench ? h("p", {}, `TVA non applicable, art. ${(f.date ?? "") >= "2027-01-01" ? "L. 233-3 du CIBS" : "293 B du CGI"}`) : null, ...lines(f.notes).map((s) => h("p", {}, s)), kind === "devis" ? h("p", {}, tr("Date et signature du client, précédées de « Bon pour accord » :", "Client date and signature:")) : null));
   el.style.setProperty("--cv", inv.color);
   return el;
 }

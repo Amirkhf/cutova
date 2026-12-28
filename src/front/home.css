@@ -1,15 +1,15 @@
 .hero{text-align:center;padding:clamp(20px,2.6vw,40px) 0 clamp(30px,3.4vw,52px)}
-h1{position:relative;margin:0 auto;width:fit-content;font-size:clamp(88px,17vw,256px);line-height:.96;font-weight:850;letter-spacing:-.065em}
-h1 span{display:block;padding-right:.065em;clip-path:polygon(0 0,100% 0,100% 33.6%,0 69.6%);animation:up 10s .25s infinite both}
-h1 span:first-child{color:transparent;--d:light-dark(#565e50,#b4bba6);background:conic-gradient(var(--ink) 25%,var(--d) 0 50%,var(--ink) 0 75%,var(--d) 0) 0 0/.1em .1em;-webkit-background-clip:text;background-clip:text}
-h1 span+span{position:absolute;inset:0;color:var(--cut);clip-path:polygon(0 69%,100% 33%,100% 100%,0 100%);transform:translate(.03em,.032em);animation-name:down}
+h1,.mark{position:relative;margin:0 auto;width:fit-content;font-size:clamp(88px,17vw,256px);line-height:.96;font-weight:850;letter-spacing:-.065em}
+.mark span{display:block;padding-right:.065em;clip-path:polygon(0 0,100% 0,100% 33.6%,0 69.6%);animation:up 10s .25s infinite both}
+.mark span:first-child{color:transparent;--d:light-dark(#565e50,#b4bba6);background:conic-gradient(var(--ink) 25%,var(--d) 0 50%,var(--ink) 0 75%,var(--d) 0) 0 0/.1em .1em;-webkit-background-clip:text;background-clip:text}
+.mark span+span{position:absolute;inset:0;color:var(--cut);clip-path:polygon(0 69%,100% 33%,100% 100%,0 100%);transform:translate(.03em,.032em);animation-name:down}
 /* la lame traverse le mot, les deux morceaux se séparent, puis se recollent : un tour toutes les 10 s */
-.hero h1::after{content:"";position:absolute;inset:0 -8%;background:var(--cut);pointer-events:none;clip-path:polygon(0 71.9%,0 71.9%,0 71.9%,0 71.9%);animation:blade 10s .25s infinite both}
+.mark::after{content:"";position:absolute;inset:0 -8%;background:var(--cut);pointer-events:none;clip-path:polygon(0 71.9%,0 71.9%,0 71.9%,0 71.9%);animation:blade 10s .25s infinite both}
 @keyframes blade{0%,4%{clip-path:polygon(0 70.7%,0 70.7%,0 73.1%,0 73.1%);animation-timing-function:cubic-bezier(.6,0,.3,1)}8%{clip-path:polygon(0 70.7%,100% 28.9%,100% 31.3%,0 73.1%);animation-timing-function:cubic-bezier(.5,0,.2,1)}11%,100%{clip-path:polygon(100% 28.9%,100% 28.9%,100% 31.3%,100% 31.3%)}}
 @keyframes up{0%,8%{transform:none;color:var(--ink);animation-timing-function:var(--ease)}10.5%{transform:translate(-.025em,-.035em);color:transparent;animation-timing-function:ease-in-out}15%,96%{transform:none;color:transparent;animation-timing-function:ease-in-out}100%{transform:none;color:var(--ink)}}
 @keyframes down{0%,8%{transform:none;color:var(--ink);animation-timing-function:var(--ease)}10.5%{transform:translate(.06em,.075em);color:var(--cut);animation-timing-function:ease-in-out}15%,96%{transform:translate(.03em,.032em);color:var(--cut);animation-timing-function:ease-in-out}100%{transform:none;color:var(--ink)}}
-.hero p{margin:clamp(10px,1.6vw,22px) auto 0;max-width:34em;font-size:clamp(18px,1.6vw,22px);line-height:1.42;color:var(--soft);text-wrap:balance}
-.hero b{display:block;color:var(--ink);font-weight:700}
+.hero h1{width:auto;font-weight:400;letter-spacing:normal;margin:clamp(10px,1.6vw,22px) auto 0;max-width:34em;font-size:clamp(18px,1.6vw,22px);line-height:1.42;color:var(--soft);text-wrap:balance}
+.hero b,.hero h1 span{display:block}.hero b{color:var(--ink);font-weight:700}
 
 .stage{position:relative;width:min(1560px,100% - clamp(16px,3vw,48px));margin-inline:auto;border-radius:clamp(32px,5vw,76px);background:#232827;color:#fefefb;overflow:hidden}
 #rail{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;padding:clamp(30px,3vw,46px) 0 clamp(26px,2.6vw,38px);-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}

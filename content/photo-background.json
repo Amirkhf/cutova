@@ -6,7 +6,7 @@
   "locales": {
     "en": {
       "path": "/photo-background/",
-      "title": "Change a Photo's Background to Another Photo — Free | Cutova",
+      "title": "Change a Photo's Background to Another Photo | Cutova",
       "description": "Replace the background of a photo with a new scene (sea, city, sky, night lights) or blur the original, in seconds and at full resolution. Free, no upload.",
       "h1": "Put a new photo behind your subject",
       "navLabel": "Photo background",
@@ -98,8 +98,8 @@
     },
     "fr": {
       "path": "/fr/fond-photo/",
-      "title": "Changer le fond d'une photo par une autre photo — Gratuit | Cutova",
-      "description": "Remplacez le fond d'une photo par un nouveau décor (mer, ville, ciel, lumières de nuit) ou floutez l'original, en quelques secondes et en pleine résolution. Gratuit, sans envoi.",
+      "title": "Changer le fond d'une photo gratuitement | Cutova",
+      "description": "Remplacez le fond d'une photo par un nouveau décor (mer, ville, ciel) ou floutez l'original, en pleine résolution. Gratuit, sans envoi.",
       "h1": "Mettre un nouveau décor derrière votre sujet",
       "navLabel": "Fond photo",
       "answer": {

@@ -4,7 +4,7 @@
   "locales": {
     "en": {
       "path": "/how-to/remove-background-from-photo/",
-      "title": "How to Remove the Background from a Photo (Free, No Upload) | Cutova",
+      "title": "How to Remove the Background from a Photo | Cutova",
       "description": "Remove the background from a photo in three steps, for free and without uploading it. A simple guide with tips for hair, pets and products.",
       "h1": "How to remove the background from a photo",
       "navLabel": "Remove a photo's background",
@@ -58,8 +58,8 @@
     },
     "fr": {
       "path": "/fr/tutoriels/supprimer-arriere-plan-photo/",
-      "title": "Comment supprimer l'arrière-plan d'une photo (gratuit, sans envoi) | Cutova",
-      "description": "Supprimez l'arrière-plan d'une photo en trois étapes, gratuitement et sans l'envoyer. Un guide simple avec des conseils pour les cheveux, les animaux et les produits.",
+      "title": "Comment supprimer l'arrière-plan d'une photo | Cutova",
+      "description": "Supprimez l'arrière-plan d'une photo en trois étapes, gratuitement et sans l'envoyer. Conseils pour les cheveux, les animaux et les produits.",
       "h1": "Comment supprimer l'arrière-plan d'une photo",
       "navLabel": "Supprimer l'arrière-plan d'une photo",
       "intro": [

@@ -1,7 +1,7 @@
 /** Page « Tous les modèles » : recherche, type et style. Le choix reste dans l'adresse, pour être partagé ou retrouvé au retour. */
 import { L } from '../chrome.js';
 import { LIST, match, ofType, STYLES, thumb, TYPES, words } from './list.js';
-import { count, MIXED, useUrl } from './page.js';
+import { altOf, count, MIXED, useUrl } from './page.js';
 export function initGallery() {
   const $ = i => document.getElementById(i), grid = $('grid'), q = $('q'), p = new URLSearchParams(location.search), key = m => `${m.type}/${m.id}`;
   const node = new Map([...grid.children].map(a => [a.dataset.m, a])), hay = new Map(LIST.map(m => [m, words(m)]));
@@ -9,7 +9,7 @@ export function initGallery() {
   const ok = (m, ty, st) => (!ty || m.types.includes(ty)) && (!st || m.st.includes(st)) && match(hay.get(m), q.value);
   const draw = () => {
     const l = (type ? ofType(type) : MIXED).filter(m => ok(m, type, style));
-    grid.replaceChildren(...l.map(m => { const a = node.get(key(m)), k = type || m.type, im = a.querySelector('img'), src = thumb(k, m.id, L); a.href = useUrl(k, m.id, L); if (im.getAttribute('src') !== src) { im.width = TYPES[k].w; im.height = TYPES[k].h; im.src = src; a.querySelector('small').textContent = TYPES[k].n[L] } return a }));
+    grid.replaceChildren(...l.map(m => { const a = node.get(key(m)), k = type || m.type, im = a.querySelector('img'), src = thumb(k, m.id, L); a.href = useUrl(k, m.id, L); if (im.getAttribute('src') !== src) { im.width = TYPES[k].w; im.height = TYPES[k].h; im.src = src; im.alt = altOf(k, m, L); a.querySelector('small').textContent = TYPES[k].n[L] } return a }));
     if (type) grid.dataset.t = type; else delete grid.dataset.t; $('n').textContent = count(l.length, L); $('none').hidden = l.length > 0;
     for (const [id, v, test] of [['types', type, x => LIST.some(m => ok(m, x, style))], ['styles', style, x => LIST.some(m => ok(m, type, x))]]) for (const b of $(id).children) { b.setAttribute('aria-pressed', b.dataset.v === v); b.disabled = b.dataset.v !== v && !test(b.dataset.v) && !!b.dataset.v }
     const u = new URL(location.href); for (const [k, v] of [['type', type], ['style', style], ['q', q.value.trim()]]) v ? u.searchParams.set(k, v) : u.searchParams.delete(k); history.replaceState(null, '', u);
