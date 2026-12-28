@@ -131,3 +131,10 @@ body:has(#cved){overflow:hidden}body:has(#cved) .cl-banner{position:fixed;top:74
 @media(max-width:1100px){#tool #cved #top .t-on>:first-child{display:none}}
 #tool .ro #cved{#cvrail,#panel,#fold,.hist,#tb{display:none}#app{grid-template-columns:0 0 minmax(0,1fr)}#sheet{pointer-events:none}}
 #cved .pv img{width:100%;height:100%;object-fit:cover;display:block}#cved a.logo{color:inherit;text-decoration:none}#cved .sup{position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:11px;background:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}#cved .thx{position:relative}
+/* lettre et facture (genres.js) */
+#cved{.pv .pg{display:block;padding:0;border:0;border-radius:0;text-align:left;position:relative;width:794px;min-height:1123px;background:#fff;color:#222;white-space:pre-wrap;overflow-wrap:break-word;font-synthesis:none;line-height:normal}.pv .dr1{display:inline-block;overflow:visible;flex:none;vertical-align:top;max-width:none}.pv .pg img{width:auto;height:auto}
+.docs{display:grid;gap:10px}.docs .tx{margin:0;padding-right:52px;font-weight:600;overflow:hidden;text-overflow:ellipsis}.docs [aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.sig{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 52px 12px 12px;margin-bottom:12px}.sig img{display:block;max-width:100%;height:64px;object-fit:contain}.x2{position:absolute;right:6px;top:6px;width:40px;height:40px;display:grid;place-items:center;color:#131113}
+.deux{background:var(--menu);border-radius:14px;padding:4px;margin-bottom:12px}.deux button{flex:1}.deux [aria-pressed=true]{background:var(--bg);font-weight:700}
+.lig legend{padding-right:120px;float:left;width:100%}.lig legend+*{clear:both}.lig .acts{position:absolute;right:0;top:-8px;display:flex}.acts button{width:38px;height:38px;display:grid;place-items:center;color:var(--soft)}.acts .u{width:17px;height:17px}.tri{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:8px}
+.f select{width:100%;height:46px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}}

@@ -78,7 +78,7 @@ test("recherche de l'en-tête : outils et modèles en images, clavier, faute de 
 
 test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
+  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/lettre-de-motivation/", "/fr/outils/facture-devis/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
     await page.goto(url);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
   }
@@ -98,7 +98,7 @@ for (const tool of TOOLS) {
     if (!SPECIAL.includes(tool.id)) {
       if (await page.locator(".drop").count()) await example(page);
       await expect(page.locator(".busy")).toHaveCount(0, { timeout: 60_000 });
-      expect((await (tool.id === "cv" ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
+      expect((await (["cv", "letter", "invoice"].includes(tool.id) ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
     }
     // Sans serveur, la page demande quand même qui est connecté : ce n'est pas une erreur de l'outil.
     expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
@@ -156,6 +156,15 @@ test("CV : pas d'import d'ancien CV ; le texte reste après rechargement et la c
   await expect(page.locator("#slides")).toContainText("CV Lina Essai.pdf");
 });
 
+test("CV, lettre : la colonne de couleur commence au bord de la page", async ({ page }) => {
+  for (const [id, tpl] of [["cv", "0"], ["letter", "rivage"]] as const) {
+    await open(page, id);
+    await page.locator(`[data-a=tpl][data-v="${tpl}"]`).click();
+    await expect(page.locator(`[data-a=tpl][data-v="${tpl}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => { const l = (s: string) => document.querySelector(s)!.getBoundingClientRect().left; return Math.abs(l("#sheet .bg1 svg") - l("#sheet")); }), { message: id }).toBeLessThan(1);
+  }
+});
+
 test("anciens liens de projet : ils ouvrent l'ancien éditeur", async ({ page }) => {
   await page.goto("/fr/outils/creer-cv/?cv=abc");
   await page.waitForURL((u) => u.pathname === "/classic/fr/outils/creer-cv/");
@@ -202,13 +211,80 @@ test("présentation : téléchargée en PowerPoint", async ({ page }) => {
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
 
-test("facture : la suivante prend le bon numéro et un client vide", async ({ page }) => {
+test("facture : la suivante prend le bon numéro et un client vide, la première reste dans « Mes factures »", async ({ page }) => {
   await open(page, "invoice");
   const year = new Date().getFullYear();
+  await infos(page);
   await page.getByRole("button", { name: "Facture suivante" }).click();
-  await page.getByRole("button", { name: "Infos" }).click();
+  await page.locator("summary", { hasText: "Numéro et dates" }).click();
   await expect(page.getByLabel("Numéro")).toHaveValue(`${year}-002`);
-  await expect(page.getByLabel("Client")).toHaveValue("");
+  await page.locator("summary", { hasText: "Vous et votre client" }).click();
+  await expect(page.getByLabel("Client", { exact: true })).toHaveValue("");
+  await page.locator("#cvrail [data-v=mescv]").click();
+  await page.locator(".docs .tx", { hasText: `Facture ${year}-001` }).click();
+  await expect(page.locator("#sheet [data-p=no]")).toHaveText(`${year}-001`);
+});
+
+test("facture : un prix écrit sur la page change les totaux, et le PDF suit", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "invoice");
+  const price = page.locator("#sheet [data-p='rows.0.p']");
+  await price.click();
+  await price.fill("1 000,50 €");
+  await price.press("Enter");
+  await expect(price).toHaveText("1 000,50 €");
+  await expect(page.locator("#sheet")).toContainText("1 527,00 €"); // 1 272,50 € et 20 % de TVA
+  await page.locator("#sheet [data-p='rows.1.d']").click();
+  await page.getByRole("button", { name: "Supprimer la ligne" }).click();
+  await expect(page.locator("#sheet [data-p$='.d'][data-p^='rows']")).toHaveCount(2);
+  await infos(page);
+  await page.locator("summary", { hasText: "Paiement et note" }).click();
+  await page.getByLabel("IBAN").fill("FR76 3000 6000 0112 3456 7890 189");
+  await expect(page.locator("#sheet")).toContainText("Payer par virement");
+  expect((await cvPdf(page)).toString("latin1")).toMatch(/^%PDF/);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("lettre : écrire sur la page, couper et recoller un paragraphe, annuler, retrouver après rechargement", async ({ page }) => {
+  await open(page, "letter");
+  const p = (i: number) => page.locator(`#sheet [data-p='body.${i}']`), count = page.locator("#sheet [data-p^='body.']");
+  await p(3).click();
+  await p(3).fill("Un deux trois");
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(p(3)).toHaveText("Un");
+  await expect(p(4)).toHaveText("deux trois");
+  await page.keyboard.press("Backspace");
+  await expect(p(3)).toHaveText("Un deux trois");
+  await expect(count).toHaveCount(5);
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(p(3)).toHaveText("Un deux trois");
+  await infos(page);
+  await page.locator("summary", { hasText: "Partir d’un texte" }).click();
+  await page.getByRole("button", { name: "Démission" }).click();
+  await expect(page.locator("#sheet [data-p=subj]")).toContainText("Démission");
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(p(3)).toHaveText("Un deux trois");
+});
+
+test("lettre et facture d'avant le nouvel éditeur : rien ne se perd", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("vu")) return;
+    localStorage.setItem("vu", "1");
+    localStorage.setItem("cutova-draft-cover-letter", JSON.stringify({ name: "Lina Essai", title: "", email: "l@exemple.fr", phone: "", city: "Nice", to: "Mairie\nNice", date: "Nice, le 3 mai", subj: "Essai", body: "Bonjour,\n\nLigne une\nligne deux", tpl: "line", col: "#a8402a", font: "Lora", size: 12, sig: null, one: true }));
+    localStorage.setItem("cutova-draft-invoice-generator", JSON.stringify({ type: "quo", no: "D-7", date: "2026-05-03", due: "", from: "Moi\nParis", to: "Toi", rows: [{ d: "Pose", q: 2, p: 10, v: 20 }], vat: false, cur: "CHF", disc: 10, note: "Merci", col: "#2545f0", logo: null }));
+  });
+  await open(page, "letter");
+  await expect(page.locator("#sheet [data-p=name]")).toHaveText("Lina Essai");
+  await expect(page.locator("#sheet [data-p=name]")).toHaveCSS("font-family", /CuLora/);
+  await expect(page.locator("#sheet [data-p='body.1']")).toHaveText("Ligne une\nligne deux");
+  await expect(page.locator("#sheet [data-p=when]")).toHaveText("Nice, le 3 mai");
+  await open(page, "invoice");
+  await expect(page.locator("#sheet")).toContainText("Devis");
+  await expect(page.locator("#sheet")).toContainText("18,00 CHF");
+  await expect(page.locator("#sheet [data-p='lbl.quo']")).toHaveCSS("color", "rgb(37, 69, 240)");
 });
 
 test("rien ne part en ligne sans un clic : « Enregistrer en ligne » demande d'abord un compte", async ({ page }) => {
