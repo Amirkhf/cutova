@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pageOf, sizeBucket, timeBucket, validateEvent, FIELDS_BY_TYPE, EVENT_TYPES } from "../../src/core/analytics/schema.ts";
-import { privacyOptOut, sourceOf } from "../../src/core/analytics/analytics.ts";
+import { previousPage, privacyOptOut, sourceOf } from "../../src/core/analytics/analytics.ts";
 import { dayOf, handleEvent, UPSERT_SQL } from "../../edge/event.ts";
 import { RateLimiter } from "../../edge/ratelimit.ts";
 import type { D1Database } from "../../edge/types.ts";
@@ -28,7 +28,7 @@ function fakeDb() {
 }
 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request("https://cutova.test/api/event", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "Content-Type": "application/json", ...headers } });
+  new Request("https://cutova.test/api/event", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (iPhone) Safari/604.1", ...headers } });
 
 describe("schéma (liste blanche)", () => {
   it("accepte un événement complet et autorisé", () => {
@@ -47,6 +47,9 @@ describe("schéma (liste blanche)", () => {
     ["page avec requête", { type: "page_view", page: "/?email=a@b.c" }],
     ["page trop longue", { type: "page_view", page: `/${"a".repeat(50)}/` }],
     ["image", { type: "download", format: "png", image: "data:image/png;base64,AAAA" }],
+    ["durée hors limites", { type: "page_time", page: "/", seconds: "3601" }],
+    ["durée non entière", { type: "page_time", page: "/", seconds: "1.5" }],
+    ["page précédente d'un autre site", { type: "page_view", page: "/", from: "https://evil.example/" }],
     ["tableau", [{ type: "page_view" }]],
     ["null", null],
   ])("rejette : %s", (_, input) => {
@@ -104,7 +107,7 @@ describe("POST /api/event", () => {
     for (let i = 0; i < 3; i++) expect((await handleEvent(post({ type: "download", format: "png", lang: "en", size: "1-4mp" }), { DB: db }, now, new RateLimiter())).status).toBe(204);
     expect(rows.size).toBe(1);
     expect([...rows.values()]).toEqual([3]);
-    expect(JSON.parse([...rows.keys()][0]!)).toEqual([dayOf(now), "download", "", "en", "", "", "", "", "png", "", "1-4mp"]);
+    expect(JSON.parse([...rows.keys()][0]!)).toEqual([dayOf(now), "download", "", "", "en", "", "", "", "", "png", "", "1-4mp", 0]);
   });
 
   it("rejette champs inconnus, JSON invalide, corps trop gros, mauvaise méthode", async () => {
@@ -126,6 +129,26 @@ describe("POST /api/event", () => {
     expect((await send()).status).toBe(429);
     expect(limiter.allow("203.0.113.7", now + 61_000)).toBe(true);
   });
+
+  it("nos essais et les robots reçoivent la même réponse, mais ne comptent pas", async () => {
+    const { db, rows } = fakeDb();
+    const send = (agent: string, asn?: number) => handleEvent(Object.assign(post({ type: "page_view", page: "/", lang: "en" }, { "User-Agent": agent }), { cf: { asn } }), { DB: db }, now, new RateLimiter());
+    const person = "Mozilla/5.0 (Linux; Android 15; CUBOT X90) Chrome/143.0 Mobile Safari/537.36";
+    for (const agent of ["", "Mozilla/5.0 HeadlessChrome/143.0", "Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 Claude/1.9 Chrome/142 Electron/39.2"]) expect((await send(agent)).status).toBe(204);
+    expect((await send(person, 396982)).status).toBe(204);
+    expect(rows.size).toBe(0);
+    await send(person, 3215);
+    await send("Mozilla/5.0 (iPhone) Mobile/15E148 musical_ly_41.0.0 BytedanceWebview/d8a21c6", 13335);
+    expect([...rows.values()]).toEqual([2]);
+  });
+
+  it("page précédente : seulement une page du site, sans requête", () => {
+    expect(previousPage("https://cutova.app/fr/?q=x#y", "https://cutova.app")).toBe("/fr/");
+    expect(previousPage("https://evil.example/fr/", "https://cutova.app")).toBeUndefined();
+    expect(previousPage("", "https://cutova.app")).toBeUndefined();
+  });
+
+  it("jour à l'heure de Paris", () => expect(dayOf(Date.UTC(2026, 11, 28, 23, 30))).toBe("2026-12-29"));
 
   it("sans base configurée : 503, jamais de plantage", async () => {
     expect((await handleEvent(post({ type: "batch_zip", format: "png" }), {}, now, new RateLimiter())).status).toBe(503);

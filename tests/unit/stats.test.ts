@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { verifyAccessJwt, teamOrigin, type Jwk } from "../../edge/access.ts";
-import { aggregate, handleStats, periodRanges, totalsOf, type Row } from "../../edge/stats.ts";
+import { aggregate, handleStats, periodRanges, totalsOf, type Row, type StatsPayload } from "../../edge/stats.ts";
 import { generateDemoRows } from "../../edge/demo.ts";
+import { handleEvent } from "../../edge/event.ts";
+import { RateLimiter } from "../../edge/ratelimit.ts";
+import { testEnv } from "./edge-kit.ts";
 import type { D1Database } from "../../edge/types.ts";
 
 const TEAM = "equipe.cloudflareaccess.com";
@@ -54,20 +57,15 @@ describe("verifyAccessJwt", () => {
   });
 });
 
-function fakeDb(rows: Row[]): D1Database {
-  return {
-    prepare: () => ({
-      bind: (start: string, end: string) => ({
-        run: async () => ({ results: [], success: true }),
-        all: async () => ({ results: rows.filter((r) => r.day >= start && r.day <= end), success: true }),
-        bind: () => { throw new Error("unused"); },
-      }),
-    }),
-  } as unknown as D1Database;
+/** Vraie base SQLite, remplie avec ces lignes. */
+function dbWith(rows: Row[]): D1Database {
+  const { env, sql } = testEnv();
+  for (const r of rows) sql.prepare(`INSERT INTO visit_events (${Object.keys(r).join(", ")}) VALUES (${Object.keys(r).map(() => "?").join(", ")})`).run(...(Object.values(r) as string[]));
+  return env.DB!;
 }
 
 describe("handleStats", () => {
-  const db = fakeDb(generateDemoRows(120, NOW));
+  const db = dbWith(generateDemoRows(120, NOW));
   const req = (headers: Record<string, string> = {}, q = "?period=7", site = "https://cutova.test") => new Request(`${site}/api/stats${q}`, { headers });
 
   it("403 en production si les variables ACCESS_* manquent", async () => {
@@ -102,8 +100,8 @@ describe("agrégation", () => {
     expect(current.days).toHaveLength(7);
     expect(periodRanges("today", NOW).current.days).toEqual(["2026-11-01"]);
   });
-  it("totaux, taux de réussite, part WebGPU", () => {
-    const base = { page: "", lang: "en", engine: "", model: "", tool: "", format: "", time_bucket: "", size_bucket: "" };
+  it("totaux, taux de réussite", () => {
+    const base = { page: "", from_page: "", source: "", seconds: 0, lang: "en", engine: "", model: "", tool: "", format: "", time_bucket: "", size_bucket: "" };
     const rows: Row[] = [
       { ...base, day: "2026-11-01", type: "cutout_done", engine: "webgpu", count: 3 },
       { ...base, day: "2026-11-01", type: "cutout_done", engine: "wasm", count: 1 },
@@ -112,7 +110,6 @@ describe("agrégation", () => {
     const t = totalsOf(rows);
     expect(t.cutouts).toBe(4);
     expect(t.successRate).toBeCloseTo(0.8);
-    expect(t.webgpuShare).toBeCloseTo(0.75);
     expect(totalsOf([]).successRate).toBeNull();
   });
   it("données de démo déterministes et séries cohérentes", () => {
@@ -123,5 +120,30 @@ describe("agrégation", () => {
     expect(s.series.visits.reduce((x, y) => x + y, 0)).toBe(s.totals.visits);
     expect(s.tools[0]!.count).toBeGreaterThanOrEqual(s.tools.at(-1)!.count);
     expect(Object.keys(s.timeByEngine).sort()).toEqual(["wasm", "webgpu"]);
+  });
+  it("du navigateur au tableau de bord : visites, temps passé et page de sortie", async () => {
+    const { env } = testEnv({ STATS_DEV_OPEN: "1" });
+    const send = (body: Record<string, string>) => handleEvent(new Request("https://cutova.app/api/event", { method: "POST", headers: { "User-Agent": "Mozilla/5.0 (iPhone)" }, body: JSON.stringify({ lang: "fr", ...body }) }), env, NOW, new RateLimiter());
+    const CV = "/fr/outils/creer-cv/";
+    // Trois visites : accueil puis CV ; accueil seulement ; CV seulement, en deux fois.
+    await send({ type: "page_view", page: "/fr/", source: "tiktok" });
+    await send({ type: "page_time", page: "/fr/", seconds: "10" });
+    await send({ type: "page_view", page: CV, source: "internal", from: "/fr/" });
+    await send({ type: "page_time", page: CV, seconds: "100" });
+    await send({ type: "page_view", page: "/fr/", source: "tiktok" });
+    await send({ type: "page_time", page: "/fr/", seconds: "20" });
+    await send({ type: "page_view", page: CV, source: "google" });
+    await send({ type: "page_time", page: CV, seconds: "40" });
+    await send({ type: "page_time", page: CV, seconds: "10" });
+    const res = await handleStats(new Request("http://localhost/api/stats?period=7"), env, NOW);
+    const data = (await res.json()) as StatsPayload;
+    expect(data.totals).toMatchObject({ visits: 3, views: 4, seconds: 180, secondsPerVisit: 60 });
+    expect(data.pages).toEqual([
+      { page: "/fr/", views: 2, entries: 2, secondsPerView: 15, exits: 1, downloads: 0 },
+      { page: CV, views: 2, entries: 1, secondsPerView: 75, exits: 2, downloads: 0 },
+    ].sort((a, b) => a.page.localeCompare(b.page)));
+    expect(data.sources).toEqual([{ key: "tiktok", count: 2 }, { key: "google", count: 1 }]);
+    expect(data.paths).toEqual([{ from: "/fr/", to: CV, count: 1 }]);
+    expect(data).toMatchObject({ since: "2026-11-01", comparable: false });
   });
 });
