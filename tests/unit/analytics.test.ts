@@ -42,7 +42,7 @@ describe("schéma (liste blanche)", () => {
     ["type inconnu", { type: "login" }],
     ["champ inconnu", { type: "download", format: "png", fileName: "moi.jpg" }],
     ["champ non autorisé pour ce type", { type: "page_view", page: "/", engine: "wasm" }],
-    ["valeur hors liste", { type: "download", format: "gif" }],
+    ["valeur hors liste", { type: "download", format: "exe" }],
     ["valeur non textuelle", { type: "tool_used", tool: 3 }],
     ["page avec requête", { type: "page_view", page: "/?email=a@b.c" }],
     ["page trop longue", { type: "page_view", page: `/${"a".repeat(50)}/` }],
@@ -76,7 +76,16 @@ describe("schéma (liste blanche)", () => {
     expect(sourceOf("", "https://www.google.fr/search?q=cutova", "cutova.app")).toBe("google");
     expect(sourceOf("", "https://cutova.app/fr/", "cutova.app")).toBe("internal");
     expect(sourceOf("", "", "cutova.app")).toBe("direct");
+    expect(sourceOf("", "", "cutova.app", "Mozilla/5.0 (iPhone) Mobile/15E148 musical_ly_41.0.0 BytedanceWebview/d8a21c6")).toBe("tiktok");
+    expect(sourceOf("", "", "cutova.app", "Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 400.0.0.1")).toBe("instagram");
+    expect(sourceOf("", "https://cutova.app/fr/", "cutova.app", "Instagram 400.0.0.1")).toBe("internal");
     expect(validateEvent({ type: "page_view", page: "/", lang: "en", source: "https://evil.example" })).toBeNull();
+  });
+
+  it("téléchargement : outil et format, sans nom de fichier", () => {
+    const event = { type: "download", page: "/fr/outils/signer-pdf/", lang: "fr", format: "pdf" };
+    expect(validateEvent(event)).toEqual(event);
+    expect(validateEvent({ ...event, name: "contrat.pdf" })).toBeNull();
   });
 
   it("Do Not Track et Global Privacy Control désactivent l'envoi", () => {
