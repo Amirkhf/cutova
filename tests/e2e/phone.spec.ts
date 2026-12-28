@@ -20,7 +20,7 @@ test("d'un outil de design à l'autre : chacun s'ouvre, la création reste", asy
 test("flouter une photo : la zone est vraiment lisse, sans gros carrés", async ({ page }) => {
   await open(page, "/fr/outils/flouter-photo/");
   await page.locator(".drop button", { hasText: /exemple/i }).click();
-  await expect(page.locator(".view canvas")).toBeVisible();
+  await expect(page.locator(".view canvas").first()).toBeVisible();
   await page.waitForTimeout(500);
   // Dans la zone posée au départ (36 à 64 % en largeur, 40 à 60 % en hauteur), aucun saut net entre deux pixels voisins.
   const jump = await page.locator(".view canvas").first().evaluate((c: HTMLCanvasElement) => {

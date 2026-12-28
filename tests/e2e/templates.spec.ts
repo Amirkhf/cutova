@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 /** Page « Tous les modèles », et modèles dans les vrais outils : pose, formats, retour à sa création, téléchargements. */
 const open = async (page: Page, url: string) => { await page.goto(url); await page.locator("#tool[data-ready] .tpls").waitFor({ timeout: 20_000 }); };
 const pick = async (page: Page, id: string) => { const b = page.locator(`.tpls [data-m="${id}"]`); await b.evaluate((e: HTMLElement) => e.click()); await expect(b).toHaveAttribute("aria-pressed", "true"); };
-const download = async (page: Page, name = /^(Télécharger|Télécharger en PDF)$/) => { const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).click()]); return { data: await readFile(await d.path()) }; };
+const download = async (page: Page, name = /^Télécharger en /) => { await page.locator("#dl").click(); const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).click()]); await page.keyboard.press("Escape"); return { data: await readFile(await d.path()) }; };
 /** Texte et taille des pages, lus par pdf.js dans la page. */
 const readPdf = (page: Page, data: Buffer) => page.evaluate(async (b64) => {
   const lib = (globalThis as any).pdfjsLib ?? await new Promise((ok) => { const s = document.createElement("script"); s.src = "/app/lib/pdf.min.js"; s.onload = () => ok((globalThis as any).pdfjsLib); document.head.append(s); });
@@ -43,7 +43,7 @@ test("modèle choisi sur la page : posé dans l'outil, la création d'avant se r
   await expect(page.locator('.tpls [data-m="marche"]')).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Reprendre ma création précédente" }).click();
   await expect(page.locator('.tpls [data-m="marche"]')).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("button", { name: "Éléments", exact: true }).click();
+  await page.getByRole("button", { name: "Calques", exact: true }).click();
   await expect(page.locator(".lay")).toContainText("Un grand titre");
 });
 
@@ -67,6 +67,7 @@ test("Instagram : portrait puis carré, image à la taille exacte", async ({ pag
 
 test("diplôme : une page par nom avec un nouveau modèle", async ({ page }) => {
   await open(page, "/fr/outils/creer-diplome/?modele=confettis");
+  await page.locator("#cvrail").getByRole("button", { name: "En série" }).click();
   await page.getByLabel("Une liste de noms, un par ligne").fill("Lina Benali\nYanis Morel\nMaya Fabre");
   const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Créer la série" }).click()]);
   expect(await readPdf(page, await readFile(await d.path()))).toHaveLength(3);
@@ -75,7 +76,9 @@ test("diplôme : une page par nom avec un nouveau modèle", async ({ page }) => 
 test("présentation : PowerPoint avec un nouveau modèle", async ({ page }) => {
   await open(page, "/fr/outils/creer-presentation/?modele=deckelan");
   await expect(page.locator(".strip [data-p]")).toHaveCount(6);
-  await page.getByRole("button", { name: "PowerPoint" }).click();
+  await page.locator("#dl").click();
+  await page.getByRole("button", { name: "PowerPoint", exact: true }).click();
+  await page.keyboard.press("Escape");
   expect((await download(page)).data.subarray(0, 2).toString()).toBe("PK");
 });
 

@@ -75,6 +75,7 @@ test("une photo retouchée passe dans « Texte et prix »", async ({ page }) => 
   await page.goto("/fr/outils/ameliorer-photo/");
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Choisir un fichier" }).click()]);
   await chooser.setFiles("public/examples/product.webp");
+  await page.locator("#dl").click();
   await carry(page);
   await next(page).getByText("Texte et prix").click();
   await page.waitForURL(/open=/);
