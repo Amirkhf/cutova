@@ -127,7 +127,8 @@ const json = (status: number, body: unknown) =>
 
 /** Autorisé ? Dev local ouvert explicitement, sinon jeton Access obligatoire et vérifié. */
 export async function authorized(request: Request, env: EdgeEnv, fetchKeys: JwksFetcher = fetchTeamKeys, now = Date.now()): Promise<boolean> {
-  if (env.STATS_DEV_OPEN === "1") return true;
+  // Même si la variable arrivait en production par erreur, elle n'ouvre rien ailleurs que sur l'ordinateur local.
+  if (env.STATS_DEV_OPEN === "1" && ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname)) return true;
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
   return verifyAccessJwt(request.headers.get("Cf-Access-Jwt-Assertion"), { teamDomain: env.ACCESS_TEAM_DOMAIN, aud: env.ACCESS_AUD }, fetchKeys, now);
 }

@@ -57,16 +57,16 @@ export function shareDialog({ id, owner, signedIn, restore }: Options): Promise<
     const past = h("ul.cl-list");
     async function drawPast(): Promise<void> {
       const { versions } = await api<{ versions: Version[] }>(`/projects/${id}/versions`);
-      past.replaceChildren(...versions.map((v, i) => h("li", {}, h("span", {}, h("strong", {}, time(v.at)), h("small", {}, v.by)), i && restore ? h("button.ed-small", { type: "button", onclick: () => void restore(v.version).then(() => done(), fail) }, tr("Remettre", "Restore")) : null)));
+      past.replaceChildren(...versions.map((v, i) => h("li", {}, h("span", {}, h("strong", {}, time(v.at)), h("small", {}, v.by)), i ? h("button.ed-small", { type: "button", onclick: () => void restore!(v.version).then(() => done(), fail) }, tr("Remettre", "Restore")) : null)));
     }
 
-    if (signedIn) { if (owner) void drawShares().catch(fail); void drawComments().catch(fail); void drawPast().catch(fail); }
+    if (signedIn) { if (owner) void drawShares().catch(fail); void drawComments().catch(fail); if (restore) void drawPast().catch(fail); }
     return [
       h("h2", {}, tr("Partager ce projet", "Share this project")),
       owner ? h("div.cl-new", {}, h("div.cl-row", {}, h("span", {}, tr("La personne", "The person")), role, days), email, h("button.btn.btn-primary", { type: "button", onclick: () => void create() }, tr("Créer le lien", "Create the link")), link) : h("p.cl-note", {}, tr("Seule la personne qui a créé le projet peut le partager.", "Only the person who created the project can share it.")),
       note, owner ? list : null,
       h("h3", {}, tr("Commentaires", "Comments")), talk, comment,
-      h("details.cl-past", {}, h("summary", {}, tr("Versions précédentes", "Previous versions")), past),
+      restore && h("details.cl-past", {}, h("summary", {}, tr("Versions précédentes", "Previous versions")), past),
     ];
   }, undefined, ".cl-wide");
 }

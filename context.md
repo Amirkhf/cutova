@@ -3,7 +3,7 @@
 Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au 27/12/2026) est dans `docs/history/context-jusquau-2026-12-27.md`.
 
 ## État actuel (27/12/2026)
-- En ligne sur https://cutova.app : commit `399a7c9`, puis la nouvelle icône bleue (`public/icon.svg`, `favicon.ico`, `apple-touch-icon.png`) de la branche `claude/project-thread-izlgw4` (27/12/2026, PR 3), sans import de CV. `feat/site-blanc` (`67d5243`) contient encore cet import : la mettre à jour avant tout envoi depuis le Mac (`mettre-en-ligne.command`).
+- En ligne sur https://cutova.app : commit `60873cc` (27/12/2026), branche `claude/project-thread-twwo92` : corrections de sécurité (PR 5) sur la nouvelle icône (PR 3), sans import de CV. `feat/site-blanc` (`67d5243`) contient encore cet import : la mettre à jour avant tout envoi depuis le Mac (`mettre-en-ligne.command`).
 - 49 outils en français et en anglais (une page par outil), détourage, guides et usages aussi en espagnol. 156 pages dans `dist/`.
 - Quatre studios plein écran : design, montage vidéo, CV, document. Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
@@ -32,10 +32,12 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## Sécurité
 - En-têtes : `security-headers.mjs` seulement (COOP, COEP, CSP stricte, micro permis uniquement sur le montage vidéo). Pas de style ni de script en ligne, aucun script tiers.
-- Toute écriture `/api/` exige la même origine et l'en-tête `X-Cutova: 1`. Session : cookie `__Host-session`, jeton haché en base.
+- Toute écriture `/api/` exige la même origine et l'en-tête `X-Cutova: 1`. Contrôlé pour toutes les routes par `functions/api/_middleware.ts` (exceptions : webhook Stripe signé ; `event` et `verify`, origine seule). Session : cookie `__Host-session`, jeton haché en base.
 - Jeton de partage dans le fragment d'adresse (`#s=`), jamais envoyé dans l'URL au serveur ni aux journaux. Haché en base.
 - Droits, quotas, abonnement : décidés par le serveur (`edge/projects.ts`, `edge/billing.ts`). Webhook Stripe : signature vérifiée.
 - PDF protégés : chiffrés dans le navigateur, relus pour vérification ; ni le fichier ni le mot de passe ne partent.
+- Limites par adresse : toujours `clientKey()` (`edge/ratelimit.ts`, IPv6 par bloc /64). Connexion : 10 essais ratés par quart d'heure pour une adresse e-mail depuis un réseau, 30 en tout.
+- Anciennes versions d'un projet : propriétaire et personnes qui peuvent modifier, jamais en lecture seule. Place : revérifiée dans l'écriture SQL.
 - IA : nom, coordonnées et photo ne partent jamais ; `check()` retire les compétences inventées.
 
 ## Pages SEO
@@ -48,7 +50,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 
 ## Endpoints
 - `/api/event`, `/api/stats` (Cloudflare Access).
-- `/api/auth/password` : créer un compte, se connecter, code de secours (10 essais ratés par 15 min). `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
+- `/api/auth/password` : créer un compte, se connecter, code de secours. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
 - `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, domaine public).
 

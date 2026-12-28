@@ -35,11 +35,38 @@ it("répond pareil pour une adresse inconnue et bloque après 10 essais ratés",
   const t = testEnv();
   await post(t, { action: "signup", email, key: K });
   expect((await post(t, { action: "login", email: "inconnu@exemple.fr", key: K })).data).toEqual((await post(t, { action: "login", email, key: WRONG })).data);
-  for (let i = 0; i < 9; i++) expect((await post(t, { action: "login", email, key: WRONG })).status).toBe(401);
-  expect((await post(t, { action: "login", email, key: K })).status).toBe(429);
+  const HOME = "7.7.7.7";
+  for (let i = 0; i < 10; i++) expect((await post(t, { action: "login", email, key: WRONG }, HOME)).status).toBe(401);
+  expect((await post(t, { action: "login", email, key: K }, HOME)).status).toBe(429);
+  // Les essais bloqués ne prolongent pas le blocage et ne remplissent pas la base.
+  const rows = () => t.sql.prepare("SELECT COUNT(*) AS n FROM login_failures").get()!.n;
+  const before = rows();
+  await post(t, { action: "login", email, key: K }, HOME);
+  expect(rows()).toBe(before);
   t.sql.exec("UPDATE login_failures SET at = 0");
   expect((await post(t, { action: "login", email, key: K })).status).toBe(200);
   expect(t.sql.prepare("SELECT COUNT(*) AS n FROM login_failures").get()!.n).toBe(0);
+});
+
+it("un inconnu ne peut pas fermer le compte de quelqu'un depuis son réseau, mais des essais venus de partout sont bloqués", async () => {
+  const t = testEnv();
+  await post(t, { action: "signup", email, key: K });
+  // En IPv6, changer d'adresse dans le même bloc ne donne pas de nouveaux essais.
+  for (let i = 0; i < 15; i++) expect((await post(t, { action: "login", email, key: WRONG }, `2001:db8:1:2::${i + 1}`)).status).toBe(i < 10 ? 401 : 429);
+  expect((await post(t, { action: "login", email, key: K })).status).toBe(200);
+  for (let i = 0; i < 30; i++) expect((await post(t, { action: "login", email, key: WRONG })).status).toBe(401);
+  expect((await post(t, { action: "login", email, key: K })).status).toBe(429);
+  // Aucune adresse IP en clair.
+  expect(JSON.stringify(t.sql.prepare("SELECT * FROM login_failures").all())).not.toContain("2001:db8");
+});
+
+it("efface les sessions et les liens finis", async () => {
+  const t = testEnv();
+  await post(t, { action: "signup", email, key: K });
+  t.sql.exec("UPDATE sessions SET expires_at = 1; INSERT INTO magic_tokens VALUES ('a', 'x@y.fr', 'h', 1, 1, NULL)");
+  await post(t, { action: "login", email, key: K });
+  expect(t.sql.prepare("SELECT COUNT(*) AS n FROM sessions").get()!.n).toBe(1);
+  expect(t.sql.prepare("SELECT COUNT(*) AS n FROM magic_tokens").get()!.n).toBe(0);
 });
 
 it("code de secours : nouveau mot de passe, anciens appareils déconnectés, code à usage unique", async () => {
