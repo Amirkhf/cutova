@@ -15,9 +15,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const SHOTS = path.join(ROOT, "tests/screenshots");
 /**
  * Photos réelles (tests/images/SOURCES.md) : cheveux, poils, objet — choisies parmi celles où le
- * modèle WASM (ormbg) atteint IoU ≥ 0,95 dans le banc Node (docs/review/bench-wasm-20-photos.jsonl).
- * Ce test vérifie donc que le navigateur reproduit le banc, pas la qualité moyenne du modèle
- * (IoU moyen sur les 20 photos : voir context.md > Décisions).
+ * modèle WASM (ormbg) atteint IoU ≥ 0,95. Ce test ne mesure donc pas la qualité moyenne du modèle.
  */
 const PHOTOS = ["hair-157920", "fur-12162", "product-6346"];
 const MIN_IOU = 0.9;

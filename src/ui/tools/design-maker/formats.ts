@@ -4,7 +4,7 @@ export interface Format { name: string; w: number; h: number; mm?: [number, numb
 export type Group = "vertical" | "feed" | "banner" | "print" | "screen";
 export const FORMAT_GROUPS: Record<Group, string> = { vertical: tr("Stories et vidéos courtes", "Stories and short videos"), feed: tr("Publications", "Posts"), banner: tr("Bannières et couvertures", "Banners and covers"), screen: tr("Présenter", "Present"), print: tr("Imprimer", "Print") };
 
-/** Dimensions en pixels ; `mm` = taille réelle du PDF. Tailles des réseaux relevées en décembre 2026 (docs/FORMATS.md). */
+/** Dimensions en pixels ; `mm` = taille réelle du PDF. Tailles des réseaux relevées en décembre 2026. */
 export const DESIGN_FORMATS: Record<string, Format> = {
   presentation: { name: tr("Présentation 16:9", "Presentation 16:9"), w: 1920, h: 1080, group: "screen" },
   square: { name: tr("Instagram carré", "Instagram square"), w: 1080, h: 1080, group: "feed", note: "1080 × 1080" },

@@ -2,7 +2,7 @@
 
 **Mettre à jour le site :** double-cliquer sur `mettre-en-ligne.command` (ou `node scripts/deploy.mjs`). Le projet Pages reçoit les fichiers directement : un `git push` seul ne met rien en ligne.
 
-Le code est prêt et testé (rapport : `docs/QA.md`). Le site part sur **Cloudflare Pages** (gratuit) ; les
+Le code est prêt et testé. Le site part sur **Cloudflare Pages** (gratuit) ; les
 modèles d'IA et les gros binaires WebAssembly sur **Cloudflare R2** (stockage, servi par un sous-domaine).
 Ce qui reste demande ton compte, ta carte, tes informations légales ou tes accès : voici tout, **dans
 l'ordre**. Coche au fur et à mesure. Remplace `exemple.com` par ton domaine.
@@ -351,7 +351,7 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
 - [ ] Ouvrir `/fr/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
       `/llms.txt`, `/<clé IndexNow>.txt` : URL en `https://exemple.com`.
 - [ ] Lighthouse (Chrome → F12 → *Lighthouse*, mobile) sur `/`, `/fr/`, `/white-background/` : ≥ 95
-      partout (en local : 97–100, `docs/review/lighthouse-n5.json`).
+      partout (en local : 97–100).
 - [ ] **Matériel réel** (jamais testé jusqu'ici) : un ordinateur avec carte graphique récente (noter la
       ligne `GPU limits` et le moteur affiché), un iPhone (Safari) et un Android d'entrée de gamme. Noter
       les temps dans `context.md` > Mesures.
@@ -384,6 +384,6 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
 ## En local (rappel)
 
 - `node scripts/fetch-model.mjs` puis `npm run dev` : tout est servi par Vite, sans R2.
-- `npm run build && npx playwright test` : toute la suite (voir `docs/QA.md`) ;
+- `npm run build && npx playwright test` : toute la suite ;
   `npm run test:e2e:remote` : simule la production avec un « faux R2 » (relancer `npm run build` après).
-- `node scripts/build-showcase.mjs` : régénère les images de l'accueil avec notre modèle.
+- `node scripts/build-showcase.mjs` : régénère les images d'exemple avec notre modèle.

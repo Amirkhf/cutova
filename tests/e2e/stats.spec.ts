@@ -5,7 +5,7 @@ import path from "node:path";
 
 const DEV = "http://localhost:5174";
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const SHOTS = path.join(ROOT, "docs/review");
+const SHOTS = path.join(ROOT, "tests/screenshots");
 
 test("dev : tableau de bord avec données de démo, périodes, accessibilité, captures", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

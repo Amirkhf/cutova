@@ -56,15 +56,6 @@
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
 }
-.tools-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-}
-.tools-actions .btn {
-  min-height: var(--tap-target-min);
-}
 .tools-compare-wrap {
   width: 100%;
 }

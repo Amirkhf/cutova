@@ -142,7 +142,7 @@ test("exemples et démo : vraies photos optimisées (≤ 150 Ko) avec leurs sour
   const thumbs = page.locator(".upload-example img");
   await expect(thumbs).toHaveCount(4);
   for (const t of await thumbs.all()) await expect.poll(() => t.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  for (const file of ["/examples/person.webp", "/examples/car.webp", "/showcase/demo-before.webp", "/showcase/demo-after.webp"]) {
+  for (const file of ["/examples/person.webp", "/examples/car.webp", "/showcase/products-cutout.webp"]) {
     const res = await request.get(file);
     expect(res.status()).toBe(200);
     expect((await res.body()).length).toBeLessThanOrEqual(150 * 1024);
