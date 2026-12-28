@@ -56,7 +56,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - 0005 mot de passe (empreintes salées), `verified_at`, `login_failures`. 0004 projets, versions, partages, accès, commentaires, abonnements, usages IA. Le contenu des projets est dans R2 (liaison `FILES`, bucket privé `cutova-projects`).
 
 ## Endpoints
-- `/api/event`, `/api/stats` (Cloudflare Access).
+- `/api/event`, `/api/stats` (Cloudflare Access). Le nouveau front compte aussi les téléchargements (`save()` de `core.js` : outil et format). Provenance : référent, `utm_source` ou navigateur intégré de TikTok / Instagram.
 - `/api/auth/password` : créer un compte, se connecter, code de secours. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
 - `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, secours Wikimedia Commons CC0 ; refus fréquents sans clé Openverse, la page réessaie).
@@ -76,6 +76,8 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
 - Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet et du téléphone aux mêmes couleurs que le logo (`public/cutova-icon*`, nouveaux noms pour vider le cache des navigateurs). CV sans import, même si le zip en avait un.
+- Langue : à la racine, un appareil en français passe sur `/fr/` (`public/theme.js`, avant l'affichage). Le bouton FR / EN est retenu et l'emporte ; les autres pages anglaises ne redirigent pas.
+- Téléphone : `.side > .pill.main` reste fixé en bas de l'écran (`tools.css`).
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.

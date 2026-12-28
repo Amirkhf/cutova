@@ -21,3 +21,27 @@
     if (root.dataset.theme !== next) root.dataset.theme = next;
   });
 })();
+/* Langue : cutova.app est en anglais ; un appareil réglé en français passe sur /fr/, avant l'affichage. Le choix fait avec le bouton FR / EN l'emporte. */
+(() => {
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("#lang");
+    if (link) try { localStorage.setItem("cutova-lang", link.lang); } catch { /* navigation privée */ }
+  });
+  if (location.pathname !== "/" || document.referrer.startsWith(location.origin + "/")) return;
+  let saved = null;
+  try { saved = localStorage.getItem("cutova-lang"); } catch { /* navigation privée */ }
+  if (!/^fr\b/i.test(saved ?? navigator.language)) return;
+  // La provenance (Google, TikTok…) serait perdue au passage : on garde son nom, puis on coupe le référent.
+  const to = new URL("/fr/" + location.search + location.hash, location.origin);
+  const host = document.referrer && new URL(document.referrer).hostname;
+  if (host && !to.searchParams.has("utm_source")) {
+    const short = { "t.co": "x", "x.com": "x", "youtu.be": "youtube" };
+    to.searchParams.set("utm_source", short[host] ?? /(?:^|\.)(google|bing|duckduckgo|twitter|tiktok|instagram|youtube|reddit|producthunt|github)\./.exec(host)?.[1] ?? "other");
+  }
+  const meta = document.createElement("meta");
+  meta.name = "referrer";
+  meta.content = "no-referrer";
+  document.head.append(meta);
+  document.documentElement.hidden = true; // src/main.ts ne lance alors rien : la visite ne compte qu'une fois
+  location.replace(to);
+})();
