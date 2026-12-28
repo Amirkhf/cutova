@@ -22,7 +22,7 @@ $('head').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mega!=
 $('burger').onclick=()=>setMega(mega==='all'?null:'all');$('scrim').onclick=()=>setMega(null);
 document.querySelector('.cta').addEventListener('click',()=>setMega(null));
 addEventListener('keydown',e=>{if(e.key==='Escape')setMega(null)});addEventListener('pageshow',()=>setMega(null));addEventListener('hashchange',()=>setMega(null));
-addEventListener('resize',()=>{if(mega==='all'&&innerWidth>1120||typeof mega==='number'&&innerWidth<=1120)setMega(null)});
+addEventListener('resize',()=>{if(mega==='all'&&innerWidth>1200||typeof mega==='number'&&innerWidth<=1200)setMega(null)});
 
 /* ---------- clair / sombre : public/theme.js change et retient le mode, ici on ne fait que le dessiner ---------- */
 const root=document.documentElement;
