@@ -21,12 +21,16 @@
 .el{position:static;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.el button{aspect-ratio:1;border-radius:12px;background:var(--menu);display:grid;place-items:center}.el svg{width:60%;height:60%}.el.emo{grid-template-columns:repeat(6,1fr)}.emo button{font-size:24px}
 .tp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tp button{padding:4px;border-radius:12px;background:var(--menu);transition:transform .25s}.tp button:hover{transform:translateY(-3px)}.tp img{width:100%;height:auto;border-radius:9px}
 .tpls{max-height:none;overflow:visible;display:grid;grid-template-columns:1fr 1fr}.tpls button{width:auto}
+/* PDF : pages l'une sous l'autre, vues de l'onglet Pages, marques */
+#cv:has(>.pdfs){display:block}.pdfs{display:grid;justify-items:center;gap:22px;width:max-content;min-width:100%;padding:84px 36px 70px}.box .bx{display:none!important}[data-outil=text] .feuille{cursor:text}[data-outil=coche] .feuille,[data-outil=cache] .feuille{cursor:crosshair}
+.trace{position:absolute;z-index:4;opacity:.45;outline:1.5px solid #5f6b51;pointer-events:none}.marques [aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
+.vues{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vues button{display:grid;gap:6px;justify-items:center;font-size:14px;font-weight:600}.vues span{display:block;width:100%;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}.vues button:hover span{box-shadow:0 0 0 2px #8f9b7e}.vues canvas{display:block;width:100%;height:auto}
 /* pages d'une carte ou d'une présentation */
 .strip{grid-column:3;display:flex;gap:10px;overflow-x:auto;padding:10px 150px 12px 18px;background:var(--bg);border-top:1px solid var(--line);scrollbar-width:thin}.strip button{flex:none}.strip>button{width:112px;padding:4px;border-radius:10px;border:2.5px solid transparent;background:var(--menu);font-size:13px;font-weight:650}.strip>button[aria-pressed=true]{border-color:var(--ink)}.strip canvas{width:100%;border-radius:6px}.strip .row{flex-wrap:nowrap;flex:none;gap:6px}
 #app:has(.strip) #zoom{bottom:134px}
 @container app (max-width:900px){.view{border-width:130px 24px 40px}}
 @container app (max-width:759px){
-#cv{bottom:70px;display:grid}.view{border-width:16px 12px 78px}
+#cv{bottom:70px;display:grid}.pdfs{padding:14px 12px 84px;gap:14px}.view{border-width:16px 12px 78px}
 /* le panneau ouvert ne cache pas la page : elle se range au-dessus */
 #app:not(.shut) #cv{bottom:calc(54% + 70px)}#app:not(.shut) .view{border-width:12px}#app:not(.shut) #tb{bottom:calc(54% + 78px)}
 #tb,.shut #tb{translate:none;left:8px;right:8px;top:auto;max-width:none}#pop,#pop.dlp{width:auto;max-height:56%}#pop.dlp{bottom:78px}
@@ -36,3 +40,4 @@
 }
 #tool .ro #dsed .strip .row{display:none}
 body:has(#dsed) .toast{bottom:90px}
+@media(max-width:759px){body:has(#dsed) .toast{bottom:142px}}

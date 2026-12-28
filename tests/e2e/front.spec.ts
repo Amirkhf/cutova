@@ -463,3 +463,68 @@ test("affiche : la barre règle le texte, groupe deux éléments, le nom et les 
   await expect(layers).toHaveCount(before + 2);
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
+
+/** Un PDF de deux pages, avec un champ de formulaire. */
+const formulaire = async () => {
+  const { PDFDocument } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  const first = doc.addPage([595, 842]);
+  doc.addPage([595, 842]);
+  doc.getForm().createTextField("nom").addToPage(first, { x: 50, y: 250, width: 220, height: 24 });
+  return { name: "dossier.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
+};
+const openPdf = async (page: Page, slug: string) => {
+  await page.goto(`/fr/outils/${slug}/`);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator(".drop button").first().click()]);
+  await chooser.setFiles(await formulaire());
+  await page.locator(".feuille").first().waitFor();
+};
+
+test("écrire sur un PDF : barre du CV, texte, marques, surligneur, annuler, formulaire, fichier rendu", async ({ page }) => {
+  const errors = watch(page);
+  await openPdf(page, "ecrire-sur-pdf");
+  const sheet = page.locator(".feuille").first(), bar = page.locator("#tb"), boxes = page.locator(".box");
+  await sheet.click({ position: { x: 300, y: 90 } });
+  await page.keyboard.type("Lina");
+  await bar.getByRole("button", { name: "Gras" }).click();
+  await expect(page.locator(".ecrit")).toHaveCSS("font-weight", "700");
+  // un texte laissé vide ne reste pas
+  await sheet.click({ position: { x: 300, y: 200 } });
+  await page.locator('#cvrail [data-v="coche"]').click();
+  await expect(boxes).toHaveCount(1);
+  await sheet.click({ position: { x: 400, y: 200 } });
+  await bar.getByRole("button", { name: "Sur toutes les pages" }).click();
+  await expect(boxes).toHaveCount(3);
+  await page.locator("#undo").click();
+  await expect(boxes).toHaveCount(2);
+  await page.locator("#redo").click();
+  await expect(boxes).toHaveCount(3);
+  await expect(page.locator(".ecrit")).toHaveText("Lina");
+  await page.locator('#cvrail [data-v="cache"]').click();
+  const at = (await sheet.boundingBox())!;
+  await page.mouse.move(at.x + 60, at.y + 240);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 300, at.y + 265, { steps: 4 });
+  await page.mouse.up();
+  await expect(boxes).toHaveCount(4);
+  await page.locator(".ff").first().fill("Benali");
+  const { PDFDocument } = await import("pdf-lib");
+  const out = await PDFDocument.load(await download(page));
+  expect(out.getPageCount()).toBe(2);
+  expect(out.getForm().getTextField("nom").getText()).toBe("Benali");
+  expect(errors).toEqual([]);
+});
+
+test("signer un PDF : signature écrite et date posées, fichier rendu", async ({ page }) => {
+  const errors = watch(page);
+  await openPdf(page, "signer-pdf");
+  await page.locator(".side").getByRole("button", { name: "Écrire", exact: true }).click();
+  await page.locator(".side input").first().fill("Lina Benali");
+  const put = page.locator(".side").getByRole("button", { name: "Poser", exact: true }).last();
+  await expect(async () => { await put.click(); await expect(page.locator(".box img")).toHaveCount(1, { timeout: 500 }) }).toPass();
+  await page.locator(".side").getByRole("button", { name: "Date", exact: true }).click();
+  await expect(page.locator(".box")).toHaveCount(2);
+  const { PDFDocument } = await import("pdf-lib");
+  expect((await PDFDocument.load(await download(page))).getPageCount()).toBe(2);
+  expect(errors).toEqual([]);
+});
