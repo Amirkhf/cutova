@@ -303,7 +303,7 @@ export const crop = (c, b) => { const o = canvas(b.w, b.h); o.getContext('2d').d
 export function drag(el, down) {
   el.addEventListener('pointerdown', e => { if (e.button) return; const m = down(e); if (!m) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const mv = x => m.move?.(x), up = x => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); m.up?.(x) }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) });
 }
-/* cadre de recadrage posé sur l'image ; renvoie l'image coupée, ou null */
+/* cadre de recadrage posé sur l'image ; renvoie l'image coupée (`cadre` : la partie gardée, de 0 à 1), ou null */
 export const RATIOS = () => [['0', t('Libre', 'Free')], ['1', '1:1'], ['0.8', '4:5'], ['1.5', '3:2'], [String(16 / 9), '16:9'], ['0.5625', '9:16']];
 export function cropper(stage, src) {
   return new Promise(done => {
@@ -311,7 +311,7 @@ export function cropper(stage, src) {
     const sf = h('div', pv), W = src.width, H = src.height, box = new Boxes(sf, { onchange: () => say() }), out = h('b'); let b;
     const lay = r => { b?.node.remove(); box.items = []; let w = .8, hh = .8; if (r) { const k = Math.min(.92 * W / r, .92 * H); hh = k / H; w = k * r / W } b = { x: (1 - w) / 2, y: (1 - hh) / 2, w, h: hh, el: h('div', { style: { position: 'absolute', inset: 0 } }), ratio: r || null }; box.add(b); b.node.classList.add('cropbox') };
     const rect = () => { const x = clamp(b.x, 0, 1), y = clamp(b.y, 0, 1); return { x: x * W, y: y * H, w: Math.max(1, (Math.min(1, b.x + b.w) - x) * W), h: Math.max(1, (Math.min(1, b.y + b.h) - y) * H) } }, say = () => { if (!b) return; const r = rect(); out.textContent = `${Math.round(r.w)} × ${Math.round(r.h)} px` };
-    const end = v => { e.remove(); done(v) }, e = h('div.busy.crop', h('div', h('div.view', sf), seg(t('Proportions', 'Ratio'), RATIOS(), '0', v => { lay(+v); say() }), out, h('div.row', btn(t('Annuler', 'Cancel'), () => end(null), '.alt'), btn(t('Recadrer', 'Crop'), () => end(crop(src, rect()))))));
+    const end = v => { e.remove(); done(v) }, e = h('div.busy.crop', h('div', h('div.view', sf), seg(t('Proportions', 'Ratio'), RATIOS(), '0', v => { lay(+v); say() }), out, h('div.row', btn(t('Annuler', 'Cancel'), () => end(null), '.alt'), btn(t('Recadrer', 'Crop'), () => { const r = rect(); end(Object.assign(crop(src, r), { cadre: { x: r.x / W, y: r.y / H, w: r.w / W, h: r.h / H } })) }))));
     stage.append(e); lay(0); say();
   });
 }

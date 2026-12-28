@@ -528,3 +528,35 @@ test("signer un PDF : signature écrite et date posées, fichier rendu", async (
   expect((await PDFDocument.load(await download(page))).getPageCount()).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test("retoucher une photo : filtre, zone floutée, tourner, annuler, fichier rendu", async ({ page }) => {
+  const errors = watch(page);
+  await page.goto("/fr/outils/ameliorer-photo/");
+  await example(page);
+  const photo = page.locator(".photo"), zones = page.locator(".box");
+  await photo.waitFor();
+  await page.locator(".looks button").nth(2).click();
+  await page.locator('#cvrail [data-v="flou"]').click();
+  await expect(photo).toHaveClass(/zones/);
+  const at = (await photo.boundingBox())!;
+  await page.mouse.move(at.x + at.width * .3, at.y + at.height * .5);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width * .5, at.y + at.height * .8, { steps: 4 });
+  await page.mouse.up();
+  await expect(zones).toHaveCount(1);
+  await page.locator("#tb").getByRole("button", { name: "Ovale" }).click();
+  await expect(page.locator(".zone.ronde")).toHaveCount(1);
+  await page.locator('#cvrail [data-v="cadre"]').click();
+  await page.getByRole("button", { name: "Tourner" }).click();
+  const tall = async () => { const b = (await photo.boundingBox())!; return b.height > b.width };
+  expect(await tall()).toBe(true);
+  await page.locator("#undo").click();
+  expect(await tall()).toBe(false);
+  await page.locator("#redo").click();
+  await expect(zones).toHaveCount(1);
+  await page.getByRole("button", { name: "Recadrer" }).click();
+  await page.locator(".crop .pill").last().click();
+  await expect(page.locator(".crop")).toHaveCount(0);
+  expect((await download(page)).length).toBeGreaterThan(10_000);
+  expect(errors).toEqual([]);
+});

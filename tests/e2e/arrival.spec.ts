@@ -61,13 +61,13 @@ for (const [name, app, referer, source] of [
 
 test("téléphone : « Télécharger » est visible sans descendre, et le téléchargement est compté", async ({ browser, baseURL }) => {
   const page = await phone(browser, baseURL, "fr-FR");
-  await page.goto("/fr/outils/flouter-photo/");
+  await page.goto("/fr/outils/logo-transparent/");
   await page.getByRole("button", { name: /exemple/i }).click();
   const button = page.locator("#tool .side > .pill.main");
   await expect(button).toBeInViewport({ ratio: 1 });
   await expect(button).toBeEnabled();
   await Promise.all([page.waitForEvent("download"), button.click()]);
-  await expect.poll(async () => (await sent(page)).filter((e) => e.type === "download")).toEqual([{ type: "download", page: "/fr/outils/flouter-photo/", lang: "fr", format: "jpg" }]);
+  await expect.poll(async () => (await sent(page)).filter((e) => e.type === "download")).toEqual([{ type: "download", page: "/fr/outils/logo-transparent/", lang: "fr", format: "png" }]);
   // Tout en bas de la page, le bouton ne cache pas l'aide ; le message ne cache pas le bouton.
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const [b, help, toast] = await Promise.all([button.boundingBox(), page.locator(".t-more > summary").boundingBox(), page.locator(".toast").boundingBox()]);
