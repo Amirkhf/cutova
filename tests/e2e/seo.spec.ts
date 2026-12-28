@@ -17,7 +17,7 @@ const PAGES = [
   .filter((f) => f.endsWith(".json") && f !== "site.json")
   .flatMap((f) => {
     const doc = JSON.parse(readFileSync(path.join(CONTENT, f), "utf8")) as { type?: string; locales: Record<string, { path: string }> };
-    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: doc.type === "legal", index: false, count: Object.keys(doc.locales).length }));
+    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: ["legal", "contact"].includes(doc.type ?? ""), index: false, count: Object.keys(doc.locales).length }));
   }),
 ];
 
@@ -61,7 +61,7 @@ for (const { path, lang, hreflang, legal, index, count } of PAGES) {
     const blocks = await page.$$eval('script[type="application/ld+json"]', (els) => els.map((e) => e.textContent ?? ""));
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => JSON.parse(block)).not.toThrow();
-    // FAQ sur toutes les pages sauf légales (fil d'Ariane pour celles-ci).
+    // FAQ sur toutes les pages sauf légales et contact (fil d'Ariane pour celles-ci).
     expect(blocks.some((b) => b.includes(index ? '"WebApplication"' : legal ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
 
     expect(external).toEqual([]);
@@ -158,6 +158,24 @@ test("pages légales : complètes, liées depuis toutes les pages", async ({ pag
   await page.goto("/how-to/make-transparent-png/");
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
+
+for (const [home, contact, label, copied] of [["/fr/", "/fr/contact/", "Nous contacter", "Adresse copiée"], ["/", "/contact/", "Contact us", "Address copied"]] as const) {
+  test(`${label} : dans le menu, l'adresse s'écrit et se copie`, async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(home);
+    await page.locator("#nav a", { hasText: label }).click();
+    await expect(page).toHaveURL(contact);
+    await expect(page.locator("h1")).toHaveText(label);
+    await expect(page.locator(".contact .btn-primary")).toHaveAttribute("href", "mailto:contact@cutova.app");
+    await page.locator(".contact button").click();
+    await expect(page.locator(".contact button")).toHaveText(copied);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("contact@cutova.app");
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.locator("#burger").click();
+    await expect(page.locator(`#megain a[href="${contact}"]`)).toBeVisible();
+    await expect(page.locator(`footer a[href="${contact}"]`)).toHaveCount(1);
+  });
+}
 
 test("menu langue (archives) : 2 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
   await page.goto("/classic/tools/remove-background/");
