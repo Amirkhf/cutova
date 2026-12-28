@@ -2,6 +2,7 @@
 import { tool as toolOf, url as toolUrl, nm as toolName } from './views.js';
 import { track } from '../core/analytics/analytics.ts';
 import { FORMATS, pageOf } from '../core/analytics/schema.ts';
+import { choices } from './suite-list.js';
 export const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
 export const t = (fr, en) => lang() ? en : fr;
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -90,12 +91,12 @@ export function pick(accept, multiple) {
 }
 export const okType = (f, accept) => !accept || accept.split(',').some(a => (a = a.trim().toLowerCase()).startsWith('.') ? f.name.toLowerCase().endsWith(a) : a.endsWith('/*') ? f.type.startsWith(a.slice(0, -1)) : f.type === a);
 export function dropzone(o, on) {
-  const take = fs => { const ok = fs.filter(f => okType(f, o.accept)); if (!ok.length) { if (fs.length) toast(t('Ce type de fichier ne va pas ici.', 'This file type does not fit here.')); return } on(o.multiple ? ok : ok.slice(0, 1)) };
+  const take = fs => { const ok = fs.filter(f => okType(f, o.accept)); if (!ok.length) { if (fs.length) toast(t('Ce type de fichier ne va pas ici.', 'This file type does not fit here.')); return } on(o.multiple ? ok : ok.slice(0, 1)) }, mine = fs => { relay.via = []; take(fs) };
   const z = h('div.drop', h('div.dropin', h('span', { html: icon(I.up).replace(/22/g, '44') }), h('h2', o.title || t('Déposez votre fichier', 'Drop your file')),
-    h('div.row', btn(o.multiple ? t('Choisir des fichiers', 'Choose files') : t('Choisir un fichier', 'Choose a file'), async () => take(await pick(o.accept, o.multiple))),
-      o.sample && btn(t('Essayer un exemple', 'Try an example'), async e => { e.target.disabled = true; try { on(await o.sample()) } catch (x) { fail(x) } e.target.disabled = false }, '.alt'))));
+    h('div.row', btn(o.multiple ? t('Choisir des fichiers', 'Choose files') : t('Choisir un fichier', 'Choose a file'), async () => mine(await pick(o.accept, o.multiple))),
+      o.sample && btn(t('Essayer un exemple', 'Try an example'), async e => { e.target.disabled = true; try { relay.via = []; on(await o.sample()) } catch (x) { fail(x) } e.target.disabled = false }, '.alt'))));
   z.ondragover = e => { e.preventDefault(); z.classList.add('over') }; z.ondragleave = () => z.classList.remove('over');
-  z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take([...e.dataTransfer.files]) };
+  z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); mine([...e.dataTransfer.files]) };
   z.take = take; return z;
 }
 /* Coller une image (Ctrl+V) ou lâcher un fichier n'importe où : il va dans la zone de dépôt, ou s'ajoute à l'outil ouvert (`ws.take`).
@@ -166,11 +167,19 @@ export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
 
 /* ---- messages ---- */
 export function toast(m, bad, more) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m, more); document.body.append(e); setTimeout(() => e.remove(), more ? 12e3 : bad ? 6500 : 3500) }
+/**
+ * « Continuer avec ce fichier » (suite.js). `on` : quand il est posé, `save` lui donne le fichier au lieu de le télécharger.
+ * `via` : outils déjà passés sur le fichier ouvert, à ne plus proposer.
+ */
+export const relay = { on: null, via: [] };
+/** Lance `run`, qui finit par `save`, et montre les outils suivants au lieu de télécharger. */
+export async function carry(run) { const { present } = await import('./suite.js'); relay.on = present; try { await run() } finally { relay.on = null } }
+/** Fichiers d'une création du Labo : un seul, ou plusieurs passés ensemble par l'outil d'avant. */
+export const docFiles = d => [d, ...d.plus || []].map(f => new File([f.blob], f.name, { type: f.blob.type }));
 /* après un téléchargement : la suite logique, avec le même fichier (rouvert depuis le Labo) */
-const NEXT = [[/^image\//, ['remove-background', 'compress-image', 'jpg-to-pdf']], [/pdf$/, ['sign-pdf', 'compress-pdf', 'protect-pdf']], [/^video\//, ['compress-video', 'video-to-gif', 'add-subtitles']]];
-function suggest(id, type, from, photos) {
-  const next = type !== 'image/gif' && type !== 'image/svg+xml' && NEXT.find(([r]) => r.test(type))?.[1].filter(s => s !== from).slice(0, 2);
-  if (next?.length && document.querySelector('.toast:not(.bad)')) toast(t('Téléchargé. Et ensuite ?', 'Downloaded. What next?'), false, h('div.next', photos, ...next.map(s => h('a', { href: `${toolUrl(toolOf(s), lang())}?open=${encodeURIComponent(id)}` }, toolName(toolOf(s), lang()))), ibtn(I.x, t('Fermer', 'Close'), () => document.querySelector('.toast')?.remove())));
+function suggest(id, blob, from, photos) {
+  const next = choices({ from, type: blob.type, size: blob.size, via: relay.via }).slice(0, 2);
+  if (next.length && document.querySelector('.toast:not(.bad)')) toast(t('Téléchargé. Et ensuite ?', 'Downloaded. What next?'), false, h('div.next', photos, ...next.map(s => h('a', { href: `${toolUrl(toolOf(s), lang())}?open=${encodeURIComponent(id)}` }, toolName(toolOf(s), lang()))), ibtn(I.x, t('Fermer', 'Close'), () => document.querySelector('.toast')?.remove())));
 }
 export const fail = e => { console.error(e); if (e?.code === 'declined' || e?.name === 'AbortError') return; toast(e?.message || t('Une erreur est survenue.', 'Something went wrong.'), true) };
 export function busy(host, label) {
@@ -179,18 +188,20 @@ export function busy(host, label) {
   return { set(p, l) { bar.style.width = clamp(p * 100, 2, 100) + '%'; if (l) txt.textContent = l }, done() { e.remove() }, signal: ab.signal, check() { if (ab.signal.aborted) throw new DOMException('', 'AbortError') } };
 }
 /* bouton qui travaille : bloqué pendant l'action, erreurs affichées */
-export const work = (label, fn, cls = '') => { const b = btn(label, async () => { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { await fn(b) } catch (e) { fail(e) } b.disabled = false; b.classList.remove('wait') }, cls); return b };
+export const work = (label, fn, cls = '') => { const run = async () => { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { await fn(b) } catch (e) { fail(e) } b.disabled = false; b.classList.remove('wait') }, b = btn(label, run, cls); b.run = run; return b };
 
 /* ---- labo : mémoire locale des créations ---- */
 let dbp; const db = () => dbp ||= new Promise((r, j) => { const q = indexedDB.open('cutova', 1); q.onupgradeneeded = () => q.result.createObjectStore('docs', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
 /* Une seule demande par transaction, fermée tout de suite : dans Safari, une écriture encore ouverte quand on quitte la page bloque la base pour la page suivante. */
 const ask = (d, store, m, f) => new Promise((r, j) => { const x = d.transaction(store, m), q = f(x.objectStore(store)); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); x.onabort = () => j(x.error); x.commit?.() });
 const tx = async (m, f) => ask(await db(), 'docs', m, f);
-const back = d => d?.raw ? { ...d, blob: new Blob([d.raw], { type: d.type }), raw: undefined } : d;
+const back = d => d?.raw ? { ...d, blob: new Blob([d.raw], { type: d.type }), raw: undefined, plus: d.plus?.map(p => p.raw ? { name: p.name, blob: new Blob([p.raw], { type: p.type }) } : p) } : d;
 export const lab = {
   all: () => tx('readonly', s => s.getAll()).then(a => a.map(back).sort((x, y) => y.date - x.date)).catch(() => []),
   // Safari en navigation privée et certaines applis refusent d'y ranger un Blob : on range ses octets (`raw`).
-  put: d => tx('readwrite', s => s.put(d)).catch(async e => { if (!(d.blob instanceof Blob)) throw e; const raw = await d.blob.arrayBuffer(); return tx('readwrite', s => s.put({ ...d, blob: null, raw })) }), get: id => tx('readonly', s => s.get(id)).then(back), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
+  put: d => tx('readwrite', s => s.put(d)).catch(async e => { if (!(d.blob instanceof Blob)) throw e; const raw = await d.blob.arrayBuffer(), plus = d.plus && await Promise.all(d.plus.map(async p => ({ name: p.name, type: p.blob.type, raw: await p.blob.arrayBuffer() }))); return tx('readwrite', s => s.put({ ...d, plus, blob: null, raw })) }), get: id => tx('readonly', s => s.get(id)).then(back), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
+  /** Range un fichier que l'outil suivant ouvrira par `?open=`. */
+  hand: async ({ tool, thumb, ...d }) => lab.put({ ...d, k: tool, type: d.blob.type, date: Date.now(), state: d.state || null, thumb: await thumbOf(d.blob, thumb) }),
 };
 /* brouillons : en base locale, car une création avec photos dépasse vite les 5 Mo de localStorage */
 let kvp; const kvdb = () => kvp ||= new Promise((r, j) => { const q = indexedDB.open('cutova-kv', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
@@ -210,7 +221,7 @@ async function thumbOf(blob, src) {
   } catch { return null }
 }
 export async function save(blob, name, o = {}) {
-  name = name.replace(/\u2011/g, '-').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  name = name.replace(/\u2011/g, '-').replace(/[\\/:*?"<>|]+/g, ' ').trim(); if (relay.on) { const f = relay.on; relay.on = null; return f(blob, name, o) }
   const ext = name.split('.').pop().toLowerCase(); track({ type: 'download', page: pageOf(location.pathname), format: FORMATS.includes(ext) ? ext : 'other' });
   try {
     const m = await import('./inapp.js'); if (m.APP) { o = { ...o, quiet: true }; await m.present(blob, name); return }
@@ -220,7 +231,7 @@ export async function save(blob, name, o = {}) {
 }
 export async function remember(blob, name, o) {
   if (blob.size > 150e6) return; const id = o.id || crypto.randomUUID?.() || String(Date.now() + Math.random());
-  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')); if (!o.quiet) suggest(id, blob.type, o.tool, o.photos) } catch (e) { console.warn('labo', e) }
+  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')); if (!o.quiet) suggest(id, blob, o.tool, o.photos) } catch (e) { console.warn('labo', e) }
 }
 
 /* ---- PDF ---- */
@@ -319,7 +330,13 @@ export function typed(on, col = '#1b2a8a') {
   return { nodes: [text(t('Votre nom', 'Your name'), '', v => { s = v; draw().catch(fail) }), pick, others], color(v) { col = v; draw().catch(fail) } };
 }
 /* mise en page standard d'un outil : grande scène + panneau */
-export function layout(root) { const stage = h('div.stg'), side = h('aside.side'); const ws = h('div.ws', stage, side); root.replaceChildren(ws); return { stage, side, ws } }
+export function layout(root) {
+  const stage = h('div.stg'), side = h('aside.side');
+  // Sous le bouton principal, « Continuer avec ce fichier ». `data-step` : bouton qui ne donne pas encore de fichier.
+  const next = btn(t('Continuer avec ce fichier', 'Continue with this file'), () => { const m = main(); if (m && !m.disabled) carry(m.run).catch(fail) }, '.alt.cont'), main = () => side.querySelector(':scope>.pill.main:not([data-step])');
+  new MutationObserver(() => { const m = main(); if (!m?.run) return next.remove(); if (m.nextSibling !== next) m.after(next); if (next.disabled !== m.disabled) next.disabled = m.disabled }).observe(side, { childList: true, subtree: true, attributeFilter: ['disabled'] });
+  const ws = h('div.ws', stage, side); root.replaceChildren(ws); return { stage, side, ws };
+}
 export const debounce = (f, ms) => { let i; const g = (...a) => { clearTimeout(i); i = setTimeout(() => f(...a), ms) }; g.stop = () => clearTimeout(i); return g };
 /* liste réordonnable : poignée au doigt, à la souris ou au clavier */
 export function sortable(list, onmove) {
