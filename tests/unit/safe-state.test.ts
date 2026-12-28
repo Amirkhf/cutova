@@ -7,6 +7,16 @@ const png = "data:image/png;base64,iVBORw0KGgo=";
 const inject = '#fff"/><image href="https://pirate.example/x"/>';
 
 describe("safeState", () => {
+  it("une police du catalogue passe, une adresse ou du style jamais", () => {
+    const cv = (f: unknown) => (safeState("resume-builder", { d: {}, s: { tpl: "galerie", f, hf: f } }, clean) as { s: { f: string; hf: string } }).s;
+    expect(cv("AbrilFatface")).toMatchObject({ f: "AbrilFatface", hf: "AbrilFatface" });
+    for (const bad of ["../x", "Lora;color:red", { a: 1 }, 3, ""]) {
+      expect(cv(bad)).toMatchObject({ f: "", hf: "" });
+      expect(safeState("write-document", { font: bad }, clean)).toMatchObject({ font: "Lora" });
+      expect(safeState("chart-maker", { font: bad }, clean)).toMatchObject({ font: "Schibsted" });
+    }
+  });
+
   it("code QR : une couleur ou un logo piégé ne passe pas", () => {
     const s = safeState("qr-code-generator", { kind: "constructor", fg: inject, bg: "red", logo: `${png}" onload="x`, url: { a: 1 }, cap: "Bonjour", shape: "sq" }, clean);
     expect(s).toMatchObject({ kind: "url", fg: "#131113", bg: "#fefefb", logo: null, url: "", cap: "Bonjour" });

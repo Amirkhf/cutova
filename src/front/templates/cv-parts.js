@@ -11,7 +11,10 @@ const lum = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 
 export const on = c => lum(c) > .62 ? '#171717' : '#ffffff';
 /** Couleur assez foncée pour du texte sur blanc. */
 export const deep = c => { let k = 0; while (lum(mix(c, k, 0)) > .42 && k < .8) k += .08; return mix(c, k, 0) };
-let mx; export const measure = (s, f, size, b, sp = 0) => { mx ||= C.canvas(4, 4).getContext('2d'); mx.font = `${b ? 700 : 400} 100px "Cu${f}"`; return mx.measureText(s).width * size / 100 + sp * [...s].length };
+let mx, swap = f => f;
+/** Police qui remplace celle du modèle, le temps d'un dessin : les titres sont mesurés avec elle. */
+export const fontSwap = f => { swap = f || (x => x) };
+export const measure = (s, f, size, b, sp = 0) => { mx ||= C.canvas(4, 4).getContext('2d'); mx.font = `${b ? 700 : 400} 100px "Cu${swap(f)}"`; return mx.measureText(s).width * size / 100 + sp * [...s].length };
 /** Plus grande taille qui tient sur une ligne. */
 export const fit = (s, f, w, max, b = true, sp = 0) => Math.min(max, max * w / Math.max(1, measure(s || ' ', f, max, b, sp)) * .985);
 export const svg = (w, h, body, o = {}) => ({ svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`, width: w, ...o });

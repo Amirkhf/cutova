@@ -1,6 +1,6 @@
 /** Modèles de CV : chacun décrit une page A4 pour pdfmake. Le texte reste du vrai texte, sélectionnable et lisible par les logiciels de tri. */
 import * as C from '../core.js';
-import { W, PH, mix, on, deep, fit, svg, rect, circ, pa, at, one, parts, shaped } from './cv-parts.js';
+import { W, PH, mix, on, deep, fit, svg, rect, circ, pa, at, one, parts, shaped, fontSwap } from './cv-parts.js';
 import { MORE, META } from './cv-more.js';
 import { LAST, META2 } from './cv-last.js';
 
@@ -82,7 +82,10 @@ export const NEW = {
   ...META2
 };
 Object.assign(L, MORE, LAST);
-export const cvFonts = id => { const m = NEW[id]; return [...new Set([m.f, m.hf, ...(m.x || [])])] };
+/** Polices choisies par la personne : `s.f` pour le texte, `s.hf` pour les titres et tout ce qu'un modèle écrit dans une autre police. */
+const swapOf = (m, s) => n => !n || n === s.f || n === s.hf ? n : n === m.f ? s.f || n : s.hf || n;
+const refont = (x, f) => { if (!x || typeof x !== 'object') return x; if (Array.isArray(x)) { x.forEach(y => refont(y, f)); return x } for (const k of ['background', 'header', 'footer']) if (typeof x[k] === 'function') { const g = x[k]; x[k] = (...a) => refont(g(...a), f) } if (typeof x.font === 'string') x.font = f(x.font); for (const k in x) if (typeof x[k] === 'object') refont(x[k], f); return x };
+export const cvFonts = (id, s = {}) => { const m = NEW[id]; return [...new Set([m.f, m.hf, ...(m.x || [])].filter(Boolean).map(swapOf(m, s)))] };
 /** À appeler avant cvNew : forme de la photo. */
-export async function cvReady(id, d, s) { const m = NEW[id]; await C.needFonts(cvFonts(id)); const [k, g] = m.ph || []; return !s.photo || !d.photo || !k ? null : k === 'round' ? d.round : shaped(d, k, g) }
-export const cvNew = (id, d, s, photo) => L[id](parts({ ...d, _p: photo }, s, NEW[id]));
+export async function cvReady(id, d, s) { const m = NEW[id]; await C.needFonts(cvFonts(id, s)); const [k, g] = m.ph || []; return !s.photo || !d.photo || !k ? null : k === 'round' ? d.round : shaped(d, k, g) }
+export const cvNew = (id, d, s, photo) => { const m = NEW[id], f = swapOf(m, s); if (!s.f && !s.hf) return L[id](parts({ ...d, _p: photo }, s, m)); fontSwap(f); try { return refont(L[id](parts({ ...d, _p: photo }, s, { ...m, f: s.f || m.f, hf: s.hf || m.hf || m.f })), f) } finally { fontSwap() } };

@@ -49,6 +49,13 @@ export function select(label, opts, value, on) {
   const i = h('select', opts.map(([v, l]) => h('option', { value: v }, l))); i.value = value; i.onchange = () => on?.(i.value);
   const f = field(label, i); f.input = i; return f;
 }
+/** Bouton qui ouvre la liste des polices. `on(clé)` arrive une fois la police chargée. `o` : options de openPicker. */
+export function fontField(label, value, on, o = {}) {
+  const b = h('button.fontb', { type: 'button', 'aria-haspopup': 'dialog', onclick: async () => {
+    try { await (await import('./font-picker.js')).openPicker({ value, ...o }, async v => { b.classList.add('wait'); try { await needFonts([v]); f.set(v); await on(v) } catch (e) { fail(e) } b.classList.remove('wait') }) } catch (e) { fail(e) }
+  } }), f = field(label, b); f.input = b;
+  f.set = v => { value = v; const n = fontName(v); b.textContent = n; b.title = n; b.setAttribute('aria-label', `${t('Police', 'Font')} : ${n}`); if (v && !isFont(v)) fontList().then(() => { if (value === v && isFont(v)) f.set(v) }, () => { }) }; f.set(value); return f;
+}
 export function text(label, value, on, o = {}) {
   const i = h(o.rows ? 'textarea' : 'input', { placeholder: o.ph || '', rows: o.rows, autocomplete: o.type === 'password' ? 'new-password' : 'off', spellcheck: false });
   if (!o.rows) i.type = o.type || 'text'; if (o.min != null) i.min = o.min; if (o.step) i.step = o.step; if (o.mode) i.inputMode = o.mode;
@@ -121,16 +128,31 @@ export const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'web
 /* ---- bibliothèques à la demande ---- */
 const libs = {};
 export const lib = n => libs[n] ||= new Promise((r, j) => { const s = document.createElement('script'); s.src = '/app/lib/' + n; s.onload = r; s.onerror = () => { delete libs[n]; j(Error(t('Chargement impossible. Vérifiez la connexion.', 'Loading failed. Check your connection.'))) }; document.head.append(s) });
-const fonts = {};
 export const FONTS = { Schibsted: [400, 700, 900], Poppins: [400, 700], Playfair: [400, 700], Lora: [400, 700], Anton: [400], Pacifico: [400] };
-export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${n}.ttf`).then(r => r.arrayBuffer());
+const fonts = {}, more = new Set();
+/** `Lora-700` : les polices du catalogue sont dans `g/`. */
+export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${more.has(n.split('-')[0]) ? 'g/' : ''}${n}.ttf`).then(r => { if (!r.ok) throw Error(t('Police introuvable. Vérifiez la connexion.', 'Font not found. Check your connection.')); return r.arrayBuffer() }).catch(e => { delete fonts[n]; throw e });
 /** Polices des modèles : chargées seulement quand un modèle, un projet ou la liste des polices les demande (needFonts). `i` : italique. */
 export const FONTS_PLUS = { Archivo: ['400', '800'], Barlow: ['400', '700', '900i'], Bebas: ['400'], Bowlby: ['400'], Bricolage: ['400', '700', '800'], Caveat: ['700'], Cormorant: ['400', '700', '400i'], DMMono: ['400', '700'], DMSans: ['400', '700', '400i'], DMSerif: ['400', '400i'], Fraunces: ['400', '700', '900', '400i'], Garamond: ['400', '700', '400i'], GreatVibes: ['400'], Instrument: ['400', '400i'], Jost: ['400', '700', '400i'], Lato: ['400', '700', '400i'], Limelight: ['400'], Manrope: ['400', '700'], Marcellus: ['400'], Monoton: ['400'], Montserrat: ['400', '700', '400i'], Oswald: ['400', '700'], Poiret: ['400'], Shrikhand: ['400'], SourceSerif: ['400', '700', '400i'], SpaceGrotesk: ['400', '700'], Syne: ['700', '800'], Unbounded: ['400', '800'] };
-export const FONT_NAMES = { Bowlby: 'Bowlby One', DMMono: 'DM Mono', DMSans: 'DM Sans', DMSerif: 'DM Serif', GreatVibes: 'Great Vibes', Instrument: 'Instrument Serif', Poiret: 'Poiret One', SourceSerif: 'Source Serif', SpaceGrotesk: 'Space Grotesk' };
+export const FONT_NAMES = { Barlow: 'Barlow Condensed', Bebas: 'Bebas Neue', Bowlby: 'Bowlby One', Bricolage: 'Bricolage Grotesque', Cormorant: 'Cormorant Garamond', DMMono: 'DM Mono', DMSans: 'DM Sans', DMSerif: 'DM Serif Display', Garamond: 'EB Garamond', GreatVibes: 'Great Vibes', Instrument: 'Instrument Serif', Playfair: 'Playfair Display', Poiret: 'Poiret One', Schibsted: 'Schibsted Grotesk', SourceSerif: 'Source Serif 4', SpaceGrotesk: 'Space Grotesk' };
+/** Tout le catalogue (fonts-list.js), lu seulement quand on ouvre la liste ou qu'une création s'en sert. Complète FONTS_PLUS et FONT_NAMES. */
+let listing; export const fontList = () => listing ||= import('./fonts-list.js').then(({ LIST, PER }) => {
+  const n = {}; fontList.per = PER;
+  return LIST.split('\n').map(l => { const [name, key, c, w] = l.split('|'), k = key || name.replace(/\W/g, ''), at = n[c[0]] = (n[c[0]] ?? -1) + 1; FONT_NAMES[k] = name; if (w) { FONTS_PLUS[k] = w.split(','); more.add(k) } return { k, name, c: c[0], part: c.length > 1, at } });
+}).catch(e => { listing = null; throw e });
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const isFont = f => own(FONTS, f) || own(FONTS_PLUS, f);
+export const fontName = f => own(FONT_NAMES, f) ? FONT_NAMES[f] : f;
+/** Graisses droites d'une police, en nombres. */
+const upright = f => (own(FONTS, f) ? FONTS[f] : own(FONTS_PLUS, f) ? FONTS_PLUS[f] : [400]).filter(w => !String(w).endsWith('i')).map(Number);
+/** La police a un vrai gras. */
+export const hasBold = f => upright(f).some(w => w > 500);
+/** Fichier du texte normal ou gras : « Lora-700 ». */
+export const fontFile = (f, bold) => { const w = upright(f), b = w.filter(x => x > 500); return `${f}-${bold && b.length ? b.includes(700) ? 700 : b.at(-1) : w.includes(400) ? 400 : w[0]}` };
 const plus = {}, plusOk = new Set(Object.keys(FONTS));
 export const hasFont = f => plusOk.has(f) || !FONTS_PLUS[f];
 /** Polices nommées, ou trouvées dans un dessin enregistré (texte JSON : « CuSyne »). */
-export const needFonts = l => Promise.all([...new Set(typeof l === 'string' ? [...l.matchAll(/"Cu(\w+)"/g)].map(m => m[1]) : l)].filter(f => FONTS_PLUS[f]).map(f => plus[f] ||= Promise.all(FONTS_PLUS[f].map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: w.replace('i', ''), style: w.endsWith('i') ? 'italic' : 'normal' }); await x.load(); document.fonts.add(x) })).then(() => { plusOk.add(f); globalThis.fabric?.cache?.clearFontCache?.('Cu' + f) }).catch(e => { delete plus[f]; throw e })));
+export const needFonts = async l => { const a = [...new Set(typeof l === 'string' ? [...l.matchAll(/"Cu(\w+)"/g)].map(m => m[1]) : l)].filter(f => /^\w+$/.test(f)); if (a.some(f => !isFont(f))) await fontList(); await Promise.all(a.filter(f => own(FONTS_PLUS, f)).map(f => plus[f] ||= Promise.all(FONTS_PLUS[f].map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: w.replace('i', ''), style: w.endsWith('i') ? 'italic' : 'normal' }); await x.load(); document.fonts.add(x) })).then(() => { plusOk.add(f); globalThis.fabric?.cache?.clearFontCache?.('Cu' + f) }).catch(e => { delete plus[f]; throw e }))) };
 let faces; export const loadFaces = () => faces ||= Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: String(w) }); await x.load(); document.fonts.add(x) })));
 export const unzip = async f => { await lib('fflate.js'); return fflate.unzipSync(new Uint8Array(await f.arrayBuffer())) };
 export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
@@ -288,7 +310,8 @@ export function typed(on, col = '#1b2a8a') {
   const draw = async () => { await loadHands(); if (!s.trim()) return on(null); const m = canvas(1, 1).getContext('2d'), f = `160px "Cu${font}"`; m.font = f; const c = canvas(m.measureText(s).width + 160, 340), x = c.getContext('2d'); x.font = f; x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, 80, 170); const b = alphaBox(c); on(crop(c, { x: Math.max(0, b.x - 8), y: Math.max(0, b.y - 8), w: b.w + 16, h: b.h + 16 })) };
   const pick = h('div.seg', ...Object.keys(HANDS).map(n => h('button', { type: 'button', 'aria-pressed': n === font, 'aria-label': n, style: { fontFamily: `"Cu${n}"`, fontSize: '20px' }, onclick: e => { font = n; [...pick.children].forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); draw().catch(fail) } }, 'Abc')));
   loadHands().catch(() => { });
-  return { nodes: [text(t('Votre nom', 'Your name'), '', v => { s = v; draw().catch(fail) }), pick], color(v) { col = v; draw().catch(fail) } };
+  const others = fontField(t('Autre écriture', 'Other handwriting'), '', v => { font = v; [...pick.children].forEach(b => b.setAttribute('aria-pressed', false)); return draw() }, { only: 'h' }); others.input.textContent = t('Voir toutes les écritures', 'See all handwriting');
+  return { nodes: [text(t('Votre nom', 'Your name'), '', v => { s = v; draw().catch(fail) }), pick, others], color(v) { col = v; draw().catch(fail) } };
 }
 /* mise en page standard d'un outil : grande scène + panneau */
 export function layout(root) { const stage = h('div.stg'), side = h('aside.side'); const ws = h('div.ws', stage, side); root.replaceChildren(ws); return { stage, side, ws } }

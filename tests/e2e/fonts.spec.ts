@@ -1,0 +1,116 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
+const open = async (page: Page, url: string) => {
+  await page.goto(url);
+  await page.locator("#tool[data-ready]").waitFor({ timeout: 20_000 });
+};
+const main = (page: Page) => page.locator("#tool .side .pill.main").last();
+/** Ouvre la liste depuis `button`, cherche et choisit une police. */
+const choose = async (page: Page, button: ReturnType<Page["locator"]>, name: string) => {
+  await button.click();
+  const box = page.getByRole("dialog", { name: "Choisir une police" });
+  await box.getByRole("searchbox").fill(name);
+  await box.getByRole("button", { name, exact: true }).click();
+  await expect(box).toHaveCount(0);
+  await expect(button).toHaveText(name);
+};
+const loaded = (page: Page, family: string) => page.evaluate((f) => [...document.fonts].some((x) => x.family.replace(/"/g, "") === f && x.status === "loaded"), family);
+/** Noms des polices rangées dans un PDF (sans les flux compressés, pdf-lib les relit). */
+const fontsIn = async (page: Page, path: string) => {
+  const { PDFDocument, PDFName, PDFDict } = await import("pdf-lib");
+  const doc = await PDFDocument.load(await readFile(path));
+  return doc.context.enumerateIndirectObjects().flatMap(([, o]) => (o instanceof PDFDict && o.get(PDFName.of("BaseFont")) ? [String(o.get(PDFName.of("BaseFont")))] : []));
+};
+const download = async (page: Page, press: () => Promise<void>) => {
+  const wait = page.waitForEvent("download");
+  await press();
+  return (await wait).path();
+};
+
+test("affiche : la police choisie s'applique, et revient après un rechargement", async ({ page }) => {
+  const heavy: string[] = [];
+  page.on("request", (r) => { if (/\/app\/fonts\/(g|noms)\/|fonts-list/.test(r.url())) heavy.push(r.url()); });
+  await open(page, "/fr/outils/creer-affiche/");
+  await expect(page.locator(".tpls button").first()).toBeVisible();
+  expect(heavy, "le catalogue ne pèse rien tant qu'on ne l'ouvre pas").toEqual([]);
+  await page.getByRole("button", { name: "Texte", exact: true }).click();
+  await page.locator(".side .card2").first().click();
+  await choose(page, page.locator(".props .fontb"), "Abril Fatface");
+  expect(await loaded(page, "CuAbrilFatface")).toBe(true);
+  expect(heavy.filter((u) => u.includes("/g/")).every((u) => u.includes("AbrilFatface"))).toBe(true);
+  await page.waitForTimeout(1200);
+  await open(page, "/fr/outils/creer-affiche/");
+  await expect.poll(() => loaded(page, "CuAbrilFatface")).toBe(true);
+});
+
+test("la liste : familles, recherche sans accent ni espace, récentes, raccourcis sans effet derrière", async ({ page }) => {
+  await open(page, "/fr/outils/creer-affiche/");
+  await page.getByRole("button", { name: "Texte", exact: true }).click();
+  await page.locator(".side .card2").first().click();
+  const button = page.locator(".props .fontb"), box = page.getByRole("dialog", { name: "Choisir une police" }), rows = box.locator(".fontl button:visible");
+  await button.click();
+  await expect(rows.first().locator("svg")).toBeVisible();
+  await box.getByRole("button", { name: "Manuscrites" }).click();
+  await expect(box.getByRole("button", { name: "Pacifico", exact: true })).toBeVisible();
+  await expect(box.getByRole("button", { name: "Roboto", exact: true })).toBeHidden();
+  await box.getByRole("searchbox").fill("dancing SCRIPT");
+  await expect(rows).toHaveCount(1);
+  await box.getByRole("searchbox").fill("zzzz");
+  await expect(box.getByText("Aucune police de ce nom.")).toBeVisible();
+  await rows.first().waitFor({ state: "hidden" });
+  await box.getByRole("button", { name: "Manuscrites" }).press("Delete");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await expect(button, "le texte choisi n'a pas été supprimé").toBeVisible();
+  await button.click();
+  await box.getByRole("button", { name: "Toutes" }).click();
+  await box.getByRole("searchbox").fill("");
+  await box.getByRole("button", { name: "Roboto", exact: true }).click();
+  await button.click();
+  await box.getByRole("button", { name: "Récentes" }).click();
+  await expect(rows).toHaveCount(1);
+});
+
+test("CV : police des titres et du texte, dans le PDF", async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, "/fr/outils/creer-cv/");
+  await page.locator(".side .seg button", { hasText: "Style" }).click();
+  await choose(page, page.locator(".side .fontb").nth(0), "Abril Fatface");
+  await choose(page, page.locator(".side .fontb").nth(1), "Nunito");
+  const names = (await fontsIn(page, (await download(page, () => main(page).click()))!)).join();
+  expect(names).toMatch(/Abril/);
+  expect(names).toMatch(/Nunito/);
+  expect(names).not.toMatch(/Instrument|DMSans/);
+  await page.getByRole("button", { name: "Polices du modèle" }).click();
+  await expect(page.locator(".side .fontb").nth(0)).toHaveText("Instrument Serif");
+});
+
+test("document et lettre : la police choisie est dans le PDF", async ({ page }) => {
+  test.setTimeout(60_000);
+  for (const url of ["/fr/outils/rapport-document/", "/fr/outils/lettre-de-motivation/"]) {
+    await open(page, url);
+    await page.locator(".side .seg button", { hasText: "Style" }).click();
+    await choose(page, page.locator(".side .fontb"), "Merriweather");
+    expect((await fontsIn(page, (await download(page, () => main(page).click()))!)).join(), url).toMatch(/Merriweather/);
+  }
+});
+
+test("graphique : la police est dans le fichier SVG", async ({ page }) => {
+  await open(page, "/fr/outils/creer-graphique/");
+  await choose(page, page.locator(".side .fontb"), "Quicksand");
+  const svg = await readFile((await download(page, () => page.getByRole("button", { name: "Télécharger en SVG" }).click()))!, "utf8");
+  expect(svg).toContain("@font-face{font-family:Quicksand;");
+  expect(svg).toContain('font-family="Quicksand,');
+});
+
+test("sur un téléphone : la liste tient dans l'écran, sans clavier ouvert", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 700 }, isMobile: true, hasTouch: true });
+  await open(page, "/fr/outils/creer-graphique/");
+  await page.locator(".side .fontb").tap();
+  const box = page.getByRole("dialog", { name: "Choisir une police" });
+  await expect(box.locator(".fontl svg").first()).toBeVisible();
+  expect(await box.evaluate((d) => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && Math.round(r.bottom) <= innerHeight; })).toBe(true);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
+  await page.close();
+});
