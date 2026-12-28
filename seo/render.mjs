@@ -76,7 +76,10 @@ export function webSiteLd({ name, url, inLanguage }) {
  * Balises SEO du <head> : title, description, canonical, hreflang (+ x-default), Open Graph,
  * Twitter, JSON-LD. `alternates` = [{ hreflang, href }] incluant la page elle-même.
  */
-export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [], image = "/app/img/remove-background.webp" }) {
+export function headTags({ title, description, canonical, alternates, xDefault, ogLocale, ogType = "website", siteName, jsonLd = [], image }) {
+  // Sans image propre à la page : l'aperçu aux couleurs de Cutova (scripts/share-image.mjs).
+  const [width, height] = image ? [1092, 720] : [1200, 630];
+  image ??= `/app/img/share-${ogLocale.startsWith("fr") ? "fr" : "en"}.jpg`;
   const ogImage = new URL(image, canonical).href;
   return [
     `<title>${esc(title)}</title>`,
@@ -91,8 +94,8 @@ export function headTags({ title, description, canonical, alternates, xDefault, 
     `<meta property="og:url" content="${esc(canonical)}" />`,
     `<meta property="og:locale" content="${esc(ogLocale)}" />`,
     `<meta property="og:image" content="${esc(ogImage)}" />`,
-    `<meta property="og:image:width" content="1092" />`,
-    `<meta property="og:image:height" content="720" />`,
+    `<meta property="og:image:width" content="${width}" />`,
+    `<meta property="og:image:height" content="${height}" />`,
     `<meta property="og:image:alt" content="${esc(title)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(title)}" />`,
