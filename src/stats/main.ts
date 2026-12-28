@@ -18,6 +18,7 @@ const PERIOD_LABELS: [string, string][] = [
 const TIME_LABELS: Record<string, string> = { lt1s: "< 1 s", "1-2s": "1–2 s", "2-5s": "2–5 s", "5-10s": "5–10 s", gt10s: "> 10 s" };
 const TIME_ORDER = Object.keys(TIME_LABELS);
 const LANG_LABELS: Record<string, string> = { en: "Anglais", fr: "Français", "pt-br": "Portugais (Brésil)", es: "Espagnol", id: "Indonésien" };
+const SOURCE_LABELS: Record<string, string> = { direct: "Adresse tapée ou inconnue", google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo", x: "X", tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", reddit: "Reddit", producthunt: "Product Hunt", github: "GitHub", other: "Autre site" };
 const TOOL_LABELS: Record<string, string> = {
   erase: "Gomme",
   restore: "Restaurer",
@@ -279,6 +280,8 @@ function render(data: Payload): void {
     el(
       "div",
       { class: "stats-grid" },
+      barList("D'où viennent les visites", data.sources, SOURCE_LABELS),
+      barList("Téléchargements par outil", data.downloadPages),
       barList("Outils les plus utilisés", data.tools, TOOL_LABELS),
       barList("Formats d'export", data.formats.map((f) => ({ ...f, key: f.key.toUpperCase() }))),
       barList("Langues", data.langs, LANG_LABELS),

@@ -27,3 +27,5 @@ if (k) {
   location.replace(url(TOOLS.find(t => t[3] === (LEGACY[q.get('tool') ?? q.get('editor')] ?? 'remove-background')), L) + (q.has('bg') ? `?bg=${encodeURIComponent(q.get('bg'))}` : ''));
 } else if (home) import('./home.js').then(h => h.initHome(chrome));
 track({ type: 'page_view' });
+// Une fois comptée, la provenance quitte l'adresse : un lien recopié ne serait plus de TikTok.
+if (q.has('utm_source')) { q.delete('utm_source'); history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash) }

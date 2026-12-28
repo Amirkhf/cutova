@@ -111,7 +111,8 @@ export function aggregate(rows: Row[], period: Period, now: number) {
     formats: top(cur, "download", "format"),
     langs: top(cur, "page_view", "lang"),
     landingPages: top(cur, "page_view", "page"),
-    sources: top(cur, "page_view", "source"),
+    sources: top(cur.filter((r) => r.source !== "internal"), "page_view", "source"),
+    downloadPages: top(cur, "download", "page"),
     timeByEngine,
   };
 }
