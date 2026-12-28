@@ -1,5 +1,6 @@
 import * as C from './core.js';
 import { drawWith } from './canvas-filter.js';
+import { fillWith, gradientField } from './gradient.js';
 const { h, t, I, btn, ibtn, work, range, select, seg, color, check, text, group, layout, dropzone, toCanvas, canvas, scaled, fit, toBlob, EXT, save, busy, compare, crop, alphaBox, base, size, zip, drag, clamp, fail, toast } = C;
 const IMG = 'image/*,.heic,.heif', one = (root, o, on) => { const z = dropzone({ accept: IMG, title: t('Déposez une photo', 'Drop a photo'), ...o }, async f => { try { await on(f) } catch (e) { fail(e) } }); root.replaceChildren(z); if (o.doc?.blob?.type.startsWith('image/')) z.take([new File([o.doc.blob], o.doc.name, { type: o.doc.blob.type })]) };
 const again = f => btn(t('Autre photo', 'Another photo'), f, '.alt');
@@ -7,8 +8,8 @@ const fmt = (v, on, l = ['image/png', 'image/jpeg', 'image/webp']) => seg(t('For
 const steps = (b, label) => (p, s) => b.set(p, s === 'load' ? t('Première fois : chargement du modèle', 'First time: loading the model') : label);
 
 /* ---------- supprimer le fond ---------- */
-/** Fonds en dégradé : deux couleurs, du haut vers le bas. */
-const GRADS = ['#fefefb,#dfe4ea', '#e7eacb,#8f9b7e', '#ffe0e8,#ff7bc0', '#dcebff,#2545f0', '#fff3dc,#f2b632', '#3a413f,#131113'];
+/** Fonds en dégradé, du haut vers le bas. */
+const GRADS = [['#fefefb', '#dfe4ea'], ['#e7eacb', '#8f9b7e'], ['#ffe0e8', '#ff7bc0'], ['#dcebff', '#2545f0'], ['#fff3dc', '#f2b632'], ['#3a413f', '#131113']].map(c => ({ c, a: 90 }));
 /** Formats de sortie : [nom, largeur, hauteur]. `o` garde le cadre de la photo. */
 const SHAPES = () => ({ o: [t('Comme la photo', 'Same as photo')], sq: [t('Carré, boutique en ligne', 'Square, online shop'), 2000, 2000], p45: ['Portrait 4:5', 1080, 1350], st: [t('Story 9:16', 'Story 9:16'), 1080, 1920], ls: [t('Paysage 16:9', 'Landscape 16:9'), 1920, 1080] });
 /** Bords rentrés et adoucis : le masque multiplié par sa version floue, donc sans halo. */
@@ -17,7 +18,7 @@ const softened = (mask, n) => { const b = canvas(mask.width, mask.height), y = b
 function dress(src, cut, o, max) {
   const [, fw, fh] = SHAPES()[o.shape || 'o'], W0 = fw || src.width, H0 = fh || src.height, K = max ? Math.min(1, max / Math.max(W0, H0)) : 1, w = Math.round(W0 * K), H = Math.round(H0 * K), out = canvas(w, H), x = out.getContext('2d'); x.imageSmoothingQuality = 'high';
   const cover = im => { const q = Math.max(w / im.width, H / im.height); x.drawImage(im, (w - im.width * q) / 2, (H - im.height * q) / 2, im.width * q, im.height * q) };
-  if (o.bg === 'blur') { const m = o.blur * w / 450, q = Math.max((w + 2 * m) / src.width, (H + 2 * m) / src.height); drawWith(x, `blur(${o.blur * w / 900}px)`, src, (w - src.width * q) / 2, (H - src.height * q) / 2, src.width * q, src.height * q) } else if (o.bg === 'photo' && o.photo) cover(o.photo); else if (o.bg.includes(',')) { const g = x.createLinearGradient(0, 0, 0, H); o.bg.split(',').forEach((c, i) => g.addColorStop(i, c)); x.fillStyle = g; x.fillRect(0, 0, w, H) } else if (o.bg !== 'none') { x.fillStyle = o.bg; x.fillRect(0, 0, w, H) }
+  if (o.bg === 'blur') { const m = o.blur * w / 450, q = Math.max((w + 2 * m) / src.width, (H + 2 * m) / src.height); drawWith(x, `blur(${o.blur * w / 900}px)`, src, (w - src.width * q) / 2, (H - src.height * q) / 2, src.width * q, src.height * q) } else if (o.bg === 'photo' && o.photo) cover(o.photo); else if (o.bg === 'grad') fillWith(x, o.grad, w, H); else if (o.bg !== 'none') { x.fillStyle = o.bg; x.fillRect(0, 0, w, H) }
   // place du sujet : le cadre de la photo, ou centré sur le sujet
   let X = 0, Y = 0, k = w / src.width; if (fw) { const lo = fit(cut, 900), b = alphaBox(lo), q = cut.width / lo.width, z = (o.fill || 80) / 100; k = Math.min(w * z / (b.w * q), H * z / (b.h * q)); X = w / 2 - (b.x + b.w / 2) * q * k + (o.dx || 0) * w; Y = H / 2 - (b.y + b.h / 2) * q * k + (o.dy || 0) * H }
   let layer = cut, lx = X, ly = Y, lw = cut.width * k, lh = cut.height * k;
@@ -28,14 +29,14 @@ function dress(src, cut, o, max) {
 /** Réglages de fond et de cadre, communs à une photo et à un lot. */
 function dressUi(o, on) {
   const bl = range(t('Flou', 'Blur'), { min: 4, max: 60, value: o.blur }, v => { o.blur = v; on() }); bl.hidden = o.bg !== 'blur';
-  const gs = h('div.sw', { role: 'group', 'aria-label': t('Dégradés', 'Gradients') }, ...GRADS.map((g, i) => h('button', { type: 'button', 'aria-label': `${t('Dégradé', 'Gradient')} ${i + 1}`, 'data-g': g, style: { background: `linear-gradient(${g})` }, onclick: () => setBg(g) })));
-  const setBg = v => { o.bg = v; bl.hidden = v !== 'blur'; cs.set(v); for (const b of gs.children) b.setAttribute('aria-pressed', b.dataset.g === v); on() }, cs = color(t('Couleur', 'Colour'), o.bg, setBg, ['#fefefb', '#131113', '#e7eacb', '#8f9b7e', '#2545f0', '#f2b632'], 'none');
+  const gs = gradientField(o.grad, g => { o.grad = g; setBg('grad') }, { list: GRADS, from: () => /^#/.test(o.bg) ? o.bg : null });
+  const setBg = v => { o.bg = v; bl.hidden = v !== 'blur'; cs.set(v); if (v !== 'grad' && o.grad) gs.set(o.grad = null); on() }, cs = color(t('Couleur', 'Colour'), o.bg, setBg, ['#fefefb', '#131113', '#e7eacb', '#8f9b7e', '#2545f0', '#f2b632'], 'none');
   const lw = range(t('Épaisseur du contour', 'Outline width'), { min: 0, max: 40, value: o.line }, v => { o.line = v; lc.hidden = !v; on() }), lc = color(t('Couleur du contour', 'Outline colour'), o.lineCol, v => { o.lineCol = v; on() }, ['#fefefb', '#131113', '#f2b632', '#ff7bc0', '#2545f0']); lc.hidden = !o.line;
   const fill = range(t('Taille du sujet', 'Subject size'), { min: 20, max: 130, value: o.fill, unit: ' %' }, v => { o.fill = v; on() }), tight = check(t('Recadrer sur le sujet', 'Crop to subject'), o.tight, v => { o.tight = v; on() }), sync = () => { fill.hidden = o.shape === 'o'; tight.hidden = o.shape !== 'o' }; sync();
   return [group(t('Fond', 'Background'), cs, gs, h('div.seg', h('button', { type: 'button', onclick: () => setBg('blur') }, t('Flouter', 'Blur')), h('button', { type: 'button', onclick: async () => { const [p] = await C.pick(IMG); if (p) { const c = await toCanvas(p, 3000).catch(fail); if (c) { o.photo = c; setBg('photo') } } } }, t('Mettre une photo', 'Use a photo'))), bl),
     group(t('Cadre et effets', 'Frame and effects'), select(t('Format', 'Format'), Object.entries(SHAPES()).map(([a, b]) => [a, b[1] ? `${b[0]} (${b[1]} × ${b[2]})` : b[0]]), o.shape, v => { o.shape = v; o.dx = o.dy = 0; sync(); on() }), fill, tight, check(t('Ombre', 'Shadow'), o.shadow, v => { o.shadow = v; on() }), lw, lc)];
 }
-const DRESS = () => ({ bg: { white: '#ffffff', blur: 'blur' }[new URLSearchParams(location.search).get('bg')] || 'none', photo: null, blur: 18, shadow: false, tight: false, line: 0, lineCol: '#fefefb', shape: 'o', fill: 80, dx: 0, dy: 0 });
+const DRESS = () => ({ bg: { white: '#ffffff', blur: 'blur' }[new URLSearchParams(location.search).get('bg')] || 'none', photo: null, grad: null, blur: 18, shadow: false, tight: false, line: 0, lineCol: '#fefefb', shape: 'o', fill: 80, dx: 0, dy: 0 });
 function removeBg(root, ctx) {
   const { k } = ctx; let { doc } = ctx, kill;
   const start = () => { kill?.(); kill = null; one(root, { multiple: true, title: t('Déposez une ou plusieurs photos', 'Drop one or more photos'), sample: C.sample('person.webp'), doc }, async fs => { doc = null; if (fs.length > 1) many(fs); else await edit(fs[0]) }) };
