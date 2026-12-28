@@ -111,7 +111,7 @@ mark{background:#d5dfa6;color:#131113;border-radius:4px;padding:0 3px}#panel .ct
 
 @media(prefers-reduced-motion:reduce){.el *,.it *{animation:none!important}}
 
-.w{width:auto;max-width:none;margin:0}input,textarea{min-height:0;box-shadow:none}.find input,.sz input,.gens input{border:0;background:none;padding:0;height:auto}.find input{width:auto}.sz input{width:36px;flex:none}.any input{width:100%;height:100%;padding:0}img{max-width:none}
+.chk{background:none}.pl{font-style:normal}.w{width:auto;max-width:none;margin:0}input,textarea{min-height:0;box-shadow:none}.find input,.sz input,.gens input{border:0;background:none;padding:0;height:auto}.find input{width:auto}.sz input{width:36px;flex:none}.any input{width:100%;height:100%;padding:0}img{max-width:none}
 }
 @keyframes att{to{transform:rotate(1turn)}}
 @keyframes flotte{50%{transform:translateY(-9%)}}

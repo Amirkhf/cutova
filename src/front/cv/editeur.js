@@ -66,9 +66,9 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
 
   /* ---- historique ---- */
   const mark = () => { $('#undo').disabled = hi < 1; $('#redo').disabled = hi >= H.length - 1 };
-  function save() { const j = JSON.stringify(S); if (j === H[hi]) return; H = H.slice(Math.max(0, hi - 60), hi + 1); H.push(j); hi = H.length - 1; mark(); $('#saved').textContent = t('Enregistré', 'Saved'); if (hi > 0) garder() }
-  let tm; const saveSoon = () => { $('#saved').textContent = t('Enregistrement…', 'Saving…'); clearTimeout(tm); tm = setTimeout(save, 600) };
-  function go(n) { save(); if (!H[hi + n]) return; hi += n; S = JSON.parse(H[hi]); sel = secSel = null; draw(); show(1); mark(); garder() }
+  function save() { let j = JSON.stringify(S); if (j === H[hi]) return; if (H.length && !S.own) { S.own = true; j = JSON.stringify(S) } H = H.slice(Math.max(0, hi - 60), hi + 1); H.push(j); hi = H.length - 1; mark(); $('#saved').textContent = t('Enregistré', 'Saved'); if (hi > 0) garder() }
+  let tm; const saveSoon = () => { C.live.on?.(); $('#saved').textContent = t('Enregistrement…', 'Saving…'); clearTimeout(tm); tm = setTimeout(save, 600) };
+  function go(n) { save(); if (!H[hi + n]) return; hi += n; S = JSON.parse(H[hi]); if (ia?.fini) ia.fini = 0; sel = secSel = null; draw(); show(1); mark(); garder() }
 
   /* ---- page ---- */
   let pret = {}, prep;
@@ -88,12 +88,12 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   function draw() {
     IMG.moi = IMG[S.img + 'r'] || '/app/samples/cv-camille.webp'; if (pret.c !== cleP()) preparer(); if (!pret.c) return;
     feuille.replaceSync(places(S.mv?.[S.tpl])); const box = sheet.querySelector('#page') || sheet.appendChild(h('div', { id: 'page' })); let r, n = 2;
-    const essai = q => { r = dessinerPage(q * S.z); box.replaceChildren(r.el); return n = pages(r, S.une) };
+    const essai = q => { r = dessinerPage(q * S.z); muet = true; box.replaceChildren(r.el); muet = false; return n = pages(r, S.une) };
     if (!S.une) essai(1); else { let a = NEW[S.tpl] ? 0 : 3, b = FIT.length - 1; at = Math.max(a, at); if (essai(FIT[at]) === 1) b = at; else a = at + 1; while (a < b) { const m = a + b >> 1; if (essai(FIT[m]) === 1) b = m; else a = m + 1 } if (at !== b || n > 1) essai(FIT[at = b]); if (n > 1) n = pages(r, false) }
     nPages = n; r.el.style.height = n * PH + 'px'; for (let i = 1; i < n; i++) r.el.append(h('i.brk', { style: { top: i * PH + 'px' } }));
     if (!sheet.querySelector('#els')) sheet.append(h('div', { id: 'els' })); els(); size();
   }
-  let at = 3;
+  let at = 3, muet = false;
   function size() {
     const w = cv.clientWidth, h = cv.clientHeight, m = phone() ? 28 : 72, a = (w - m) / 794, b = Math.max((h - m) / 1123, .74); k = zoom || Math.min(a, phone() ? a : b, 1.15);
     sheet.style.transform = `scale(${k})`; hold.style.borderTopWidth = !phone() && w < 930 ? '122px' : ''; hold.style.width = 794 * k + 'px'; hold.style.height = sheet.offsetHeight * k + 'px'; $('#zv').textContent = Math.round(k * 100) + ' %'; bar();
@@ -151,7 +151,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     lignes: { n: 'Lignes', g: () => Object.fromEntries(Object.entries(LIGNES).map(([g, l]) => [g, l.map(ref => ({ k: 'ligne', ref }))])) },
     icones: { n: 'Icônes', g: () => Object.fromEntries(Object.entries(ICONES).map(([g, l]) => [g, l.split(' ').map(ref => ({ k: 'icone', ref }))])) },
     illus: { n: 'Illustrations', g: () => Object.fromEntries(Object.entries(ILLUS).map(([g, l]) => [g, l.split(' ').map(ref => ({ k: 'ill', ref }))])) },
-    anims: { n: 'Animations', g: () => Object.fromEntries(Object.entries(ANIMS).map(([g, l]) => [g, l.map(([k, ref, an]) => ({ k, ref, an }))])) },
+    anims: { n: 'Animations', g: () => Object.fromEntries(Object.entries(ANIMS).filter(([g]) => !L || g !== 'Mots animés').map(([g, l]) => [g, l.map(([k, ref, an]) => ({ k, ref, an }))])) },
     cadres: { n: 'Cadres photo', g: () => ({ 'Simples': ['Rond', 'Carré arrondi', 'Arche', 'Hexagone', 'Demi-rond'].map(ref => ({ k: 'cadre', ref })), 'Originaux': ['Fleur ronde', 'Badge', 'Tache', 'Cœur', 'Goutte', 'Trèfle', 'Galet'].map(ref => ({ k: 'cadre', ref })) }) },
     graphes: { n: 'Niveaux', g: () => ({ 'Montrer un niveau': GRAPHES.map(ref => ({ k: 'graphe', ref, v: 80 })) }) },
     photos: { n: 'Photos', g: () => ({ 'Photos libres': PHOTOS.map(ref => ({ k: 'img', ref })) }) },
@@ -234,7 +234,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   const A = {
     tab: v => { q = ''; cat = all = ''; tab = tab === v && phone() ? '' : v; sel = phone() ? null : sel; if (phone()) secSel = null; show(); els() }, fold: () => { tab = tab ? '' : last; show() },
     undo: () => go(-1), redo: () => go(1),
-    tpl: async v => { S.tpl = v; S.col = null; S.font = null; at = 3; sel = secSel = null; cv.scrollTo(0, 0); show(1); if (!S.own) await exemple(); if (mort) return; draw(); save() }, fil: v => { filtre = v; show() },
+    tpl: async v => { S.tpl = v; S.col = null; S.font = null; at = 3; sel = secSel = null; cv.scrollTo(0, 0); show(1); if (S.own) { draw(); return save() } await exemple(); if (mort) return; H = [JSON.stringify(S)]; hi = 0; mark(); nomme(); draw(); show(1); draft(outil, { ...versSt(S), own: false }) }, fil: v => { filtre = v; show() },
     cat: v => { cat = v; show() }, back: () => { if (all) all = ''; else cat = ''; show() }, all: v => { all = v; show() }, nx: (v, b) => b.previousElementSibling.scrollBy({ left: 220, behavior: 'smooth' }),
     'p-col': (v, b) => openPop(b, swatches('ecol', encre().c)), ecol: v => { regle({ c: v }); choisi('.sws button', v) },
     'p-font': async () => { pop.hidden = true; try { await (await import('../font-picker.js')).openPicker({ value: encre().f, full: true }, async f => { await C.needFonts([f]); regle({ f }) }) } catch (e) { C.fail(e) } },
@@ -358,10 +358,10 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   ecoute(sheet, 'paste', ev => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' ')) });
   /* en quittant un texte, la page se remet en ordre, et l'écriture reprend dans le texte où l'on vient de cliquer */
   ecoute(sheet, 'focusout', ev => {
-    const p = ev.target.dataset?.p; if (!p) return; const m = p.match(/^(.*)\.(\d+)$/), vide = m && Array.isArray(get(m[1])) && typeof get(p) === 'string' && !get(p).trim();
-    setTimeout(() => { if (mort) return; if (vide) get(m[1]).splice(+m[2], 1); const g = getSelection(), a = document.activeElement?.dataset?.p, o = a && g.rangeCount ? g.getRangeAt(0).startOffset : 0; draw(); save(); if (a && !vide) curseurA(a, o) })
+    const p = ev.target.dataset?.p; if (!p || muet) return; const m = p.match(/^(.*)\.(\d+)$/), vide = m && Array.isArray(get(m[1])) && typeof get(p) === 'string' && !get(p).trim();
+    setTimeout(() => { if (mort) return; if (vide) get(m[1]).splice(+m[2], 1); const g = getSelection(), a = document.activeElement?.dataset?.p, z = a && g.rangeCount ? g.getRangeAt(0) : null, o = z ? [z.startContainer, z.endContainer].map((n, i) => n.nodeType === 3 ? [z.startOffset, z.endOffset][i] : i ? 1e6 : 0) : [0, 0]; draw(); save(); if (a && !vide) curseurA(a, z?.collapsed ? [o[0], o[0]] : o) })
   });
-  function curseurA(p, o) { const n = sheet.querySelector(`[data-p="${p}"]`); if (!n) return; n.focus({ preventScroll: true }); if (n.firstChild) getSelection().collapse(n.firstChild, Math.min(o, n.firstChild.length)) }
+  function curseurA(p, o) { const n = sheet.querySelector(`[data-p="${p}"]`); if (!n) return; n.focus({ preventScroll: true }); const x = n.firstChild; if (x) getSelection().setBaseAndExtent(x, Math.min(o[0], x.length), x, Math.min(o[1], x.length)) }
   async function image(ou) {
     const [f] = await C.pick('image/*'); if (!f) return;
     try {
@@ -377,6 +377,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     if (v === 'linkedin') { S.d.web = net; chg() } else { add({ k: 'txt', t: t('Prendre rendez-vous', 'Book a meeting'), s: 15, b: 1, u: 1, f: 'DMSans', c: '#1b4b9c', w: 180, lien: 'https://' + net }); show(1) }
     toast(t('Ajouté sur le CV.', 'Added to the resume.'))
   }
+  ecoute(window, 'pagehide', () => save());
   ecoute(window, 'keydown', ev => {
     if (document.querySelector('.cl-modal,dialog[open]')) return; const typing = ev.target.closest?.('input,textarea,[contenteditable=true]');
     if (ev.key === 'Escape') { if (!modal.hidden) return A.close(); if (typing) ev.target.blur(); sel = secSel = null; pop.hidden = true; els(); return }
