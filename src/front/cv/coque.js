@@ -34,8 +34,14 @@ export function coque(root, { onglets, ouvrir, annuler, retablir, zoom, retour }
   }
   const dehors = e => { if (!pop.hidden && !pop.contains(e.target) && !pop.de?.contains(e.target) && !e.target.closest?.('dialog,.toast,.busy')) fermer() }, echap = e => { if (e.key === 'Escape' && !pop.hidden && !document.querySelector('dialog[open]')) { const b = pop.de; fermer(); if (b?.isConnected) b.focus() } };
   document.addEventListener('pointerdown', dehors, true); addEventListener('keydown', echap);
+  /* pièces de la barre de l'élément choisi : bouton à icône, bouton à mot, trait, et ouverture d'une fenêtre sous un bouton */
+  const barre = {
+    tool: (icone, nom, onclick, on) => h('button', { type: 'button', title: nom, 'aria-label': nom, 'aria-pressed': on == null ? null : !!on, onclick, html: /^</.test(icone) ? icone : ui(icone) }),
+    mot: (nom, onclick, on) => h('button.w', { type: 'button', 'aria-pressed': on == null ? null : !!on, onclick }, nom), sep: () => h('hr'),
+    bascule: kids => e => { const b = e.currentTarget; !pop.hidden && pop.de === b ? fermer() : fenetre(b, kids()) },
+  };
   return {
-    app, stage, side, panel, tb, pop, nom, undo, redo, etat, top, dl, sorties, taux, phone, montrer, fenetre, fermer, get onglet() { return cur },
+    barre, app, stage, side, panel, tb, pop, nom, undo, redo, etat, top, dl, sorties, taux, phone, montrer, fenetre, fermer, get onglet() { return cur }, get dernier() { return der },
     /** Un onglet dont le contenu dépend de la création : à refaire s'il est ouvert, sinon à sa prochaine ouverture. */
     refaire(id) { if (der !== id) return; if (cur === id) montrer(id, true); else side.replaceChildren() },
     fin() { document.removeEventListener('pointerdown', dehors, true); removeEventListener('keydown', echap); if (partage) document.querySelector('.t-head')?.append(partage); boite.remove() },
