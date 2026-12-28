@@ -4,7 +4,7 @@
   "locales": {
     "en": {
       "path": "/for/photographers/",
-      "title": "Background Remover for Photographers — Full Resolution | Cutova",
+      "title": "Background Remover for Photographers | Cutova",
       "description": "Quick, private cutouts for portraits and product shoots, at the full resolution of your files. No upload of client photos.",
       "h1": "Fast cutouts for photographers",
       "card": {
@@ -44,7 +44,7 @@
     },
     "fr": {
       "path": "/fr/pour/photographes/",
-      "title": "Détourage pour photographes — pleine résolution | Cutova",
+      "title": "Détourage pour photographes, pleine résolution | Cutova",
       "description": "Des détourages rapides et confidentiels pour vos portraits et photos produits, à la résolution de vos fichiers. Aucune photo client envoyée.",
       "h1": "Des détourages rapides pour les photographes",
       "card": {

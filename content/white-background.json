@@ -6,7 +6,7 @@
   "locales": {
     "en": {
       "path": "/white-background/",
-      "title": "Add a White Background to a Photo — Free, Pure #FFFFFF | Cutova",
+      "title": "Add a White Background to a Photo for Free | Cutova",
       "description": "Put any photo on a pure white background (#FFFFFF) in seconds, at full resolution: product photos, profile pictures, ID-style photos. Free, no upload.",
       "h1": "Put a photo on a white background",
       "navLabel": "White background",
@@ -102,8 +102,8 @@
     },
     "fr": {
       "path": "/fr/fond-blanc/",
-      "title": "Mettre une photo sur fond blanc — Gratuit, blanc pur #FFFFFF | Cutova",
-      "description": "Mettez n'importe quelle photo sur un fond blanc pur (#FFFFFF) en quelques secondes, en pleine résolution : produits, photos de profil, photos d'identité. Gratuit, sans envoi.",
+      "title": "Mettre une photo sur fond blanc, gratuit | Cutova",
+      "description": "Mettez une photo sur un fond blanc pur (#FFFFFF) en quelques secondes, en pleine résolution : produits ou photos de profil. Gratuit, sans envoi.",
       "h1": "Mettre une photo sur fond blanc",
       "navLabel": "Fond blanc",
       "answer": {

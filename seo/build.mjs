@@ -20,7 +20,6 @@ import { ACCOUNT, classicPath, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } 
 import { headerHtml as siteHeader, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
 import * as front from "../src/front/views.js";
 import * as gallery from "../src/front/templates/page.js";
-import { LEADS } from "../src/front/leads.js";
 import {
   absoluteUrl,
   breadcrumbLd,
@@ -207,10 +206,12 @@ async function main() {
       const description = `${text.desc} ${free}`;
       const faq = toolFaq(tool, locale);
       const name = front.nm(front.tool(slug), n);
-      const related = [...TOOLS.filter((o) => o.group === tool.group && o !== tool), ...TOOLS.filter((o) => o.group !== tool.group && o.popular)].slice(0, 4).map((o) => front.tool(o.en.slug));
-      const help = `${front.shotHtml(slug, n)}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div><a class="all" href="${INDEX[locale]}">${s.all}</a>`;
+      const related = tool.related.map((id) => front.tool(toolById(id).en.slug));
+      const more = [...(tool.guides ?? []).map((id) => pages.find((p) => p.id === id).locales[locale]).filter(Boolean).map((g) => ({ path: g.path, label: g.h1 })), ...(gallery.hasTemplates(slug) ? [{ path: gallery.PAGE[n], label: gallery.HEAD[n].h1 }] : [])];
+      const example = tool.example ? front.shotHtml(slug, n, tool.example[n]) : "";
+      const help = `${example}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div>${more.length ? linkListHtml(more, "links") : ""}<a class="all" href="${INDEX[locale]}">${s.all}</a>`;
       await publish({ paths: pathsOf((l) => toolPath(tool, l)), locale, skip: "#tool", bodyClass: "in-tool", image: front.imgSrc(slug, n),
-        main: front.toolHtml(front.head(slug, n), LEADS(slug)[n], front.moreHtml(s.help, help)),
+        main: front.toolHtml(tool.h1[n], `${tool.lead[n]} ${/gratuit|free/i.test(tool.h1[n]) ? (n ? "No account." : "Sans compte.") : free}`, front.moreHtml(s.help, help)),
         title: `${text.title} | Cutova`, description,
         jsonLd: [app(locale, `${name} | Cutova`, address, description), howToLd({ name: text.title, description: text.desc, steps: text.steps.map((step, i) => ({ name: `${i + 1}`, text: step })), url: address, inLanguage: locale }), breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: GROUPS[tool.group][locale][0], url: `${url(INDEX[locale])}#${tool.group}` }, { name, url: address }]), faqPageLd(faq.map(([q, a]) => ({ q, a })))] });
       // Archive de l'ancien éditeur : ouvre les projets et les liens de partage déjà créés.

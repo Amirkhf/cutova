@@ -4,7 +4,7 @@
   "locales": {
     "en": {
       "path": "/how-to/change-photo-background-color/",
-      "title": "How to Change a Photo's Background to White or Any Color | Cutova",
+      "title": "How to Change a Photo's Background Color | Cutova",
       "description": "Put your photo on a pure white or colored background in seconds: ideal for product listings, profile pictures and ID-style photos. Free, no upload.",
       "h1": "How to change a photo's background to white or any color",
       "navLabel": "Change the background color",
@@ -58,8 +58,8 @@
     },
     "fr": {
       "path": "/fr/tutoriels/changer-couleur-fond-photo/",
-      "title": "Comment mettre une photo sur fond blanc ou de couleur | Cutova",
-      "description": "Placez votre photo sur un fond blanc pur ou coloré en quelques secondes : idéal pour les annonces produits, les photos de profil et les photos type identité. Gratuit, sans envoi.",
+      "title": "Changer la couleur de fond d'une photo | Cutova",
+      "description": "Placez votre photo sur un fond blanc ou coloré en quelques secondes, pour une annonce ou une photo de profil. Gratuit, sans envoi.",
       "h1": "Comment mettre une photo sur fond blanc ou de couleur",
       "navLabel": "Changer la couleur du fond",
       "intro": [
