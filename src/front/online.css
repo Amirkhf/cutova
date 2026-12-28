@@ -5,5 +5,5 @@
 .cl-modal{font-size:16px}.cl-modal::backdrop{background:#1311138c}.cl-in h2{font-weight:800}.cl-in :is(input,select,textarea){color:var(--ink);font:inherit}.cl-in :is(input,select,textarea):focus-visible{outline-color:#8f9b7e}
 .cl-modal .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border-radius:14px;font-weight:680;text-align:center}.cl-modal .btn-primary{background:#8f9b7e;color:#131113}.cl-modal .btn-secondary{box-shadow:inset 0 0 0 2px currentColor}.cl-modal .btn:hover{opacity:.85}
 .cl-modal .ed-small{min-height:44px;padding:0 13px;border-radius:11px;background:var(--menu);font-size:14px;font-weight:700}
-.ro .side>:not(.pill),.ro .stg .tb,.ro .strip .row,.ro .stg>* :has(>.look)>:not(.look),.ro .stg>:has(>.look)>:not(.look){display:none!important}
+.ro .side>:not(.pill),.ro .stg .tb{display:none!important}
 @media(max-width:760px){.onl .st-btn,.t-on .pill{font-size:15px!important}}

@@ -23,7 +23,11 @@ const cvPdf = async (page: Page) => {
 };
 const infos = (page: Page) => page.locator("#cvrail [data-v=infos]").click();
 const download = async (page: Page) => {
-  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), main(page).click()]);
+  // Les outils de design ont la présentation du CV : le choix du format s'ouvre depuis la barre du haut.
+  await page.locator("#dsed, .side").first().waitFor();
+  const design = await page.locator("#dsed").count();
+  if (design) await page.locator("#dl").click();
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), (design ? page.locator("#pop .pill.main") : main(page)).click()]);
   return readFile(await file.path());
 };
 
@@ -206,8 +210,10 @@ test("présentation : téléchargée en PowerPoint", async ({ page }) => {
   test.setTimeout(60_000);
   const errors = watch(page);
   await open(page, "presentation");
-  await page.getByRole("button", { name: "PowerPoint" }).click();
-  const file = await named(page, "Télécharger");
+  await page.locator("#dl").click();
+  await page.getByRole("button", { name: "PowerPoint", exact: true }).click();
+  const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Télécharger en PowerPoint" }).click()]);
+  const file = { bytes: await readFile(await d.path()) };
   expect(file.bytes.subarray(0, 2).toString()).toBe("PK");
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
@@ -408,5 +414,52 @@ test("rapport : déplacer un texte de la garde et un bloc du document", async ({
   await page.reload();
   await page.locator("#tool[data-ready]").waitFor();
   await expect.poll(async () => (await place(page, s))[0] - s0[0]).toBeGreaterThan(47);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("affiche : la barre règle le texte, groupe deux éléments, le nom et les réglages reviennent après rechargement", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "poster");
+  const bar = page.locator("#tb"), layers = page.locator(".lr"), add = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await expect(bar).toBeHidden();
+  await page.locator("#cvrail [data-v=lay]").click();
+  const before = await layers.count();
+  await page.locator("#cvrail [data-v=txt]").click();
+  await add("Un grand titre");
+  await bar.getByLabel("Taille").fill("90");
+  await bar.getByLabel("Taille").press("Enter");
+  await bar.getByRole("button", { name: "Italique" }).click();
+  await expect(bar.getByRole("button", { name: "Italique" })).toHaveAttribute("aria-pressed", "true");
+  // aligner ne ferme pas la fenêtre, un clic ailleurs la ferme
+  await bar.getByRole("button", { name: "Position" }).click();
+  await page.getByRole("button", { name: "En haut", exact: true }).click();
+  await expect(page.locator("#pop")).toBeVisible();
+  await page.locator("#top").click({ position: { x: 5, y: 5 } });
+  await expect(page.locator("#pop")).toBeHidden();
+  // deux textes choisis à la souris avec Maj, groupés puis séparés
+  await add("Écrit à la main");
+  await page.locator("#cvrail [data-v=lay]").click();
+  await expect(layers).toHaveCount(before + 2);
+  const at = (await page.locator(".view canvas").first().boundingBox())!;
+  await page.keyboard.down("Shift");
+  await page.mouse.click(at.x + at.width / 2, at.y + 14);
+  await page.keyboard.up("Shift");
+  await bar.getByRole("button", { name: "Grouper", exact: true }).click();
+  await expect(layers).toHaveCount(before + 1);
+  await bar.getByRole("button", { name: "Dégrouper" }).click();
+  await expect(layers).toHaveCount(before + 2);
+  await page.locator("#docname").fill("Fête du quartier");
+  await page.locator("#docname").press("Enter");
+  await expect(page.locator("#saved")).toHaveText("Enregistré");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await expect(page.locator("#docname")).toHaveValue("Fête du quartier");
+  await page.locator("#cvrail [data-v=lay]").click();
+  await layers.filter({ hasText: "Un grand titre" }).locator("button").first().click();
+  await expect(bar.getByLabel("Taille")).toHaveValue("90");
+  await bar.getByRole("button", { name: "Supprimer" }).click();
+  await expect(layers).toHaveCount(before + 1);
+  await page.locator("#undo").click();
+  await expect(layers).toHaveCount(before + 2);
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });

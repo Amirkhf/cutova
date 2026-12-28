@@ -10,6 +10,11 @@ const BARRE = {
   importer: '<path class="d" d="M3 14.5h5l1.5 2.5h5l1.5-2.5h5V18q0 3-3 3H6q-3 0-3-3z"/><path d="M3 14.5h5l1.5 2.5h5l1.5-2.5h5V18q0 3-3 3H6q-3 0-3-3zM12 12.5V3M8 6.8L12 3l4 3.8"/>',
   connect: '<path class="d" d="M6.5 8.5h11V12q0 5-5.5 5t-5.5-5z"/><path d="M6.5 8.5h11V12q0 5-5.5 5t-5.5-5zM9 8.5V3.5M15 8.5V3.5M12 17v4M4.5 8.5h15"/>',
   outils: '<path class="d" d="M10.5 6.5l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6L4 13l4.6-1.9z"/><path d="M10.5 6.5l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6L4 13l4.6-1.9zM18.8 15.8v4.4M16.6 18h4.4"/>',
+  photos: '<path class="d" d="M3 17l5-5 4 4 3-3 6 5.5q-.6 2.500-3 2.500H6q-3 0-3-3z"/><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 17l5-5 4 4 3-3 6 5.500"/><circle cx="15.500" cy="8.800" r="1.600"/>',
+  fond: '<path class="d" d="M20 4v13q0 3-3 3H4z"/><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M19.200 4.800L4.800 19.200"/>',
+  format: '<rect class="d" x="3" y="8" width="11" height="13" rx="2.500"/><rect x="3" y="8" width="11" height="13" rx="2.500"/><path d="M9 4.500Q9 3 10.500 3h9Q21 3 21 4.500v9q0 1.500-1.500 1.500H18"/>',
+  calques: '<path class="d" d="M12 3l9 5-9 5-9-5z"/><path d="M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>',
+  serie: '<rect class="d" x="3" y="9" width="14" height="11" rx="2.500"/><rect x="3" y="9" width="14" height="11" rx="2.500"/><path d="M7 5.500h11.500Q21 5.500 21 8v8.500M6.500 13.500h7M6.500 16.500h4"/>',
   mescv: '<path class="d" d="M3 10.5h18V17q0 2.5-2.5 2.5h-13Q3 19.5 3 17z"/><path d="M3 17V6.5Q3 4 5.5 4h3.2q1 0 1.7.8L12 6.5h6.5Q21 6.5 21 9v8q0 2.5-2.5 2.5h-13Q3 19.5 3 17zM3 10.5h18"/>'
 };
 export const uiBarre = id => `<svg class="u duo2" viewBox="0 0 24 24" aria-hidden="true">${BARRE[id]}</svg>`;
