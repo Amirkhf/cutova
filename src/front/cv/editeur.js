@@ -85,13 +85,16 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     const m = marked(S.d), st = versSt(S, 1), ph = pret.ph, r = render(cvDef({ ...m.d, photo: S.photo ? st.d.photo : null, round: st.d.round }, { ...st.s, scale, mark: m.mark }, ph), { at: m.at, photo: ph ? [ph] : [st.d.photo, st.d.round], edit: true });
     puces(r.el, S.mv?.[S.tpl]); return r
   }
-  function draw() {
+  /* redessiner garde le curseur et la sélection du texte en cours, sauf si les numéros des lignes ont changé (perdre) */
+  function draw(perdre) {
+    const a = !perdre && sheet.contains(document.activeElement) && document.activeElement.dataset.p, g = getSelection(), z = a && g.rangeCount ? g.getRangeAt(0) : null;
+    const o = z ? [z.startContainer, z.endContainer].map((n, i) => n.nodeType === 3 ? [z.startOffset, z.endOffset][i] : i ? 1e6 : 0) : [0, 0], o2 = z?.collapsed ? [o[0], o[0]] : o;
     IMG.moi = IMG[S.img + 'r'] || '/app/samples/cv-camille.webp'; if (pret.c !== cleP()) preparer(); if (!pret.c) return;
     feuille.replaceSync(places(S.mv?.[S.tpl])); const box = sheet.querySelector('#page') || sheet.appendChild(h('div', { id: 'page' })); let r, n = 2;
     const essai = q => { r = dessinerPage(q * S.z); muet = true; box.replaceChildren(r.el); muet = false; return n = pages(r, S.une) };
     if (!S.une) essai(1); else { let a = NEW[S.tpl] ? 0 : 3, b = FIT.length - 1; at = Math.max(a, at); if (essai(FIT[at]) === 1) b = at; else a = at + 1; while (a < b) { const m = a + b >> 1; if (essai(FIT[m]) === 1) b = m; else a = m + 1 } if (at !== b || n > 1) essai(FIT[at = b]); if (n > 1) n = pages(r, false) }
     nPages = n; r.el.style.height = n * PH + 'px'; for (let i = 1; i < n; i++) r.el.append(h('i.brk', { style: { top: i * PH + 'px' } }));
-    if (!sheet.querySelector('#els')) sheet.append(h('div', { id: 'els' })); els(); size();
+    if (!sheet.querySelector('#els')) sheet.append(h('div', { id: 'els' })); els(); size(); if (a) curseurA(a, o2);
   }
   let at = 3, muet = false;
   function size() {
@@ -359,7 +362,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   /* en quittant un texte, la page se remet en ordre, et l'écriture reprend dans le texte où l'on vient de cliquer */
   ecoute(sheet, 'focusout', ev => {
     const p = ev.target.dataset?.p; if (!p || muet) return; const m = p.match(/^(.*)\.(\d+)$/), vide = m && Array.isArray(get(m[1])) && typeof get(p) === 'string' && !get(p).trim();
-    setTimeout(() => { if (mort) return; if (vide) get(m[1]).splice(+m[2], 1); const g = getSelection(), a = document.activeElement?.dataset?.p, z = a && g.rangeCount ? g.getRangeAt(0) : null, o = z ? [z.startContainer, z.endContainer].map((n, i) => n.nodeType === 3 ? [z.startOffset, z.endOffset][i] : i ? 1e6 : 0) : [0, 0]; draw(); save(); if (a && !vide) curseurA(a, z?.collapsed ? [o[0], o[0]] : o) })
+    setTimeout(() => { if (mort) return; if (vide) get(m[1]).splice(+m[2], 1); draw(vide); save() })
   });
   function curseurA(p, o) { const n = sheet.querySelector(`[data-p="${p}"]`); if (!n) return; n.focus({ preventScroll: true }); const x = n.firstChild; if (x) getSelection().setBaseAndExtent(x, Math.min(o[0], x.length), x, Math.min(o[1], x.length)) }
   async function image(ou) {
