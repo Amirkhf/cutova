@@ -31,6 +31,8 @@ test("accueil : menus, familles d'outils, mode sombre, langue, Labo fermé sans 
   await page.goto("/fr/");
   await page.locator("#nav button").first().click();
   await expect(page.locator("#mega .menu a", { hasText: "Supprimer le fond" }).first()).toBeVisible();
+  await page.locator("#mega .menu a", { hasText: "Agrandir" }).hover();
+  await expect(page.locator(".m-pre b")).toHaveText("Agrandir une image");
   await page.keyboard.press("Escape");
   await expect(page.locator("#mega")).toBeHidden();
   await page.locator('.cat[data-k="1"]').click();
@@ -52,7 +54,7 @@ test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await page.goto("/fr/");
   await page.locator("#burger").click();
   await page.locator("#megain summary", { hasText: "PDF" }).click();
-  await expect(page.locator("#megain").getByRole("link", { name: "Signer un PDF" }).first()).toBeVisible();
+  await expect(page.locator("#megain").getByRole("link", { name: "Signer", exact: true }).first()).toBeVisible();
 });
 
 /** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas. */

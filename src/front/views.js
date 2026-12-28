@@ -30,8 +30,6 @@ export const C=[
  [['Exporter','Export'],['Compresser une vidéo','compresser-video','Compress a video','compress-video'],['Vidéo en GIF','video-en-gif','Video to GIF','video-to-gif'],['Extraire le son','extraire-audio-video','Extract audio','extract-audio']]]}];
 export const TOOLS=C.flatMap(c=>c.g.flatMap(g=>g.slice(1)));
 export const url=(t,L)=>`${INDEX[L]}${t[L*2+1]}/`, nm=(t,L)=>t[L*2], tool=slug=>TOOLS.find(t=>t[3]===slug);
-export const menu=(c,L)=>{const b=c.g[c.best[0]][1+c.best[1]];
- return `<div class="menu" data-n="${c.g.length}">${c.g.map(g=>`<div class="g"><p>${g[0][L]}</p>${g.slice(1).map(t=>`<a href="${url(t,L)}" data-s="${t[3]}">${nm(t,L)}</a>`).join('')}</div>`).join('')}<a class="star" href="${url(b,L)}">${img(b[3],L,0)}<span>${nm(b,L)}</span></a></div>`};
 export const tiles=(c,L)=>`<div class="tiles" data-n="${c.cols}">${c.g.flatMap(g=>g.slice(1)).map(t=>`<a href="${url(t,L)}"><span class="im">${img(t[3],L)}</span>${nm(t,L)}</a>`).join('')}</div>`;
 export const svg=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SUN=svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>'), MOON=svg('<path d="M20.500 14A8.500 8.500 0 1 1 10 3.500 7 7 0 0 0 20.500 14Z"/>'), USER=svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/>');
@@ -59,7 +57,7 @@ export const DEMO=[['resume-builder','CV Lina Benali.pdf','Resume Lina Benali.pd
 export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
-  <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}<a href="${PAGE[L]}">${tt(L,"Modèles","Templates")}</a></nav>
+  <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}</nav>
   <div class="end"><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
