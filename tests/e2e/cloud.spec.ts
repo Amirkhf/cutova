@@ -226,7 +226,7 @@ test("CV actuel : enregistré, partagé en lecture, repris depuis le compte", as
   const lea = await person(browser, "Léa");
   await lea.goto(`${BASE}/fr/outils/creer-cv/`);
   await ready(lea);
-  await lea.getByRole("button", { name: "Contenu" }).click();
+  await lea.locator("#cvrail [data-v=infos]").click();
   await lea.getByLabel("Prénom et nom").fill("Inès Morel");
   await lea.getByRole("button", { name: "Enregistrer en ligne" }).click();
   await saved(lea);
@@ -241,7 +241,7 @@ test("CV actuel : enregistré, partagé en lecture, repris depuis le compte", as
   await visitor.goto(link);
   await ready(visitor);
   await expect(visitor.locator(".cl-banner")).toContainText("Projet de Léa, en lecture.");
-  await expect(visitor.locator("#tool .stg > *").first()).toHaveAttribute("inert", "");
+  await expect(visitor.locator("#hold")).toHaveAttribute("inert", "");
   await expect(visitor.getByLabel("Prénom et nom")).toBeHidden();
   // Le brouillon de la personne qui regarde n'est pas remplacé.
   expect(await visitor.evaluate(() => localStorage.getItem("cutova-draft-resume-builder"))).toBeNull();
@@ -249,7 +249,7 @@ test("CV actuel : enregistré, partagé en lecture, repris depuis le compte", as
   await lea.goto(`${BASE}/fr/compte/`);
   await lea.getByRole("link", { name: /CV Inès Morel/ }).click();
   await ready(lea);
-  await lea.getByRole("button", { name: "Contenu" }).click();
+  await lea.locator("#cvrail [data-v=infos]").click();
   await expect(lea.getByLabel("Prénom et nom")).toHaveValue("Inès Morel");
   await expect(lea.getByLabel("Ville", { exact: true })).toHaveValue("Nantes");
 

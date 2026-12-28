@@ -79,17 +79,34 @@ test("présentation : PowerPoint avec un nouveau modèle", async ({ page }) => {
   expect((await download(page)).data.subarray(0, 2).toString()).toBe("PK");
 });
 
-test("CV : le texte se sélectionne, la personne écrite reste quand le modèle change", async ({ page }) => {
-  await open(page, "/fr/outils/creer-cv/?modele=bistro");
-  const one = await readPdf(page, (await download(page, /Télécharger en PDF/)).data);
+test("CV : écrire sur la page, changer de modèle, déplacer, télécharger", async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error" && /Content Security/.test(m.text())) errors.push(m.text()); });
+  await page.goto("/fr/outils/creer-cv/?modele=bistro");
+  await page.locator("#sheet .pg").waitFor({ timeout: 20_000 });
+  const cv = async (kind: string) => { await page.locator("#dl").click(); const [d] = await Promise.all([page.waitForEvent("download"), page.locator(`[data-a=${kind}]`).click()]); return readFile(await d.path()); };
+  const one = await readPdf(page, await cv("pdf"));
   expect(one).toHaveLength(1);
   expect(one[0].text).toContain("Mathis Garnier CHEF DE PARTIE");
-  await page.getByRole("button", { name: "Contenu", exact: true }).click();
-  await page.getByLabel("Prénom et nom").fill("Zoé Lefort");
-  await page.getByRole("button", { name: "Modèles", exact: true }).click();
-  await pick(page, "code");
-  const two = await readPdf(page, (await download(page, /Télécharger en PDF/)).data);
+  await page.locator("#sheet [data-p='name.0']").fill("Zoé");
+  await page.locator("#sheet [data-p='name.1']").fill("Lefort");
+  await page.locator("#sheet [data-p=title]").click();
+  await page.locator(".th[data-v=code]").click();
+  await expect(page.locator("#sheet [data-p='name.1']")).toHaveText("Lefort");
+  // Le nom déplacé et une illustration ajoutée : le texte du PDF reste du texte.
+  const at = (await page.locator("#sheet [data-b=name]").first().boundingBox())!;
+  await page.mouse.move(at.x + 12, at.y + 8); await page.mouse.down(); await page.mouse.move(at.x + 42, at.y + 28, { steps: 4 }); await page.mouse.up();
+  const now = (await page.locator("#sheet [data-b=name]").first().boundingBox())!;
+  expect(Math.round(now.x - at.x)).toBe(30);
+  await page.locator("#cvrail [data-v=elements]").click();
+  await page.locator("[data-a=cat][data-v=illus]").click();
+  await page.locator("[data-item]").nth(3).click();
+  const two = await readPdf(page, await cv("pdf"));
   expect(two).toHaveLength(1);
-  expect(two[0].text).toContain("Zoé Lefort");
-  expect((await download(page, /Télécharger en Word/)).data.subarray(0, 2).toString()).toBe("PK");
+  expect(two[0].text).toMatch(/Zoé\s+Lefort/);
+  expect((await cv("word")).subarray(0, 2).toString()).toBe("PK");
+  await page.reload();
+  await expect(page.locator("#sheet [data-p='name.0']")).toHaveText("Zoé", { timeout: 20_000 });
+  await expect(page.locator(".el")).toHaveCount(1);
+  expect(errors).toEqual([]);
 });

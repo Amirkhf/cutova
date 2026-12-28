@@ -11,10 +11,12 @@ const lum = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 
 export const on = c => lum(c) > .62 ? '#171717' : '#ffffff';
 /** Couleur assez foncée pour du texte sur blanc. */
 export const deep = c => { let k = 0; while (lum(mix(c, k, 0)) > .42 && k < .8) k += .08; return mix(c, k, 0) };
+/** Signes invisibles posés par l'éditeur (cv/rendu.js) pour savoir d'où vient chaque texte : ils ne comptent pas dans une largeur. */
+export const MARK = /[\ue000-\uf8ff]/g;
 let mx, swap = f => f;
 /** Police qui remplace celle du modèle, le temps d'un dessin : les titres sont mesurés avec elle. */
 export const fontSwap = f => { swap = f || (x => x) };
-export const measure = (s, f, size, b, sp = 0) => { mx ||= C.canvas(4, 4).getContext('2d'); mx.font = `${b ? 700 : 400} 100px "Cu${swap(f)}"`; return mx.measureText(s).width * size / 100 + sp * [...s].length };
+export const measure = (s, f, size, b, sp = 0) => { mx ||= C.canvas(4, 4).getContext('2d'); mx.font = `${b ? 700 : 400} 100px "Cu${swap(f)}"`; s = String(s).replace(MARK, ''); return mx.measureText(s).width * size / 100 + sp * [...s].length };
 /** Plus grande taille qui tient sur une ligne. */
 export const fit = (s, f, w, max, b = true, sp = 0) => Math.min(max, max * w / Math.max(1, measure(s || ' ', f, max, b, sp)) * .985);
 export const svg = (w, h, body, o = {}) => ({ svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`, width: w, ...o });
@@ -38,8 +40,12 @@ export async function shaped(d, kind, gray) {
 }
 
 /* ---- pièces communes ---- */
+/** Rubriques choisies par la personne : `s.off` les cachées, `s.ord` l'ordre, deux listes séparées par des espaces. */
+export const hidden = (s, x) => !!s.off && s.off.split(' ').includes(x);
+export const sorted = (keys, s) => { if (!s.ord) return keys; const o = s.ord.split(' '), n = k => { const i = o.indexOf(k); return i < 0 ? 99 : i }; return [...keys].sort((a, b) => n(a) - n(b)) };
 export function parts(d, s, m) {
   const col = s.col || m.col, k = s.scale || 1, z = v => +(v * k).toFixed(2), F = m.f, HF = m.hf || F, T = { profile: t('Profil', 'Profile'), exp: t('Expériences', 'Experience'), edu: t('Formation', 'Education'), skills: t('Compétences', 'Skills'), langs: t('Langues', 'Languages'), hobbies: t('Centres d’intérêt', 'Interests'), certs: t('Certifications', 'Certifications'), contact: 'Contact' };
+  if (s.mark) for (const x in T) T[x] = s.mark('h:' + x, T[x]);
   const con = [['mail', d.email, d.email && 'mailto:' + d.email], ['tel', d.phone, d.phone && 'tel:' + d.phone.replace(/[^\d+]/g, '')], ['pin', d.city], ['web', d.link && d.link.replace(/^https?:\/\//, ''), d.link && (/^https?:/.test(d.link) ? d.link : 'https://' + d.link)]].filter(c => c[1]);
   const P = {
     d, s, col, dk: deep(col), z, F, HF, T, con, name: d.name || t('Prénom Nom', 'First Last'), title: d.title || '', photo: d._p,
@@ -68,10 +74,10 @@ export function parts(d, s, m) {
     contact: (o = {}) => ({ stack: con.map(([n, x, l]) => ({ columns: [...(o.noIcon ? [] : [{ width: z(10), stack: [P.icon(n, o.ic || o.c || P.dk)], margin: [0, z(.600), 0, 0] }]), { width: '*', text: x, link: l, color: o.c || '#222222', fontSize: Math.max(6.4, fit(x, F, o.w || 126, z(o.fs || 9.500), 0)) }], columnGap: z(6), margin: [0, 0, 0, z(o.gap || 5)] })) }),
     /** Coordonnées sur une ligne. o.w : largeur libre, le texte se réduit pour y tenir. */
     conline: (o = {}) => ({ text: con.flatMap(([, x, l], i) => [...(i ? [{ text: o.sep || '   |   ', color: o.sc || o.c || '#8a8a8a' }] : []), { text: x, link: l }]), fontSize: o.w ? Math.max(7, fit(con.map(c => c[1]).join(o.sep || '   |   '), F, o.w, Math.min(z(o.fs || 9.500), o.fs || 9.500), 0)) : z(o.fs || 9.500), alignment: o.al || 'left', color: o.c || '#333333', lineHeight: 1.3 }),
-    has: x => x === 'exp' || x === 'edu' ? (d[x] || []).some(e => e.role || e.place || e.text) : x === 'profile' ? !!d.profile : list(d[x]).length > 0,
+    has: x => hidden(s, x) ? false : x === 'exp' || x === 'edu' ? (d[x] || []).some(e => e.role || e.place || e.text) : x === 'profile' ? !!d.profile : list(d[x]).length > 0,
     jobs: x => (d[x] || []).filter(e => e.role || e.place || e.text),
     /** Rubriques nommées, dans l'ordre. H : titre, J : expérience (ou tl : frise), S : liste courte. */
-    sec: (keys, { H, J, tl, S, pt = {} }) => keys.split(' ').filter(P.has).flatMap((x, i) => [H(T[x], x, i), x === 'profile' ? { text: d.profile, lineHeight: 1.28, ...pt } : x === 'exp' || x === 'edu' ? (tl ? [tl(P.jobs(x))] : P.jobs(x).map((e, i, a) => { const n = (J || P.job())(e); return i === a.length - 1 ? { ...n, margin: [0, 0, 0, z(2)] } : n })) : S(list(d[x]), x)]).flat().filter(Boolean),
+    sec: (keys, { H, J, tl, S, pt = {} }) => sorted(keys.split(' '), s).filter(P.has).flatMap((x, i) => [H(T[x], x, i), x === 'profile' ? { text: d.profile, lineHeight: 1.28, ...pt } : x === 'exp' || x === 'edu' ? (tl ? [tl(P.jobs(x))] : P.jobs(x).map((e, i, a) => { const n = (J || P.job())(e); return i === a.length - 1 ? { ...n, margin: [0, 0, 0, z(2)] } : n })) : S(list(d[x]), x)]).flat().filter(Boolean),
     /** Titre simple, sans marge pour le premier d'une colonne. */
     h1: (fs, o = {}) => (x, k, i) => P.H(x, { fontSize: z(fs), margin: [0, i ? z(o.top ?? 14) : 0, 0, z(5.5)], ...o }),
     /** Corps en deux colonnes. o.left : colonne étroite à gauche. */

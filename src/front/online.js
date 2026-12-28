@@ -9,7 +9,7 @@ import './online.css';
 export function online({ k, box, root, mount, failed }) {
   let ro = false;
   // Lecture seule : on voit et on télécharge, sans rien changer.
-  const lock = () => { root.classList.toggle('ro', ro); for (const e of root.querySelector('.stg')?.children || []) e.inert = ro && !e.querySelector('.look') };
+  const lock = () => { root.classList.toggle('ro', ro); for (const e of root.querySelectorAll('#cvrail,#panel,#hold,#docname,.hist')) e.inert = ro; for (const e of root.querySelector('.stg')?.children || []) e.inert = ro && !e.querySelector('.look') };
   const bar = projectBar({
     kind: 'app:' + k, param: 'online', hash: 'n', title: () => live.title?.() || '', read: () => live.read(), failed,
     write: async d => { await mount(safeState(k, d, clean)); lock() }, readonly: v => { ro = v; lock() },

@@ -75,15 +75,23 @@ test("la liste : familles, recherche sans accent ni espace, récentes, raccourci
 test("CV : police des titres et du texte, dans le PDF", async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, "/fr/outils/creer-cv/");
-  await page.locator(".side .seg button", { hasText: "Style" }).click();
-  await choose(page, page.locator(".side .fontb").nth(0), "Abril Fatface");
-  await choose(page, page.locator(".side .fontb").nth(1), "Nunito");
-  const names = (await fontsIn(page, (await download(page, () => main(page).click()))!)).join();
+  for (const [label, name] of [["Toutes les polices, pour les titres", "Abril Fatface"], ["Toutes les polices, pour le texte", "Nunito"]]) {
+    await page.locator("[data-a=p-gfont]").click();
+    await page.getByRole("button", { name: label }).click();
+    const box = page.getByRole("dialog", { name: "Choisir une police" });
+    await box.getByRole("searchbox").fill(name);
+    await box.getByRole("button", { name, exact: true }).click();
+    await expect(box).toHaveCount(0);
+  }
+  await expect(page.locator("#sheet [data-p='exp.0.r']")).toHaveCSS("font-family", /CuNunito/);
+  await page.getByRole("button", { name: "Télécharger" }).click();
+  const names = (await fontsIn(page, (await download(page, () => page.locator("[data-a=pdf]").click()))!)).join();
   expect(names).toMatch(/Abril/);
   expect(names).toMatch(/Nunito/);
   expect(names).not.toMatch(/Instrument|DMSans/);
+  await page.locator("[data-a=p-gfont]").click();
   await page.getByRole("button", { name: "Polices du modèle" }).click();
-  await expect(page.locator(".side .fontb").nth(0)).toHaveText("Instrument Serif");
+  await expect(page.locator("#sheet [data-h=exp]")).toHaveCSS("font-family", /CuInstrument/);
 });
 
 test("document et lettre : la police choisie est dans le PDF", async ({ page }) => {

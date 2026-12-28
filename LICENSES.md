@@ -38,6 +38,11 @@ Hugging Face.
 | @fontsource : satisfy, permanent-marker | voir package-lock | Apache-2.0 | champ `license` de chaque paquet | 2026-12-27 |
 | Openverse (recherche de photos, API) | service en ligne | seules les photos CC0 et domaine public sont proposées | `edge/photos.ts` | 2026-12-27 |
 | Photos `public/photos/`, sons et musiques `public/sounds/` | sans version | licence Pexels ; bruitages CC0 ; musiques composées pour Cutova avec des sons CC0 | `SOURCES.md` de chaque dossier | 2026-12-27 |
+| Éditeur de CV : Fluent Emoji Flat, Microsoft (`src/front/cv/dessins.js`) | via @iconify-json, non installé | MIT | github.com/microsoft/fluentui-emoji | 2026-12-28 |
+| Éditeur de CV : Lucide (`src/front/cv/dessins.js`) | via @iconify-json, non installé | ISC | github.com/lucide-icons/lucide | 2026-12-28 |
+| Éditeur de CV : logos des services (`src/front/cv/logos.js`), marques de leurs propriétaires | sans version | CC0-1.0 (gilbarbara/logos, Simple Icons) ; MIT (vscode-icons, devicon) | dépôts GitHub | 2026-12-28 |
+| Éditeur de CV : `public/app/editeur/mots-fr.txt`, liste de mots tirée des Dictionnaires orthographiques français 7.5 (Olivier R., grammalecte.net) | dictionary-fr 3.0.0, non installé | MPL-2.0 (le fichier reste sous MPL-2.0) | fichier `license` du paquet | 2026-12-28 |
+| Éditeur de CV : `public/app/editeur/mots-en.txt`, liste de mots tirée de SCOWL (Kevin Atkinson et autres) | dictionary-en 4.0.0 et dictionary-en-gb 3.0.0, non installés | MIT et BSD | fichier `license` des paquets | 2026-12-28 |
 | Bibliothèques du nouveau front, servies telles quelles dans `public/app/lib/` : fabric, fflate, @pdf-lib/fontkit, pdfmake 0.3.16, qrcode-generator, docx, gifenc, pdf-lib (dérivée avec mot de passe, version non indiquée dans le fichier) | voir l'en-tête de chaque fichier | MIT | npm registry (`npm view`) et en-tête des fichiers | 2026-12-27 |
 | pdf.js (`public/app/lib/pdf.min.js`, `pdf.worker.min.js`) ; `isEvalSupported: false` obligatoire (CVE-2024-4367) | 3.11.174 | Apache-2.0 | en-tête des fichiers | 2026-12-27 |
 | mediabunny et @mediabunny/mp3-encoder (`public/app/lib/`), utilisées sans modification ; l'encodeur MP3 contient LAME (LGPL-2.0) | 1.x | MPL-2.0 ; LAME sous LGPL | npm registry (`npm view`) et en-tête des fichiers | 2026-12-27 |

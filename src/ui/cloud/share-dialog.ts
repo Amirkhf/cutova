@@ -32,7 +32,8 @@ export function shareDialog({ id, hash, owner, signedIn, restore }: Options): Pr
         const address = `${location.origin}${location.pathname}#${hash}=${token}`;
         const field = h("input", { value: address, readOnly: true, onfocus: () => field.select(), aria: { label: tr("Lien de partage", "Share link") } });
         const copy = h("button.btn.btn-primary", { type: "button", onclick: () => void navigator.clipboard.writeText(address).then(() => { copy.textContent = tr("Copié", "Copied"); }, () => field.select()) }, tr("Copier", "Copy"));
-        link.replaceChildren(field, copy, h("p.cl-note", {}, tr("Copiez-le maintenant : par sécurité, il ne sera plus affiché.", "Copy it now: for safety, it will not be shown again.")));
+        const send = (name: string, to: string) => h("a.btn.btn-secondary", { href: to, target: "_blank", rel: "noopener noreferrer" }, name), text = encodeURIComponent(`${document.title.split(" | ")[0]} : ${address}`);
+        link.replaceChildren(field, copy, send("WhatsApp", `https://wa.me/?text=${text}`), send("Gmail", `https://mail.google.com/mail/?view=cm&fs=1&body=${text}`), h("p.cl-note", {}, tr("Copiez-le maintenant : par sécurité, il ne sera plus affiché.", "Copy it now: for safety, it will not be shown again.")));
         link.hidden = false;
         copy.focus();
         await drawShares();

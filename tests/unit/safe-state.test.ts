@@ -33,6 +33,12 @@ describe("safeState", () => {
     const bill = safeState("invoice-generator", { rows: [{ d: "A", q: "2", p: {}, v: 20 }], cur: "XXX", logo: 4 }, clean);
     expect(bill).toMatchObject({ rows: [{ d: "A", q: 2, p: 0, v: 20 }], cur: "EUR", logo: null, no: "" });
   });
+  it("éditeur de CV : éléments et réglages, jamais de style, de code ni d'adresse venus d'ailleurs", () => {
+    const s = safeState("resume-builder", { d: {}, s: { tpl: "metro", ord: "exp edu", off: '"><b>' }, mv: { metro: { name: { x: 12, c: "red;}*{display:none", f: "Lora", an: "x" }, "p:exp.0.l.1": { s: 14 }, 'x"]{}': { x: 1 } } }, els: [{ id: 'a"b', k: "img", ref: "https://pirate.example/x.png" }, { id: "a", k: "txt", t: "<b>", c: inject, lien: "javascript:x", w: 100 }, { id: "a", k: "ill", ref: '"><script>', o: "1;x" }, { k: "txt", t: "R", lien: "https://calendly.com/a/b" }] }, clean) as Record<string, unknown>;
+    expect(s.mv).toEqual({ metro: { name: { x: 12, f: "Lora", an: "" }, "p:exp.0.l.1": { s: 14 } } });
+    expect(s.els).toEqual([{ id: "a", k: "txt", t: "<b>", x: 0, y: 0, w: 100 }, { id: "n2", k: "ill", ref: "Rond", x: 0, y: 0, w: 100, h: 100 }, { id: "n3", k: "txt", t: "R", lien: "https://calendly.com/a/b", x: 0, y: 0, w: 100 }]);
+    expect(s.s).toMatchObject({ ord: "exp edu", off: "" });
+  });
   it("rapport : le texte est nettoyé", () => {
     expect(safeState("write-document", { html: "<p>a</p><script>x</script>", font: "Lora", cover: true, x: { y: 1 } }, clean)).toEqual({ html: "<p>a</p>", title: "", sub: "", by: "", info: "", font: "Lora", cover: true });
   });
