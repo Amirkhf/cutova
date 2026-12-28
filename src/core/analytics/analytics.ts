@@ -26,10 +26,11 @@ const SOURCE_ALIASES: Record<string, string> = {
 };
 
 /** Catégorie de provenance fermée, calculée localement : jamais l'URL ni le domaine brut. */
-export function sourceOf(search = location.search, referrer = document.referrer, host = location.hostname): string {
+export function sourceOf(search = location.search, referrer = document.referrer, host = location.hostname, ua = navigator.userAgent): string {
   const utm = new URLSearchParams(search).get("utm_source")?.trim().toLowerCase();
   if (utm) return SOURCE_ALIASES[utm] ?? "other";
-  if (!referrer) return "direct";
+  // Les navigateurs intégrés de TikTok et d'Instagram ne disent souvent pas d'où vient la visite.
+  if (!referrer) return /musical_ly|Bytedance|TikTok|trill/i.test(ua) ? "tiktok" : /Instagram/.test(ua) ? "instagram" : "direct";
   try {
     const refHost = new URL(referrer).hostname.toLowerCase().replace(/^www\./, "");
     if (refHost === host.toLowerCase().replace(/^www\./, "")) return "internal";

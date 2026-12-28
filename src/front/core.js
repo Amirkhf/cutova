@@ -1,5 +1,7 @@
 // Socle commun des outils : interface, fichiers, téléchargement, mémoire du labo.
 import { tool as toolOf, url as toolUrl, nm as toolName } from './views.js';
+import { track } from '../core/analytics/analytics.ts';
+import { FORMATS, pageOf } from '../core/analytics/schema.ts';
 export const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
 export const t = (fr, en) => lang() ? en : fr;
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -185,6 +187,7 @@ async function thumbOf(blob, src) {
 }
 export async function save(blob, name, o = {}) {
   name = name.replace(/\u2011/g, '-').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  const ext = name.split('.').pop().toLowerCase(); track({ type: 'download', page: pageOf(location.pathname), format: FORMATS.includes(ext) ? ext : 'other' });
   try {
     const m = await import('./inapp.js'); if (m.APP) { o = { ...o, quiet: true }; await m.present(blob, name); return }
     const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
