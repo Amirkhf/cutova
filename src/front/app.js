@@ -2,6 +2,7 @@ import { btn, h, t, ibtn, I, fail, lab, live } from './core.js';
 import { L } from './chrome.js';
 import { C, HOME, head, nm, tool } from './views.js';
 import { LEADS } from './leads.js';
+import { notice } from './inapp.js';
 const FAM = ['photo', 'pdf', 'docs', 'design', 'video'];
 const APPS = { photo: () => import('./photo.js'), pdf: () => import('./pdf.js'), docs: () => import('./docs.js'), design: () => import('./design.js'), video: () => import('./video.js'), charts: () => import('./charts.js') };
 const at = k => ({ 'add-text-to-photo': 'design', 'transparent-signature': 'photo', 'profile-photo': 'photo', 'qr-code-generator': 'charts', 'chart-maker': 'charts' })[k] || FAM[C.findIndex(c => c.g.some(g => g.slice(1).some(x => x[3] === k)))];
@@ -9,7 +10,7 @@ const at = k => ({ 'add-text-to-photo': 'design', 'transparent-signature': 'phot
 export async function open(k, id, remote) {
   const host = document.getElementById('tool'), name = nm(tool(k), L), root = h('div.tl'), box = h('div.t-on', { hidden: true });
   const words = host.querySelector('.t-head>div') || h('div', h('h1', head(k, L)), h('p', LEADS(k)[L])), more = host.querySelector('.t-more');
-  host.replaceChildren(...[h('div.w', h('div.t-head', ibtn(I.left, t('Retour', 'Back'), () => { location.href = HOME[L] + '#outils' }), words, box), root), more].filter(Boolean));
+  host.replaceChildren(...[h('div.w', h('div.t-head', ibtn(I.left, t('Retour', 'Back'), () => { location.href = HOME[L] + '#outils' }), words, box), notice(), root), more].filter(Boolean));
   const doc = id ? await lab.get(id).catch(() => null) : null; let stop;
   try {
     const q = new URL(location.href), tpl = q.searchParams.get('modele'), run = (await APPS[at(k)]()).default[k], mount = async (doc, far) => { if (typeof stop === 'function') stop(); live.remote = !!far; live.read = null; root.replaceChildren(); stop = await run(root, { k, name, doc, tpl: far ? null : tpl }) };

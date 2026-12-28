@@ -114,6 +114,8 @@ export const scaled = (c, w, hh) => { const o = canvas(w, hh); const x = o.getCo
 export const fit = (c, m) => { const k = Math.min(1, m / Math.max(c.width, c.height)); return k === 1 ? c : scaled(c, c.width * k, c.height * k) };
 export const flat = (c, bg = '#fff') => { const o = canvas(c.width, c.height), x = o.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); return o };
 export const toBlob = (c, type = 'image/png', q) => new Promise((r, j) => (type === 'image/jpeg' ? flat(c) : c).toBlob(b => b ? r(b) : j(Error(t('Image trop grande pour ce navigateur.', 'Image too large for this browser.'))), type, q));
+/** Safari sait lire le WebP, pas l'écrire : il rend un PNG sans prévenir. Le format n'est alors pas proposé. */
+let webp; export const canWebp = () => webp ??= canvas(1, 1).toDataURL('image/webp').startsWith('data:image/webp');
 export const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 /* ---- bibliothèques à la demande ---- */
@@ -140,9 +142,9 @@ export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
 export function toast(m, bad, more) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m, more); document.body.append(e); setTimeout(() => e.remove(), more ? 12e3 : bad ? 6500 : 3500) }
 /* après un téléchargement : la suite logique, avec le même fichier (rouvert depuis le Labo) */
 const NEXT = [[/^image\//, ['remove-background', 'compress-image', 'jpg-to-pdf']], [/pdf$/, ['sign-pdf', 'compress-pdf', 'protect-pdf']], [/^video\//, ['compress-video', 'video-to-gif', 'add-subtitles']]];
-function suggest(id, type, from) {
+function suggest(id, type, from, photos) {
   const next = type !== 'image/gif' && type !== 'image/svg+xml' && NEXT.find(([r]) => r.test(type))?.[1].filter(s => s !== from).slice(0, 2);
-  if (next?.length && document.querySelector('.toast:not(.bad)')) toast(t('Téléchargé. Et ensuite ?', 'Downloaded. What next?'), false, h('div.next', ...next.map(s => h('a', { href: `${toolUrl(toolOf(s), lang())}?open=${encodeURIComponent(id)}` }, toolName(toolOf(s), lang()))), ibtn(I.x, t('Fermer', 'Close'), () => document.querySelector('.toast')?.remove())));
+  if (next?.length && document.querySelector('.toast:not(.bad)')) toast(t('Téléchargé. Et ensuite ?', 'Downloaded. What next?'), false, h('div.next', photos, ...next.map(s => h('a', { href: `${toolUrl(toolOf(s), lang())}?open=${encodeURIComponent(id)}` }, toolName(toolOf(s), lang()))), ibtn(I.x, t('Fermer', 'Close'), () => document.querySelector('.toast')?.remove())));
 }
 export const fail = e => { console.error(e); if (e?.code === 'declined' || e?.name === 'AbortError') return; toast(e?.message || t('Une erreur est survenue.', 'Something went wrong.'), true) };
 export function busy(host, label) {
@@ -155,14 +157,18 @@ export const work = (label, fn, cls = '') => { const b = btn(label, async () => 
 
 /* ---- labo : mémoire locale des créations ---- */
 let dbp; const db = () => dbp ||= new Promise((r, j) => { const q = indexedDB.open('cutova', 1); q.onupgradeneeded = () => q.result.createObjectStore('docs', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
-const tx = async (m, f) => { const s = (await db()).transaction('docs', m).objectStore('docs'); return new Promise((r, j) => { const q = f(s); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) }) };
+/* Une seule demande par transaction, fermée tout de suite : dans Safari, une écriture encore ouverte quand on quitte la page bloque la base pour la page suivante. */
+const ask = (d, store, m, f) => new Promise((r, j) => { const x = d.transaction(store, m), q = f(x.objectStore(store)); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); x.onabort = () => j(x.error); x.commit?.() });
+const tx = async (m, f) => ask(await db(), 'docs', m, f);
+const back = d => d?.raw ? { ...d, blob: new Blob([d.raw], { type: d.type }), raw: undefined } : d;
 export const lab = {
-  all: () => tx('readonly', s => s.getAll()).then(a => a.sort((x, y) => y.date - x.date)).catch(() => []),
-  put: d => tx('readwrite', s => s.put(d)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
+  all: () => tx('readonly', s => s.getAll()).then(a => a.map(back).sort((x, y) => y.date - x.date)).catch(() => []),
+  // Safari en navigation privée et certaines applis refusent d'y ranger un Blob : on range ses octets (`raw`).
+  put: d => tx('readwrite', s => s.put(d)).catch(async e => { if (!(d.blob instanceof Blob)) throw e; const raw = await d.blob.arrayBuffer(); return tx('readwrite', s => s.put({ ...d, blob: null, raw })) }), get: id => tx('readonly', s => s.get(id)).then(back), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
 };
 /* brouillons : en base locale, car une création avec photos dépasse vite les 5 Mo de localStorage */
 let kvp; const kvdb = () => kvp ||= new Promise((r, j) => { const q = indexedDB.open('cutova-kv', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
-const kvx = async (m, f) => { const s = (await kvdb()).transaction('kv', m).objectStore('kv'); return new Promise((r, j) => { const q = f(s); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) }) };
+const kvx = async (m, f) => ask(await kvdb(), 'kv', m, f);
 export const kv = { get: k => kvx('readonly', s => s.get(k)).catch(() => undefined), put: (k, v) => kvx('readwrite', s => s.put(v, k)).catch(e => console.warn('brouillon', e)), del: k => kvx('readwrite', s => s.delete(k)).catch(() => { }) };
 /**
  * Document ouvert, pour l'enregistrement en ligne (online.js). Un outil qui sait rendre et reprendre son contenu pose `read` et
@@ -180,13 +186,14 @@ async function thumbOf(blob, src) {
 export async function save(blob, name, o = {}) {
   name = name.replace(/\u2011/g, '-').replace(/[\\/:*?"<>|]+/g, ' ').trim();
   try {
+    const m = await import('./inapp.js'); if (m.APP) { o = { ...o, quiet: true }; await m.present(blob, name); return }
     const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
-    toast(t('Téléchargé.', 'Downloaded.'));
+    const ph = m.toPhotos(blob, name); toast(t('Téléchargé.', 'Downloaded.'), false, ph && h('div.next', ph)); o = { ...o, photos: ph };
   } finally { if (o.tool) remember(blob, name, o) }
 }
 export async function remember(blob, name, o) {
   if (blob.size > 150e6) return; const id = o.id || crypto.randomUUID?.() || String(Date.now() + Math.random());
-  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')); if (!o.quiet) suggest(id, blob.type, o.tool) } catch (e) { console.warn('labo', e) }
+  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')); if (!o.quiet) suggest(id, blob.type, o.tool, o.photos) } catch (e) { console.warn('labo', e) }
 }
 
 /* ---- PDF ---- */
