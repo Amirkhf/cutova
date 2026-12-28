@@ -225,9 +225,11 @@ vérifie lui-même le jeton Access (signature, audience, émetteur, dates). Sans
     Attendu : `403` (ou `302` vers la connexion Access si tu as protégé aussi `cutova.pages.dev`).
   - Une autre adresse e-mail que la tienne ne reçoit **pas** de code.
 
-## 5 quater. Authentification — Resend (magic link, obligatoire)
+## 5 quater. Authentification — Resend (facultatif)
 
-L'authentification par magic link nécessite un compte Resend pour envoyer les e-mails de connexion.
+Les comptes par e-mail et mot de passe marchent sans cette clé : un oubli se règle alors avec le code de secours.
+Dès que `RESEND_API_KEY` existe, sans autre changement, la page de compte envoie aussi l'e-mail qui confirme l'adresse
+(valable 24 heures) et le lien pour choisir un nouveau mot de passe (valable 15 minutes, une seule fois).
 L'offre gratuite inclut **100 e-mails par jour**, suffisant pour le lancement.
 
 - [ ] Créer un compte sur **https://resend.com** (gratuit, sans carte bancaire).
@@ -249,12 +251,9 @@ L'offre gratuite inclut **100 e-mails par jour**, suffisant pour le lancement.
 
   (valeur : la clé Resend copiée, commence par `re_`)
 - [ ] Redéployer pour prendre en compte le secret.
-- [ ] Tester le flux magic link en production :
-  - Ouvrir `https://cutova.app`, cliquer *Mon compte*.
-  - Entrer ton adresse e-mail → *Envoyer le lien*.
-  - Vérifier la réception de l'e-mail (vérifier les spams la première fois).
-  - Cliquer le lien → tu es connecté, le modal disparaît.
-  - Vérifier `/api/auth/me` : retourne ton profil JSON.
+- [ ] Tester en production, sur `https://cutova.app/fr/compte/` :
+  - créer un compte, ouvrir l'e-mail reçu (regarder les indésirables la première fois) et confirmer l'adresse ;
+  - se déconnecter, *Mot de passe oublié*, ouvrir le lien et choisir un nouveau mot de passe.
 
 ## 5 quinquies. Authentification — Google OAuth (optionnel)
 

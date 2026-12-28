@@ -108,6 +108,7 @@ test("CV et design gardés dans le compte, retrouvés puis supprimés", async ({
   page.on("dialog", (d) => void d.accept());
   await page.locator(".ac-projects li").first().getByRole("button").click();
   await expect(page.locator(".ac-projects li")).toHaveCount(1);
+  await page.getByRole("button", { name: "Mes données" }).click();
   await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   await page.getByRole("button", { name: "Tout supprimer" }).click();
   await page.waitForURL(/\/fr\/$/);
@@ -131,28 +132,24 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   const code = await page.locator(".cl-code").textContent();
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page).toHaveURL(`${BASE}/fr/#lab`);
-  await page.goto(`${BASE}/fr/compte/`);
   await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(`${BASE}/fr/`);
   await page.goto(`${BASE}/fr/compte/`);
-  await page.getByRole("button", { name: "J'ai déjà un compte" }).click();
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
   await field(/^E-mail/).fill(email);
   await field(/^Mot de passe/).fill("mauvais mot de passe");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(note).toContainText("incorrect");
   await field(/^Mot de passe/).fill("tramway citron bleu");
   await page.getByRole("button", { name: "Me connecter" }).click();
-  await expect(page).toHaveURL(`${BASE}/fr/#lab`);
-  await page.goto(`${BASE}/fr/compte/`);
   await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(`${BASE}/fr/`);
   await page.goto(`${BASE}/fr/compte/`);
-  await page.getByRole("button", { name: "J'ai déjà un compte" }).click();
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
   await page.getByRole("button", { name: "Mot de passe oublié" }).click();
   await field(/^E-mail/).fill(email);
   await field(/^Code de secours/).fill(code!);
@@ -160,12 +157,64 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
   await expect(page.locator(".cl-code")).not.toHaveText(code!);
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page).toHaveURL(`${BASE}/fr/#lab`);
-  await page.goto(`${BASE}/fr/compte/`);
   await expect(page.getByText(email)).toBeVisible();
   // Le mot de passe ne quitte jamais le navigateur.
   expect(bodies.length).toBeGreaterThan(3);
   expect(bodies.join()).not.toMatch(/tramway|guitare|12345678/);
+});
+
+test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mot de passe changé", async ({ page }) => {
+  test.setTimeout(90_000);
+  const id = randomUUID(), email = `${id}@test.fr`;
+  // Aucun e-mail ne part : la page croit les envois ouverts, et le lien est posé directement en base.
+  await page.route("**/api/auth/password", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { mail: true } });
+    return route.request().postData()!.includes('"forgot"') ? route.fulfill({ json: { ok: true } }) : route.continue();
+  });
+  await page.route("**/api/auth/me", async (route) => { const res = await route.fetch(); return route.fulfill({ response: res, json: { ...(await res.json()), ...(res.ok() ? { mail: true } : {}) } }); });
+  const mailed = (use: string) => { const raw = randomBytes(32).toString("base64url"); sql(`INSERT INTO magic_tokens (id, email, token_hash, created_at, expires_at) VALUES ('${randomUUID()}', '${email}', '${createHash("sha256").update(`${use}|${raw}`).digest("hex")}', ${Date.now()}, ${Date.now() + 6e5})`); return `#t=${raw}&e=${encodeURIComponent(email)}`; };
+
+  await page.goto(`${BASE}/fr/compte/?mode=signup`);
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill("tramway citron bleu");
+  await expect(page.locator(".cl-meter")).toContainText("Solide");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByRole("heading", { name: "Une dernière chose" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Profil et connexion" }).click();
+  await expect(page.getByText("à confirmer")).toBeVisible();
+  const me = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).id as string);
+  await page.goto(`${BASE}/fr/`);
+  await page.goto(`${BASE}/fr/compte/?mode=confirm${mailed(`confirm:${me}`)}`);
+  await expect(page.getByText("Votre adresse est confirmée.")).toBeVisible();
+  await expect(page).toHaveURL(`${BASE}/fr/compte/`);
+
+  // Changer de mot de passe depuis la page.
+  await page.getByRole("button", { name: "Profil et connexion" }).click();
+  await page.getByRole("button", { name: "Changer de mot de passe" }).click();
+  await page.getByLabel("Mot de passe actuel").fill("pas le bon");
+  await page.getByLabel("Nouveau mot de passe").fill("nuage guitare orange");
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
+  await expect(page.getByText("n'est pas le bon")).toBeVisible();
+  await page.getByLabel("Mot de passe actuel").fill("tramway citron bleu");
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
+  await expect(page.getByText("Mot de passe changé.")).toBeVisible();
+
+  // Oubli : demander le lien, l'ouvrir, choisir un nouveau mot de passe.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.waitForURL(`${BASE}/fr/`);
+  await page.goto(`${BASE}/fr/compte/?mode=login`);
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Mot de passe oublié" }).click();
+  await page.getByRole("button", { name: "Recevoir le lien" }).click();
+  await expect(page.getByRole("heading", { name: "Regardez vos e-mails" })).toBeVisible();
+  await page.goto(`${BASE}/fr/`);
+  await page.goto(`${BASE}/fr/compte/?mode=reset${mailed("reset")}`);
+  await expect(page.getByLabel("E-mail", { exact: true })).toHaveValue(email);
+  expect(page.url()).not.toContain("#t=");
+  await page.getByLabel("Nouveau mot de passe").fill("lampe forêt violon");
+  await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
+  await expect(page.getByText(email)).toBeVisible();
 });
 
 /* ── Outils actuels du site ─────────────────────────────────────────────── */

@@ -68,6 +68,8 @@ export interface User {
   created_at: number;
   /** Adresse prouvée (lien reçu ou Google). */
   verified?: boolean;
+  /** Session de cet appareil, pour la reconnaître dans la liste. */
+  session?: string;
 }
 
 export interface PagesContext {
