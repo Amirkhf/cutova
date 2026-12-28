@@ -18,11 +18,11 @@ test("modèles et ONNX Runtime chargés depuis le stockage externe, sous COEP/CS
   });
   page.on("request", (r) => {
     const url = new URL(r.url());
-    hosts.add(url.host);
+    if (url.protocol !== "blob:") hosts.add(url.host); // blob: = fichier créé dans la page, aucun réseau
     if (url.host === MIRROR) fromMirror.push(url.pathname);
   });
 
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   await page.getByRole("button", { name: "Example image 1" }).click();
   const panel = page.locator(".result-panel");

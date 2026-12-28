@@ -141,7 +141,7 @@ async function main() {
         chrome,
         homePath: chrome.home,
         toolPath: toolPath(toolById("remove-bg"), locale),
-        page: { ...page, trademark: doc.id === "remove-bg-alternative", noCta: doc.type === "legal" },
+        page: { ...page, trademark: doc.id === "remove-bg-alternative", noCta: ["legal", "contact"].includes(doc.type), email: doc.email },
         breadcrumb,
         header: front.headerHtml(L(locale), { other: doc.locales[locale === "fr" ? "en" : "fr"]?.path }),
         footer: front.footerHtml(L(locale)),
@@ -273,6 +273,7 @@ async function main() {
             [["article", "howto"], "Guides"],
             [["segment"], "Use cases"],
             [["legal"], "Legal"],
+            [["contact"], "Contact"],
           ].map(([types, title]) => ({
             title: `${title} (${site.locales[locale].languageName})`,
             links: pages

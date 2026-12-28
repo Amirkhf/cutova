@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Banc d'inférence dans un VRAI navigateur (Chromium, Playwright) sur les 20 photos de tests/images/ :
+ * Banc d'inférence dans un VRAI navigateur (Chromium, Playwright) sur les photos de tests/images/ :
  * temps d'inférence du worker (data-elapsed-ms) et temps clic→résultat, p50 / p95, moteur utilisé.
  * Prérequis : `npm run build` puis `npx vite preview --port 4173` (ou BENCH_URL).
  *
- * Usage : node scripts/bench/browser-bench.mjs [--out docs/review/bench-chromium.json]
+ * Usage : node scripts/bench/browser-bench.mjs [--out tests/screenshots/bench-chromium.json]
  *   PLAYWRIGHT_CHROMIUM_PATH=/chemin/chrome pour un Chromium déjà installé.
  */
 import { readdir, writeFile } from "node:fs/promises";
@@ -15,7 +15,7 @@ import { chromium } from "playwright-core";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const URL_BASE = process.env.BENCH_URL ?? "http://localhost:4173/";
 const outIndex = process.argv.indexOf("--out");
-const OUT = outIndex > 0 ? process.argv[outIndex + 1] : path.join(ROOT, "docs/review/bench-chromium.json");
+const OUT = outIndex > 0 ? process.argv[outIndex + 1] : path.join(ROOT, "tests/screenshots/bench-chromium.json");
 
 export function percentile(values, p) {
   const sorted = [...values].sort((a, b) => a - b);

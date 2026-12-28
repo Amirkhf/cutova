@@ -17,7 +17,7 @@ const PAGES = [
   .filter((f) => f.endsWith(".json") && f !== "site.json")
   .flatMap((f) => {
     const doc = JSON.parse(readFileSync(path.join(CONTENT, f), "utf8")) as { type?: string; locales: Record<string, { path: string }> };
-    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: doc.type === "legal", index: false, count: Object.keys(doc.locales).length }));
+    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: ["legal", "contact"].includes(doc.type ?? ""), index: false, count: Object.keys(doc.locales).length }));
   }),
 ];
 
@@ -61,7 +61,7 @@ for (const { path, lang, hreflang, legal, index, count } of PAGES) {
     const blocks = await page.$$eval('script[type="application/ld+json"]', (els) => els.map((e) => e.textContent ?? ""));
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => JSON.parse(block)).not.toThrow();
-    // FAQ sur toutes les pages sauf légales (fil d'Ariane pour celles-ci).
+    // FAQ sur toutes les pages sauf légales et contact (fil d'Ariane pour celles-ci).
     expect(blocks.some((b) => b.includes(index ? '"WebApplication"' : legal ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
 
     expect(external).toEqual([]);
@@ -142,7 +142,7 @@ test("exemples et démo : vraies photos optimisées (≤ 150 Ko) avec leurs sour
   const thumbs = page.locator(".upload-example img");
   await expect(thumbs).toHaveCount(4);
   for (const t of await thumbs.all()) await expect.poll(() => t.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  for (const file of ["/examples/person.webp", "/examples/car.webp", "/showcase/demo-before.webp", "/showcase/demo-after.webp"]) {
+  for (const file of ["/examples/person.webp", "/examples/car.webp", "/showcase/products-cutout.webp"]) {
     const res = await request.get(file);
     expect(res.status()).toBe(200);
     expect((await res.body()).length).toBeLessThanOrEqual(150 * 1024);
@@ -158,6 +158,31 @@ test("pages légales : complètes, liées depuis toutes les pages", async ({ pag
   await page.goto("/how-to/make-transparent-png/");
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
+
+for (const [home, contact, label, sent, failed] of [["/fr/", "/fr/contact/", "Nous contacter", "Message envoyé. Nous répondrons à lea@exemple.fr.", "Le message n'est pas parti"], ["/", "/contact/", "Contact us", "Message sent. We will reply to lea@exemple.fr.", "The message was not sent"]] as const) {
+  test(`${label} : en bas seulement, le formulaire envoie et ne perd rien en cas d'échec`, async ({ page }) => {
+    let status = 502, body: unknown;
+    await page.route("**/api/contact", (r) => { body = r.request().postDataJSON(); return r.fulfill({ status, json: status === 200 ? { status: "sent" } : { error: "not_sent" } }); });
+    await page.goto(home);
+    await expect(page.locator(`header a[href="${contact}"]`)).toHaveCount(0);
+    await page.locator("footer a", { hasText: label }).click();
+    await expect(page).toHaveURL(contact);
+    const button = page.locator(".contact button"), message = page.locator("textarea");
+    await button.click(); // champs vides : le navigateur refuse
+    expect(body).toBeUndefined();
+    await page.locator("[name=email]").fill("lea@exemple.fr");
+    await page.locator("[name=subject]").fill("Question");
+    await message.fill("Bonjour");
+    await button.click();
+    await expect(page.locator(".contact-status")).toContainText(failed);
+    await expect(message).toHaveValue("Bonjour");
+    status = 200;
+    await button.click();
+    await expect(page.locator(".contact-status")).toHaveText(sent);
+    await expect(message).toHaveValue("");
+    expect(body).toEqual({ email: "lea@exemple.fr", subject: "Question", message: "Bonjour", website: "" });
+  });
+}
 
 test("menu langue (archives) : 2 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
   await page.goto("/classic/tools/remove-background/");

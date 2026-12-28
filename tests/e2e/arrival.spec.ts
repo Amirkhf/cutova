@@ -5,6 +5,7 @@ const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/6
 async function phone(browser: Browser, baseURL: string | undefined, locale: string, app = "Safari/604.1") {
   const context = await browser.newContext({ baseURL, locale, userAgent: UA + app, viewport: { width: 390, height: 664 }, hasTouch: true });
   await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); // sinon la visite est écartée comme un essai
     navigator.sendBeacon = (_url, data) => {
       if (location.pathname === "/" && /^fr/.test(navigator.language) && !document.referrer.startsWith(location.origin) && !localStorage.getItem("cutova-lang")) console.error("visite comptée deux fois"); void (data as Blob).text().then((b) => { (window as unknown as { sent: unknown[] }).sent = [...((window as unknown as { sent?: unknown[] }).sent ?? []), JSON.parse(b)]; }); return true; };
   });

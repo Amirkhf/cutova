@@ -1,9 +1,8 @@
 /* Tableau de bord privé /stats — tokens du design system, clair/sombre, mobile d'abord. */
 :root {
-  --chart-1: #5b4bff;
-  --chart-2: #0f6e56;
-  --chart-3: #b45309;
-  --chart-4: #b3261e;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
   --seq-0: #0f6e56;
   --seq-1: #3f9a7e;
   --seq-2: #c9a227;
@@ -11,10 +10,9 @@
   --seq-4: #b3261e;
 }
 :root[data-theme="dark"] {
-  --chart-1: #8a7dff;
-  --chart-2: #2fbe9a;
-  --chart-3: #f0a35b;
-  --chart-4: #ff6b5e;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
   --seq-0: #2fbe9a;
   --seq-1: #7fd3b4;
   --seq-2: #e8c85a;
@@ -142,7 +140,7 @@
 }
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: var(--space-6);
 }
 .stats-chart {
@@ -169,11 +167,9 @@
 .stats-chart__line.stats-tone-1 { stroke: var(--chart-1); }
 .stats-chart__line.stats-tone-2 { stroke: var(--chart-2); }
 .stats-chart__line.stats-tone-3 { stroke: var(--chart-3); }
-.stats-chart__line.stats-tone-4 { stroke: var(--chart-4); }
 .stats-chart__dot.stats-tone-1, .stats-swatch.stats-tone-1 { fill: var(--chart-1); background: var(--chart-1); }
 .stats-chart__dot.stats-tone-2, .stats-swatch.stats-tone-2 { fill: var(--chart-2); background: var(--chart-2); }
 .stats-chart__dot.stats-tone-3, .stats-swatch.stats-tone-3 { fill: var(--chart-3); background: var(--chart-3); }
-.stats-chart__dot.stats-tone-4, .stats-swatch.stats-tone-4 { fill: var(--chart-4); background: var(--chart-4); }
 .stats-legend {
   list-style: none;
   padding: 0;
@@ -283,4 +279,91 @@
     flex: 1;
     padding: 0 var(--space-2);
   }
+}
+.stats-plot {
+  position: relative;
+}
+.stats-chart__cross {
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+.stats-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.stats-tip[hidden] {
+  display: none;
+}
+.stats-tip__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.stats-tip .stats-swatch {
+  height: 3px;
+}
+.stats-scroll {
+  overflow-x: auto;
+}
+.stats-sort,
+.stats-link {
+  min-height: var(--tap-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.stats-sort {
+  color: var(--color-text-secondary);
+}
+[aria-sort] .stats-sort {
+  color: var(--color-text);
+  font-weight: 600;
+}
+[aria-sort] .stats-sort::after {
+  content: " ↓";
+}
+.stats-link {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stats-sort:focus-visible,
+.stats-link:focus-visible,
+.stats-scroll:focus-visible,
+.stats-more > summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.stats-table tbody th {
+  font-weight: 400;
+}
+.stats-table a {
+  color: inherit;
+}
+.stats-more > summary {
+  cursor: pointer;
+  min-height: var(--tap-target-min);
+  display: flex;
+  align-items: center;
+}
+.stats-own {
+  font-size: var(--text-sm);
+}
+.stats-card,
+.stats-panel {
+  align-content: start;
 }

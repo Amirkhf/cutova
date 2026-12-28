@@ -145,6 +145,19 @@ export function footerHtml({ brand, legal }) {
 export const linkListHtml = (links, className) =>
   `<ul class="${className}">${links.map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`).join("")}</ul>`;
 
+/** Formulaire de la page « Nous contacter », envoyé par src/front/pages.js. `website` : piège à robots. `email_off` : Cloudflare n'y remplace pas l'adresse par un code à déchiffrer. */
+function contactHtml({ email, form: f }) {
+  return `<!--email_off--><form class="contact" method="post" action="/api/contact" data-sent="${esc(f.sent)}" data-too-many="${esc(f.tooMany)}" data-failed="${esc(f.failed)}">
+<label>${esc(f.email)}<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+<label>${esc(f.subject)}<input name="subject" maxlength="150" required /></label>
+<label>${esc(f.message)}<textarea name="message" rows="7" maxlength="5000" required></textarea></label>
+<input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+<button class="btn btn-primary">${esc(f.send)}</button>
+<p class="contact-status" role="status"></p>
+<p>${esc(f.or)} <a href="mailto:${esc(email)}">${esc(email)}</a></p>
+</form><!--/email_off-->`;
+}
+
 /**
  * Page statique complète (article / tutoriel). `assets` = { css: [href], js: [href] } venant du
  * manifeste Vite (même CSS que l'application : jetons, polices, boutons).
@@ -158,6 +171,7 @@ export function renderArticlePage({ lang, head, chrome, homePath, toolPath = hom
     `<h1>${esc(page.h1)}</h1>`,
     page.answer ? `<p class="seo-answer"><strong>${esc(page.answer.label)}</strong> ${esc(page.answer.text)}</p>` : "",
     ...page.intro.map((p) => `<p class="seo-lead">${esc(p)}</p>`),
+    page.email ? contactHtml(page) : "",
     page.noCta ? "" : ctaHtml(chrome, toolPath, page.cta),
     page.table ? tableHtml(page.table) : "",
     page.steps ? stepsHtml(chrome.stepsTitle, page.steps) : "",

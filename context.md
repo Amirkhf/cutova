@@ -1,6 +1,6 @@
 # Cutova : mémoire technique
 
-Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au 27/12/2026) est dans `docs/history/context-jusquau-2026-12-27.md`.
+Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont été retirés du dépôt le 27/12/2026 ; ils restent dans Git (`git show f0c7cee:docs/history/context-jusquau-2026-12-27.md`).
 
 ## État actuel (27/12/2026)
 - En ligne sur https://cutova.app : commit `5816617` (27/12/2026), branche `claude/project-thread-0xms87` (PR 11) : 148 modèles et page « Tous les modèles ». Retour arrière : déploiement `b4057da9` (`837e15f`). Contient `837e15f`, branche `claude/project-thread-7ffi2y` (PR 10, vers `claude/project-thread-f9d8d2`, PR 9) : tous les outils améliorés, PDF en Word, enregistrement en ligne. Retour arrière : déploiement `1f4891ac` (`f9900bd`, avant ces options). Contient aussi `f9900bd` (PR 9, vers `claude/project-thread-tlhwfw`, PR 8, vers `claude/project-thread-2rup4s`, PR 7) : espagnol supprimé, images du carrousel, nouveau front, référencement (PR 4), sécurité (PR 5). Plus anciens : déploiement `1c82036e` (`809f8e3`, avec l'espagnol), `15e01c7f` (`572502b`, anciennes images), `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
@@ -73,7 +73,7 @@ Limite : 150 lignes. L'historique complet (étapes, mesures, décisions jusqu'au
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
-- Pied de page : le nom et les 3 pages légales, rien d'autre. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
+- Pied de page : le nom, les 3 pages légales et « Nous contacter » (en bas seulement, jamais dans le menu du haut : demandé le 28/12/2026), rien d'autre. Formulaire : `edge/contact.ts`, puis le programme `mailer/` (Worker `cutova-mailer`, secret `OWNER_EMAIL`) écrit à la boîte du propriétaire. Rien n'est enregistré. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.

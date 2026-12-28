@@ -17,8 +17,8 @@ if (process.argv.includes("--remote")) {
 }
 const rows = generateDemoRows(120);
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
-const sql = ["DELETE FROM daily_events;"]
-  .concat(rows.map((r) => `INSERT INTO daily_events VALUES (${[r.day, r.type, r.page, r.lang, r.engine, r.model, r.tool, r.format, r.time_bucket, r.size_bucket].map(q).join(", ")}, ${r.count});`))
+const sql = ["DELETE FROM visit_events;"]
+  .concat(rows.map((r) => `INSERT INTO visit_events (${Object.keys(r).join(", ")}) VALUES (${Object.values(r).map(q).join(", ")});`))
   .join("\n");
 const file = path.join(mkdtempSync(path.join(tmpdir(), "cutova-demo-")), "demo.sql");
 writeFileSync(file, sql);
