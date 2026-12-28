@@ -5,6 +5,8 @@ import { clientKey, RateLimiter } from "./ratelimit.ts";
 import type { D1Database, EdgeEnv } from "./types.ts";
 
 const KINDS = ["design", "cv", "letter", "invoice", "doc", "video"];
+/** Outils actuels du site : `app:` suivi du nom de l'outil. La page d'ouverture ne prend que les noms qu'elle connaît. */
+const APP_KIND = /^app:[a-z][a-z0-9-]{1,40}$/;
 const MB = 1024 * 1024;
 export const LIMITS = { free: { file: 15 * MB, total: 100 * MB }, plus: { file: 40 * MB, total: 5 * 1024 * MB } };
 /** Une ancienne version est gardée toutes les dix minutes de travail, vingt au plus. */
@@ -62,7 +64,7 @@ const createLimiter = new RateLimiter(120, 3_600_000);
 async function create(ctx: UserCtx): Promise<Response> {
   if (!createLimiter.allow(ctx.user.id, ctx.now)) throw new HttpError(429, "too_many");
   const kind = ctx.url.searchParams.get("kind") ?? "";
-  if (!KINDS.includes(kind)) throw new HttpError(400, "invalid_kind");
+  if (!KINDS.includes(kind) && !APP_KIND.test(kind)) throw new HttpError(400, "invalid_kind");
   const { n } = (await first<{ n: number }>(ctx.db, "SELECT COUNT(*) AS n FROM projects WHERE owner_id = ?", ctx.user.id))!;
   if (n >= 1000) throw new HttpError(413, "storage_full");
   const body = await readContent(ctx, { id: ctx.user.id, plus: ctx.plus }, 0);

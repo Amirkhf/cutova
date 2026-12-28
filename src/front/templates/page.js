@@ -1,0 +1,34 @@
+/** Page « Tous les modèles » : HTML complet (seo/build.mjs et développement). gallery.js branche la recherche et les filtres. */
+import { esc, INDEX, svg, tool, url } from '../views.js';
+import { LIST, STYLES, thumb, TYPES } from './list.js';
+export { PAGE } from './page-url.js';
+const tt = (L, fr, en) => L ? en : fr;
+/** Lien vers l'outil, avec le modèle à poser. */
+export const useUrl = (type, id, L) => `${url(tool(TYPES[type].tool), L)}?modele=${id}`;
+/** Types mélangés régulièrement : la page ne commence pas par quarante CV. */
+export const MIXED = (() => { const n = {}, all = {}; for (const m of LIST) all[m.type] = (all[m.type] || 0) + 1; return LIST.map(m => [((n[m.type] = (n[m.type] || 0) + 1) - .5) / all[m.type], m]).sort((a, b) => a[0] - b[0]).map(x => x[1]) })();
+export const HEAD = [
+  { h1: 'Tous les modèles', title: 'Modèles gratuits : CV, cartes de visite, posts Instagram, affiches | Cutova', desc: `${LIST.length} modèles gratuits à personnaliser en ligne : CV, cartes de visite, posts Instagram, stories, affiches, flyers, invitations, diplômes. Sans compte.` },
+  { h1: 'All templates', title: 'Free Templates: Resumes, Business Cards, Instagram Posts, Posters | Cutova', desc: `${LIST.length} free templates to customise online: resumes, business cards, Instagram posts, stories, posters, flyers, invitations, certificates. No account.` }
+];
+export const count = (n, L) => L ? `${n} template${n > 1 ? 's' : ''}` : `${n} modèle${n > 1 ? 's' : ''}`;
+const card = (m, L, i) => `<a href="${esc(useUrl(m.type, m.id, L))}" data-m="${m.type}/${m.id}"><span class="g-im"><img src="${thumb(m.type, m.id, L)}" width="${TYPES[m.type].w}" height="${TYPES[m.type].h}" alt="${esc(m.n[L])}"${i > 7 ? ' loading="lazy"' : ''} decoding="async"></span><b>${esc(m.n[L])}</b><small>${TYPES[m.type].n[L]}</small></a>`;
+const chips = (id, label, all, opts, L) => `<div class="g-row"><p id="l-${id}">${label}</p><div class="g-chips" id="${id}" role="group" aria-labelledby="l-${id}"><button type="button" data-v="" aria-pressed="true">${all}</button>${opts.map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="false">${n[L]}</button>`).join('')}</div></div>`;
+/** Questions repliées en bas de page. */
+export const FAQ = [
+  [['Les modèles sont-ils gratuits ?', 'Oui, tous. Il n’y a ni compte à créer, ni filigrane sur le fichier téléchargé.'],
+    ['Puis-je m’en servir pour mon entreprise ?', 'Oui. Les photos viennent de Pexels et les polices sont libres : l’usage professionnel est permis. Remplacez les noms, adresses et prix, qui sont inventés.'],
+    ['Qu’est-ce que je peux changer ?', 'Les textes, les couleurs, les photos, les polices et la place de chaque élément. Pour un CV, vous remplissez vos informations et vous pouvez changer de modèle sans rien réécrire.'],
+    ['Quels fichiers puis-je télécharger ?', 'PDF, PNG ou JPG pour les designs, PDF et Word pour les CV, PowerPoint pour les présentations.']],
+  [['Are the templates free?', 'Yes, all of them. There is no account to create and no watermark on the file you download.'],
+    ['Can I use them for my business?', 'Yes. Photos come from Pexels and fonts are open source: professional use is allowed. Replace the names, addresses and prices, which are made up.'],
+    ['What can I change?', 'Text, colours, photos, fonts and the position of every element. For a resume, you fill in your details and can switch template without retyping anything.'],
+    ['Which files can I download?', 'PDF, PNG or JPG for designs, PDF and Word for resumes, PowerPoint for presentations.']]
+];
+export const templatesHtml = (L, extra = '') => `<main id="main" class="gal w"><div class="g-head"><h1>${HEAD[L].h1}</h1><label class="g-q">${svg('<circle cx="11" cy="11" r="7"/><path d="m16.500 16.500 4.500 4.500"/>')}<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="${tt(L, 'Restaurant, mariage, étudiant…', 'Restaurant, wedding, student…')}" aria-label="${tt(L, 'Chercher un modèle', 'Search templates')}"></label></div>
+${chips('types', tt(L, 'Type', 'Type'), tt(L, 'Tous', 'All'), Object.entries(TYPES).map(([k, t]) => [k, t.n]), L)}
+${chips('styles', tt(L, 'Style', 'Style'), tt(L, 'Tous', 'All'), Object.entries(STYLES), L)}
+<p class="g-n" id="n" role="status">${count(LIST.length, L)}</p>
+<div class="g-grid" id="grid">${MIXED.map((m, i) => card(m, L, i)).join('')}</div>
+<div class="g-none" id="none" hidden><p>${tt(L, 'Aucun modèle ne correspond.', 'No template matches.')}</p><button type="button" class="pill" id="reset">${tt(L, 'Tout afficher', 'Show all')}</button></div>
+<p class="g-more"><a href="${INDEX[L]}">${tt(L, 'Voir tous les outils', 'See all tools')}</a></p>${extra}</main>`;

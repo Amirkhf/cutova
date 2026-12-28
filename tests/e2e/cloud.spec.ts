@@ -167,3 +167,72 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   expect(bodies.length).toBeGreaterThan(3);
   expect(bodies.join()).not.toMatch(/tramway|guitare|12345678/);
 });
+
+/* ── Outils actuels du site ─────────────────────────────────────────────── */
+const saved = (page: Page) => expect(page.getByRole("button", { name: "Enregistré en ligne" })).toBeVisible({ timeout: 15_000 });
+const ready = (page: Page) => expect(page.locator("#tool[data-ready]")).toBeVisible({ timeout: 30_000 });
+
+test("CV actuel : enregistré, partagé en lecture, repris depuis le compte", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const lea = await person(browser, "Léa");
+  await lea.goto(`${BASE}/fr/outils/creer-cv/`);
+  await ready(lea);
+  await lea.getByRole("button", { name: "Contenu" }).click();
+  await lea.getByLabel("Prénom et nom").fill("Inès Morel");
+  await lea.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await saved(lea);
+  await expect(lea).toHaveURL(/\?online=/);
+  await lea.getByLabel("Ville", { exact: true }).fill("Nantes");
+  await saved(lea);
+  const link = await share(lea, "view");
+  expect(link).toContain("#n=");
+
+  // Sans compte : on voit, on ne change rien.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(link);
+  await ready(visitor);
+  await expect(visitor.locator(".cl-banner")).toContainText("Projet de Léa, en lecture.");
+  await expect(visitor.locator("#tool .stg > *").first()).toHaveAttribute("inert", "");
+  await expect(visitor.getByLabel("Prénom et nom")).toBeHidden();
+  // Le brouillon de la personne qui regarde n'est pas remplacé.
+  expect(await visitor.evaluate(() => localStorage.getItem("cutova-draft-resume-builder"))).toBeNull();
+
+  await lea.goto(`${BASE}/fr/compte/`);
+  await lea.getByRole("link", { name: /CV Inès Morel/ }).click();
+  await ready(lea);
+  await lea.getByRole("button", { name: "Contenu" }).click();
+  await expect(lea.getByLabel("Prénom et nom")).toHaveValue("Inès Morel");
+  await expect(lea.getByLabel("Ville", { exact: true })).toHaveValue("Nantes");
+
+  // Le Labo de l'accueil le montre aussi.
+  await lea.goto(`${BASE}/fr/`);
+  await expect(lea.locator("#view")).toContainText("CV Inès Morel");
+  await expect(lea.locator("#view a", { hasText: "Reprendre" })).toHaveAttribute("href", /\?online=/);
+});
+
+test("design actuel : enregistré puis rouvert à l'identique", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await person(browser, "Paul");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${BASE}/fr/outils/creer-affiche/`);
+  await ready(page);
+  await page.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await saved(page);
+  const content = async () => page.evaluate(async () => (await fetch(`/api/projects/${new URLSearchParams(location.search).get("online")}/content`)).text());
+  const before = await content();
+  expect(before.length).toBeGreaterThan(500);
+  await page.reload();
+  await ready(page);
+  await saved(page);
+  await page.waitForTimeout(3000);
+  expect(await content()).toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test("lien arrêté ou inventé : message clair", async ({ page }) => {
+  await page.goto(`${BASE}/fr/outils/creer-cv/#n=${"a".repeat(43)}`);
+  await expect(page.locator(".cl-banner")).toContainText("n'existe plus");
+  await page.getByRole("button", { name: "Commencer un nouveau document" }).click();
+  await expect(page.getByRole("button", { name: "Modèles" })).toBeVisible({ timeout: 20_000 });
+});

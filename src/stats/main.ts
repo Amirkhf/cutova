@@ -5,6 +5,8 @@
  */
 import "../styles/base.css";
 import "./stats.css";
+import { ACCOUNT, INDEX, TOOLS, toolPath } from "../catalog.ts";
+import { OWN_DEVICE_KEY } from "../core/analytics/analytics.ts";
 import type { StatsPayload, Totals } from "../../edge/stats.ts";
 
 type Payload = StatsPayload & { demo?: boolean };
@@ -17,7 +19,8 @@ const PERIOD_LABELS: [string, string][] = [
 ];
 const TIME_LABELS: Record<string, string> = { lt1s: "< 1 s", "1-2s": "1–2 s", "2-5s": "2–5 s", "5-10s": "5–10 s", gt10s: "> 10 s" };
 const TIME_ORDER = Object.keys(TIME_LABELS);
-const LANG_LABELS: Record<string, string> = { en: "Anglais", fr: "Français", "pt-br": "Portugais (Brésil)", es: "Espagnol", id: "Indonésien" };
+const LANG_LABELS: Record<string, string> = { en: "Anglais", fr: "Français" };
+const SOURCE_LABELS: Record<string, string> = { direct: "Adresse tapée ou inconnue", google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo", x: "X", tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", reddit: "Reddit", producthunt: "Product Hunt", github: "GitHub", other: "Autre site" };
 const TOOL_LABELS: Record<string, string> = {
   erase: "Gomme",
   restore: "Restaurer",
@@ -32,6 +35,7 @@ const TOOL_LABELS: Record<string, string> = {
   format_preset: "Format prédéfini",
   undo: "Annuler",
   redo: "Rétablir",
+  upscale: "Agrandir",
 };
 
 const nf = new Intl.NumberFormat("fr-FR");
@@ -52,45 +56,76 @@ function svg(tag: string, attrs: Record<string, string | number> = {}): SVGEleme
   return node;
 }
 
-/** Variation relative (compteurs) ou en points (taux). */
-function delta(current: number | null, previous: number | null, isRate: boolean): { text: string; tone: "up" | "down" | "flat" } {
-  if (current === null || previous === null) return { text: "—", tone: "flat" };
-  if (isRate) {
-    const pts = (current - previous) * 100;
-    const tone = Math.abs(pts) < 0.05 ? "flat" : pts > 0 ? "up" : "down";
-    return { text: `${pts > 0 ? "+" : ""}${pts.toFixed(1).replace(".", ",")} pt`, tone };
-  }
-  if (previous === 0) return { text: current > 0 ? "nouveau" : "—", tone: current > 0 ? "up" : "flat" };
-  const ratio = (current - previous) / previous;
-  const tone = Math.abs(ratio) < 0.0005 ? "flat" : ratio > 0 ? "up" : "down";
-  return { text: `${ratio > 0 ? "+" : ""}${pf.format(ratio)}`, tone };
+/** Durée lisible : « 45 s », « 3 min 05 ». */
+function duration(seconds: number | null): string {
+  if (seconds === null) return "—";
+  const s = Math.round(seconds);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")}`;
 }
 
-function card(label: string, value: string, d: { text: string; tone: string }, note?: string): HTMLElement {
-  return el(
-    "div",
-    { class: "stats-card" },
-    el("dt", { class: "stats-card__label" }, label),
-    el("dd", { class: "stats-card__value" }, value),
-    el("dd", { class: `stats-card__delta stats-card__delta--${d.tone}` }, el("span", { class: "sr-only" }, "Variation : "), d.text, el("span", { class: "stats-card__vs" }, " vs période préc.")),
-    ...(note ? [el("dd", { class: "stats-card__note" }, note)] : []),
-  );
+const PAGE_LABELS = new Map<string, string>([
+  ["/fr/", "Accueil"], ["/", "Accueil (anglais)"], [INDEX.fr, "Tous les outils"], [INDEX.en, "Tous les outils (anglais)"],
+  ["/fr/modeles/", "Tous les modèles"], ["/templates/", "Tous les modèles (anglais)"], [ACCOUNT.fr, "Compte"], [ACCOUNT.en, "Compte (anglais)"],
+  ...TOOLS.flatMap((tool): [string, string][] => [[toolPath(tool, "fr"), tool.fr.name], [toolPath(tool, "en"), `${tool.fr.name} (anglais)`]]),
+]);
+const pageName = (page: string) => PAGE_LABELS.get(page) ?? page;
+
+function card(label: string, value: string, now: number | null, before: number | null, comparable: boolean, note?: string): HTMLElement {
+  const node = el("div", { class: "stats-card" }, el("dt", { class: "stats-card__label" }, label), el("dd", { class: "stats-card__value" }, value));
+  if (comparable && now !== null && before) {
+    const ratio = (now - before) / before;
+    const tone = Math.abs(ratio) < 0.0005 ? "flat" : ratio > 0 ? "up" : "down";
+    node.append(el("dd", { class: `stats-card__delta stats-card__delta--${tone}` }, `${ratio > 0 ? "+" : ""}${pf.format(ratio)}`, el("span", { class: "stats-card__vs" }, " par rapport à avant")));
+  }
+  if (note) node.append(el("dd", { class: "stats-card__note" }, note));
+  return node;
 }
 
 function cards(data: Payload): HTMLElement {
   const t: Totals = data.totals;
   const p: Totals = data.previousTotals;
-  const rate = (v: number | null) => (v === null ? "—" : pf.format(v));
-  const wasm = t.webgpuShare === null ? null : 1 - t.webgpuShare;
+  const c = data.comparable;
   return el(
     "dl",
     { class: "stats-cards" },
-    card("Visites", nf.format(t.visits), delta(t.visits, p.visits, false)),
-    card("Détourages", nf.format(t.cutouts), delta(t.cutouts, p.cutouts, false)),
-    card("Téléchargements", nf.format(t.downloads), delta(t.downloads, p.downloads, false), `dont ${nf.format(t.zips)} ZIP`),
-    card("Taux de réussite", rate(t.successRate), delta(t.successRate, p.successRate, true), `${nf.format(t.failures)} échec(s)`),
-    card("Part WebGPU", rate(t.webgpuShare), delta(t.webgpuShare, p.webgpuShare, true), wasm === null ? undefined : `WASM : ${pf.format(wasm)}`),
+    card("Visites", nf.format(t.visits), t.visits, p.visits, c),
+    card("Pages vues", nf.format(t.views), t.views, p.views, c, t.pagesPerVisit === null ? undefined : `${t.pagesPerVisit.toFixed(1).replace(".", ",")} par visite`),
+    card("Temps moyen par visite", duration(t.secondsPerVisit), t.secondsPerVisit, p.secondsPerVisit, c),
+    card("Téléchargements", nf.format(t.downloads), t.downloads, p.downloads, c),
   );
+}
+
+type PageRow = Payload["pages"][number];
+const COLUMNS: [string, (p: PageRow) => number, (p: PageRow) => string][] = [
+  ["Vues", (p) => p.views, (p) => nf.format(p.views)],
+  ["Arrivées ici", (p) => p.entries, (p) => nf.format(p.entries)],
+  ["Temps moyen", (p) => p.secondsPerView, (p) => duration(p.secondsPerView)],
+  ["Partis d'ici", (p) => p.exits, (p) => `${nf.format(p.exits)} (${pf.format(p.exits / p.views)})`],
+  ["Téléchargements", (p) => p.downloads, (p) => nf.format(p.downloads)],
+];
+const SHORT = 12;
+
+/** Une ligne par page, triée par la colonne choisie. */
+function pagesTable(pages: PageRow[]): HTMLElement {
+  let sorted = 0;
+  let all = false;
+  const heads = COLUMNS.map(([name], i) => {
+    const button = el("button", { type: "button", class: "stats-sort" }, name);
+    button.addEventListener("click", () => { sorted = i; draw(); });
+    return el("th", { scope: "col" }, button);
+  });
+  const body = el("tbody");
+  const more = el("button", { type: "button", class: "stats-link" });
+  more.addEventListener("click", () => { all = !all; draw(); });
+  function draw(): void {
+    heads.forEach((th, i) => (i === sorted ? th.setAttribute("aria-sort", "descending") : th.removeAttribute("aria-sort")));
+    const rows = [...pages].sort((a, b) => COLUMNS[sorted]![1](b) - COLUMNS[sorted]![1](a));
+    body.replaceChildren(...(all ? rows : rows.slice(0, SHORT)).map((p) => el("tr", {}, el("th", { scope: "row" }, el("a", { href: p.page, title: p.page }, pageName(p.page))), ...COLUMNS.map(([, , text]) => el("td", {}, text(p))))));
+    more.textContent = all ? "Voir moins" : `Voir les ${pages.length} pages`;
+    more.hidden = pages.length <= SHORT;
+  }
+  draw();
+  return panel("Pages visitées", el("div", { class: "stats-scroll", tabindex: "0", role: "region", "aria-label": "Pages visitées" }, el("table", { class: "stats-table" }, el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Page"), ...heads)), body)), more);
 }
 
 interface Series {
@@ -131,6 +166,23 @@ function lineChart(title: string, days: string[], series: Series[]): HTMLElement
     if (s.values.length <= 31) s.values.forEach((v, i) => chart.append(svg("circle", { cx: x(i), cy: y(v), r: s.values.length === 1 ? 5 : 2.5, class: `stats-chart__dot stats-tone-${s.tone}` })));
   }
 
+  const tip = el("div", { class: "stats-tip", hidden: "" });
+  const cross = svg("line", { y1: pad.top, y2: H - pad.bottom, class: "stats-chart__cross", visibility: "hidden" });
+  chart.append(cross);
+  const plot = el("div", { class: "stats-plot" }, chart, tip);
+  plot.addEventListener("pointermove", (event) => {
+    const box = chart.getBoundingClientRect();
+    const at = ((event.clientX - box.left) / box.width) * W;
+    const i = Math.max(0, Math.min(days.length - 1, Math.round(((at - pad.left) / (W - pad.left - pad.right)) * (days.length - 1))));
+    cross.setAttribute("x1", String(x(i)));
+    cross.setAttribute("x2", String(x(i)));
+    cross.setAttribute("visibility", "visible");
+    tip.replaceChildren(el("span", {}, fmtDay(days[i]!)), ...series.map((s) => el("span", { class: "stats-tip__row" }, el("span", { class: `stats-swatch stats-tone-${s.tone}` }), el("strong", {}, nf.format(s.values[i] ?? 0)), s.name)));
+    tip.hidden = false;
+    tip.style.left = `${Math.min(Math.max((x(i) / W) * box.width, tip.offsetWidth / 2), box.width - tip.offsetWidth / 2)}px`;
+  });
+  plot.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+
   const legend = el("ul", { class: "stats-legend" }, ...series.map((s) => el("li", {}, el("span", { class: `stats-swatch stats-tone-${s.tone}`, "aria-hidden": "true" }), `${s.name} (${nf.format(sum(s.values))})`)));
   const table = el(
     "table",
@@ -138,11 +190,11 @@ function lineChart(title: string, days: string[], series: Series[]): HTMLElement
     el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Jour"), ...series.map((s) => el("th", { scope: "col" }, s.name)))),
     el("tbody", {}, ...days.map((day, i) => el("tr", {}, el("th", { scope: "row" }, fmtDay(day)), ...series.map((s) => el("td", {}, nf.format(s.values[i] ?? 0)))))),
   );
-  return panel(title, legend, chart, el("details", { class: "stats-details" }, el("summary", {}, "Voir les données"), table));
+  return panel(title, legend, plot, el("details", { class: "stats-details" }, el("summary", {}, "Voir les données"), table));
 }
 
 /** Liste de barres horizontales (top N). */
-function barList(title: string, items: { key: string; count: number }[], labels: Record<string, string> = {}): HTMLElement {
+function barList(title: string, items: { key: string; count: number }[], label: (key: string) => string = (key) => key): HTMLElement {
   if (items.length === 0) return panel(title, el("p", { class: "stats-empty" }, "Aucune donnée sur la période."));
   const max = Math.max(...items.map((i) => i.count));
   const total = sum(items.map((i) => i.count));
@@ -155,7 +207,7 @@ function barList(title: string, items: { key: string; count: number }[], labels:
       return el(
         "li",
         { class: "stats-bars__row" },
-        el("span", { class: "stats-bars__label" }, labels[item.key] ?? item.key),
+        el("span", { class: "stats-bars__label" }, label(item.key)),
         el("span", { class: "stats-bars__value" }, `${nf.format(item.count)} · ${pf.format(item.count / total)}`),
         el("span", { class: "stats-bars__track" }, bar),
       );
@@ -215,6 +267,20 @@ const range = el("p", { class: "stats-range" });
 const demoBadge = el("span", { class: "stats-demo", hidden: "" }, "Données de démonstration");
 const periods = el("div", { class: "stats-periods", role: "group", "aria-label": "Période" });
 
+/** Cet appareil est celui du propriétaire : ses visites ne comptent pas, sauf s'il en décide autrement ici. */
+const ownDevice = el("p", { class: "stats-own", hidden: "" });
+function drawOwnDevice(): void {
+  let own: string | null;
+  try {
+    own = localStorage.getItem(OWN_DEVICE_KEY);
+    if (own === null) localStorage.setItem(OWN_DEVICE_KEY, (own = "1"));
+  } catch { return; }
+  const button = el("button", { type: "button", class: "stats-link" }, own === "1" ? "Compter quand même" : "Ne plus compter");
+  button.addEventListener("click", () => { localStorage.setItem(OWN_DEVICE_KEY, own === "1" ? "0" : "1"); drawOwnDevice(); });
+  ownDevice.replaceChildren(own === "1" ? "Vos visites depuis ce navigateur ne sont pas comptées. Ouvrez cette page une fois sur votre téléphone pour l'exclure aussi. " : "Vos visites depuis ce navigateur sont comptées. ", button);
+  ownDevice.hidden = false;
+}
+
 function initialPeriod(): string {
   const p = new URLSearchParams(location.search).get("period");
   return PERIOD_LABELS.some(([k]) => k === p) ? p! : "7";
@@ -238,7 +304,8 @@ root.append(
   el("header", { class: "stats-header" }, el("div", {}, el("h1", { class: "stats-title" }, "Statistiques Cutova"), range), demoBadge, periods),
   status,
   content,
-  el("p", { class: "stats-footnote" }, "Compteurs anonymes agrégés par jour (UTC). Aucune donnée personnelle : voir la politique de confidentialité."),
+  ownDevice,
+  el("p", { class: "stats-footnote" }, "Seules les vraies visites sont comptées, sans suivre personne : nos essais et les robots sont écartés. « Partis d'ici » : la page était la dernière de la visite. Les personnes dont le navigateur demande à ne pas être suivi ne sont pas comptées."),
 );
 
 async function load(): Promise<void> {
@@ -250,6 +317,7 @@ async function load(): Promise<void> {
     if (!response.ok) throw new Error(`Données indisponibles (erreur ${response.status}).`);
     const data = (await response.json()) as Payload;
     render(data);
+    if (!data.demo) drawOwnDevice();
     status.textContent = "";
   } catch (error) {
     content.replaceChildren();
@@ -261,30 +329,44 @@ async function load(): Promise<void> {
 
 function render(data: Payload): void {
   demoBadge.hidden = !data.demo;
-  range.textContent =
-    data.range.start === data.range.end
-      ? `${fmtDay(data.range.start)} · comparé au ${fmtDay(data.previousRange.start)}`
-      : `Du ${fmtDay(data.range.start)} au ${fmtDay(data.range.end)} · comparé au ${fmtDay(data.previousRange.start)} – ${fmtDay(data.previousRange.end)}`;
+  range.textContent = data.range.start === data.range.end ? fmtDay(data.range.start) : `Du ${fmtDay(data.range.start)} au ${fmtDay(data.range.end)}`;
+  if (data.since && data.since > data.range.start) range.textContent += ` · compté depuis le ${fmtDay(data.since)}`;
+  if (!data.since || data.totals.views === 0) {
+    content.replaceChildren(cards(data), el("p", { class: "stats-empty" }, "Aucune visite comptée sur cette période."));
+    return;
+  }
+  const from = (key: string) => SOURCE_LABELS[key] ?? key;
   content.replaceChildren(
     cards(data),
-    lineChart("Activité par jour", data.days, [
-      { name: "Visites", values: data.series.visits, tone: 1 },
-      { name: "Détourages", values: data.series.cutouts, tone: 2 },
-      { name: "Téléchargements", values: data.series.downloads, tone: 3 },
-    ]),
-    lineChart("Échecs et replis WASM par jour", data.days, [
-      { name: "Échecs", values: data.series.failures, tone: 4 },
-      { name: "Replis vers WASM", values: data.series.fallbacks, tone: 3 },
-    ]),
+    ...(data.days.length > 1
+      ? [lineChart("Jour par jour", data.days, [
+          { name: "Visites", values: data.series.visits, tone: 1 },
+          { name: "Pages vues", values: data.series.views, tone: 2 },
+          { name: "Téléchargements", values: data.series.downloads, tone: 3 },
+        ])]
+      : []),
+    pagesTable(data.pages),
     el(
       "div",
       { class: "stats-grid" },
-      barList("Outils les plus utilisés", data.tools, TOOL_LABELS),
-      barList("Formats d'export", data.formats.map((f) => ({ ...f, key: f.key.toUpperCase() }))),
-      barList("Langues", data.langs, LANG_LABELS),
-      barList("Pages d'arrivée", data.landingPages),
+      barList("D'où viennent les visites", data.sources, from),
+      barList("Où les gens quittent le site", data.pages.filter((p) => p.exits > 0).map((p) => ({ key: p.page, count: p.exits })).sort((a, b) => b.count - a.count).slice(0, 10), pageName),
+      barList("D'une page à l'autre", data.paths.map((p) => ({ key: `${pageName(p.from)} → ${pageName(p.to)}`, count: p.count }))),
+      barList("Langues", data.langs, (key) => LANG_LABELS[key] ?? key),
     ),
-    timeByEngine(data),
+    el(
+      "details",
+      { class: "stats-more" },
+      el("summary", {}, "Détourage et fichiers"),
+      el(
+        "div",
+        { class: "stats-grid" },
+        panel("Détourages", el("p", {}, `${nf.format(data.totals.cutouts)} réussis, ${nf.format(data.totals.failures)} échoués`)),
+        barList("Fonctions du détourage", data.tools, (key) => TOOL_LABELS[key] ?? key),
+        barList("Formats téléchargés", data.formats, (key) => key.toUpperCase()),
+        timeByEngine(data),
+      ),
+    ),
   );
 }
 

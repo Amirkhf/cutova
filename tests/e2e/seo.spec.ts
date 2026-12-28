@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { HOME, INDEX, TOOLS, toolById, toolPath } from "../../src/catalog.ts";
+import { PAGE } from "../../src/front/templates/page-url.js";
 
 /** Pages statiques générées par seo/build.mjs (après `npm run build`), lues depuis content/. */
 const CONTENT = path.resolve(import.meta.dirname, "../../content");
@@ -11,12 +12,12 @@ const SITE = JSON.parse(readFileSync(path.join(CONTENT, "site.json"), "utf8")) a
 const LOCALES = Object.keys(SITE.locales);
 const BG = toolById("remove-bg");
 const PAGES = [
-  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: 2 }))),
+  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], PAGE[lang === "en" ? 1 : 0]!, ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: 2 }))),
   ...readdirSync(CONTENT)
   .filter((f) => f.endsWith(".json") && f !== "site.json")
   .flatMap((f) => {
     const doc = JSON.parse(readFileSync(path.join(CONTENT, f), "utf8")) as { type?: string; locales: Record<string, { path: string }> };
-    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: doc.type === "legal", index: false, count: Object.keys(doc.locales).length }));
+    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: ["legal", "contact"].includes(doc.type ?? ""), index: false, count: Object.keys(doc.locales).length }));
   }),
 ];
 
@@ -60,7 +61,7 @@ for (const { path, lang, hreflang, legal, index, count } of PAGES) {
     const blocks = await page.$$eval('script[type="application/ld+json"]', (els) => els.map((e) => e.textContent ?? ""));
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => JSON.parse(block)).not.toThrow();
-    // FAQ sur toutes les pages sauf légales (fil d'Ariane pour celles-ci).
+    // FAQ sur toutes les pages sauf légales et contact (fil d'Ariane pour celles-ci).
     expect(blocks.some((b) => b.includes(index ? '"WebApplication"' : legal ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
 
     expect(external).toEqual([]);
@@ -157,6 +158,24 @@ test("pages légales : complètes, liées depuis toutes les pages", async ({ pag
   await page.goto("/how-to/make-transparent-png/");
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
+
+for (const [home, contact, label, copied] of [["/fr/", "/fr/contact/", "Nous contacter", "Adresse copiée"], ["/", "/contact/", "Contact us", "Address copied"]] as const) {
+  test(`${label} : dans le menu, l'adresse s'écrit et se copie`, async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(home);
+    await page.locator("#nav a", { hasText: label }).click();
+    await expect(page).toHaveURL(contact);
+    await expect(page.locator("h1")).toHaveText(label);
+    await expect(page.locator(".contact .btn-primary")).toHaveAttribute("href", "mailto:contact@cutova.app");
+    await page.locator(".contact button").click();
+    await expect(page.locator(".contact button")).toHaveText(copied);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("contact@cutova.app");
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.locator("#burger").click();
+    await expect(page.locator(`#megain a[href="${contact}"]`)).toBeVisible();
+    await expect(page.locator(`footer a[href="${contact}"]`)).toHaveCount(1);
+  });
+}
 
 test("menu langue (archives) : 2 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
   await page.goto("/classic/tools/remove-background/");

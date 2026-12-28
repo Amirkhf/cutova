@@ -2,6 +2,7 @@ import { classicPath, HOME, toolById, type Lang } from "../../catalog.ts";
 import { api, me, type Account } from "../../core/cloud/api.ts";
 import { h, saveFile } from "../dom.ts";
 import { tr, isFrench } from "../../i18n/tr.ts";
+import { nm, tool as current, url } from "../../front/views.js";
 import { goToPayment, modal, plusBox, signInForm } from "./account.ts";
 import { localCard, localProjects } from "./local-projects.ts";
 import type { Kind } from "./project-bar.ts";
@@ -11,7 +12,7 @@ interface Project { id: string; kind: Kind; title: string; updated: number; size
 interface Session { id: string; last_seen_at: string; user_agent: string }
 
 const lang: Lang = isFrench ? "fr" : "en";
-const TOOL: Record<Kind, string> = { design: "poster", cv: "cv", letter: "letter", invoice: "invoice", doc: "document" };
+const TOOL: Record<string, string> = { design: "poster", cv: "cv", letter: "letter", invoice: "invoice", doc: "document" };
 const mb = (bytes: number) => (bytes > 1e9 ? `${(bytes / 1024 ** 3).toFixed(1)} ${tr("Go", "GB")}` : `${Math.max(bytes ? 0.1 : 0, bytes / 1024 ** 2).toFixed(bytes > 1e7 ? 0 : 1)} ${tr("Mo", "MB")}`);
 const day = (value: string | number) => new Date(value).toLocaleDateString(isFrench ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 const device = (ua: string) => `${/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : tr("Appareil inconnu", "Unknown device")}, ${/Firefox/.test(ua) ? "Firefox" : /Edg/.test(ua) ? "Edge" : /Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : tr("navigateur inconnu", "unknown browser")}`;
@@ -50,9 +51,11 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
   const failed = () => { note.textContent = tr("Cela n'a pas marché. Réessayez dans un instant.", "That did not work. Try again in a moment."); };
 
   const card = (p: Project) => {
-    const tool = toolById(TOOL[p.kind]) ?? toolById("cv");
+    const L = isFrench ? 0 : 1;
+    const now = p.kind.startsWith("app:") ? current(p.kind.slice(4)) : undefined;
+    const address = now ? `${url(now, L)}?online=${encodeURIComponent(p.id)}` : `${classicPath(toolById(TOOL[p.kind]) ?? toolById("cv"), lang)}?p=${encodeURIComponent(p.id)}`;
     const remove = h("button", { type: "button", onclick: () => { const q = p.owner ? tr(`Quitter « ${p.title} » ?`, `Leave “${p.title}”?`) : tr(`Supprimer « ${p.title} » pour de bon ? Les personnes invitées n'y auront plus accès.`, `Delete “${p.title}” for good? People you invited will lose access.`); if (confirm(q)) void api(`/projects/${p.id}`, { method: "DELETE" }).then(redo, failed); } }, p.owner ? tr("Quitter", "Leave") : tr("Supprimer", "Delete"));
-    return h("li", {}, h(`a.k-${p.kind}` as "a", { href: `${classicPath(tool, lang)}?p=${encodeURIComponent(p.id)}` }, h("strong", {}, p.title || tr("Sans titre", "Untitled")), h("small", {}, `${p.owner ? `${tr("Partagé par", "Shared by")} ${p.owner}, ` : ""}${day(p.updated)}`)), remove);
+    return h("li", {}, h("a", { href: address }, h("strong", {}, p.title || tr("Sans titre", "Untitled")), h("small", {}, `${now ? `${nm(now, L)}, ` : ""}${p.owner ? `${tr("Partagé par", "Shared by")} ${p.owner}, ` : ""}${day(p.updated)}`)), remove);
   };
   const name = h("input", { value: account.name, maxLength: 100, aria: { label: tr("Votre nom", "Your name") }, autocomplete: "name" });
 

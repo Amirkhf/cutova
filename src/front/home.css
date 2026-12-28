@@ -22,7 +22,7 @@ h1 span+span{position:absolute;inset:0;color:var(--cut);clip-path:polygon(0 69%,
 
 #outils{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:14px;margin-block:clamp(36px,4vw,64px) clamp(60px,8vw,120px)}
 .cat{position:relative;display:flex;align-items:center;gap:14px;height:78px;padding:0 20px 0 14px;border:2px solid var(--line);border-radius:20px;background:var(--menu);text-align:left;font-size:20px;font-weight:750;letter-spacing:-.025em;transition:border-color .25s}
-.cat:hover,.cat[aria-expanded=true]{border-color:var(--cut)}
+.cat.all{grid-column:1/-1;margin-top:14px}.cat:hover,.cat[aria-expanded=true]{border-color:var(--cut)}
 .cat i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#8f9b7e;color:#131113;transition:transform .4s var(--ease)}
 .cat:hover i{transform:rotate(-6deg) scale(1.05)}
 .cat b{margin-left:auto;font-weight:750;color:var(--blue)}

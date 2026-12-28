@@ -166,13 +166,13 @@ plus.
 - [ ] Après déploiement, vérifier qu'un événement est compté :
 
   ```bash
-  curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" --data '{"type":"page_view","page":"/","lang":"en"}' https://exemple.com/api/event
+  curl -s -A "Mozilla/5.0 essai" -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" --data '{"type":"page_view","page":"/","lang":"en"}' https://exemple.com/api/event
   ```
 
   Attendu : `204`. Puis :
 
   ```bash
-  npx wrangler d1 execute cutova-stats --remote --command "SELECT day, type, count FROM daily_events ORDER BY day DESC LIMIT 5"
+  npx wrangler d1 execute cutova-stats --remote --command "SELECT day, type, count FROM visit_events ORDER BY day DESC LIMIT 5"
   ```
 
   Ne **jamais** lancer `npm run seed:demo` contre la base distante (le script refuse `--remote`).
@@ -219,7 +219,7 @@ vérifie lui-même le jeton Access (signature, audience, émetteur, dates). Sans
   - Sans connexion, l'API est refusée :
 
     ```bash
-    curl -s -o /dev/null -w "%{http_code}\n" https://cutova.pages.dev/api/stats?period=7
+    curl -s -A "Mozilla/5.0 essai" -o /dev/null -w "%{http_code}\n" https://cutova.pages.dev/api/stats?period=7
     ```
 
     Attendu : `403` (ou `302` vers la connexion Access si tu as protégé aussi `cutova.pages.dev`).

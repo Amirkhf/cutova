@@ -11,8 +11,8 @@ test("dev : tableau de bord avec données de démo, périodes, accessibilité, c
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${DEV}/stats/`);
   await expect(page.locator(".stats-demo")).toBeVisible();
-  await expect(page.locator(".stats-card")).toHaveCount(5);
-  await expect(page.locator(".stats-chart")).toHaveCount(2);
+  await expect(page.locator(".stats-card")).toHaveCount(4);
+  await expect(page.locator(".stats-chart")).toHaveCount(1);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const days7 = await page.locator(".stats-details").first().locator("tbody tr").count();
   expect(days7).toBe(7);
@@ -34,7 +34,7 @@ test("dev : tableau de bord avec données de démo, périodes, accessibilité, c
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("button", { name: "Aujourd'hui" }).click();
-  await expect(page.locator(".stats-details").first().locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator(".stats-details").first().locator("tbody tr")).not.toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await page.screenshot({ path: path.join(SHOTS, "stats-mobile.png"), fullPage: true });

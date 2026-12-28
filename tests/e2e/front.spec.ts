@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { TOOLS, toolById, toolPath } from "../../src/catalog.ts";
 
-/** Nouvelles pages (src/front) : accueil, puis chacun des 49 outils, avec la CSP de production. */
+/** Nouvelles pages (src/front) : accueil, puis chacun des 50 outils, avec la CSP de production. */
 const watch = (page: Page) => {
   const errors: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -38,7 +38,7 @@ test("accueil : menus, familles d'outils, mode sombre, langue, Labo fermé sans 
 
 test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/fr/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
+  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
     await page.goto(url);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
   }
@@ -117,4 +117,78 @@ test("CV : pas d'import d'ancien CV ; le texte reste après rechargement et la c
 test("anciens liens de projet : ils ouvrent l'ancien éditeur", async ({ page }) => {
   await page.goto("/fr/outils/creer-cv/?cv=abc");
   await page.waitForURL((u) => u.pathname === "/classic/fr/outils/creer-cv/");
+});
+
+/* ── Options des outils ─────────────────────────────────────────────────── */
+const named = async (page: Page, button: string | RegExp) => {
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.locator("#tool .side").getByRole("button", { name: button }).click()]);
+  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
+};
+
+test("couper une vidéo : enlever un passage et doubler la vitesse", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, "video-trim");
+  await example(page);
+  await page.getByRole("button", { name: "Enlever ce passage" }).click();
+  await page.getByLabel("Début", { exact: true }).last().fill("1");
+  await page.getByLabel("Fin", { exact: true }).last().fill("6.4");
+  await page.getByLabel("Vitesse").selectOption("2");
+  // 8,4 s moins 5,4 s, deux fois plus vite.
+  await expect(page.locator(".side")).toContainText("Durée finale : 0:01.5");
+  const file = await named(page, "Couper et télécharger");
+  expect(file.bytes.subarray(4, 8).toString()).toBe("ftyp");
+});
+
+test("sous-titres : un texte réparti sur la vidéo, en fichier SRT", async ({ page }) => {
+  await open(page, "video-subtitles");
+  await example(page);
+  await page.getByRole("button", { name: "Répartir un texte" }).click();
+  await page.getByLabel("Tout ce qui est dit").fill("Bonjour à tous. Voici Moka, un chat très curieux.");
+  await page.getByRole("button", { name: "Découper et répartir" }).click();
+  const file = await named(page, /^SRT$/);
+  expect(file.name).toMatch(/\.srt$/);
+  expect(file.bytes.toString()).toMatch(/^1\n00:00:00,000 --> 00:00:0\d,\d{3}\nBonjour à tous\.\n\n2\n/);
+});
+
+test("présentation : téléchargée en PowerPoint", async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = watch(page);
+  await open(page, "presentation");
+  await page.getByRole("button", { name: "PowerPoint" }).click();
+  const file = await named(page, "Télécharger");
+  expect(file.bytes.subarray(0, 2).toString()).toBe("PK");
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("facture : la suivante prend le bon numéro et un client vide", async ({ page }) => {
+  await open(page, "invoice");
+  const year = new Date().getFullYear();
+  await page.getByRole("button", { name: "Facture suivante" }).click();
+  await page.getByRole("button", { name: "Infos" }).click();
+  await expect(page.getByLabel("Numéro")).toHaveValue(`${year}-002`);
+  await expect(page.getByLabel("Client")).toHaveValue("");
+});
+
+test("rien ne part en ligne sans un clic : « Enregistrer en ligne » demande d'abord un compte", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (r) => { if (r.method() !== "GET" && r.url().includes("/api/")) sent.push(r.url()); });
+  await open(page, "cv");
+  await page.getByRole("button", { name: "Contenu" }).click();
+  await page.getByLabel("Prénom et nom").fill("Inès Morel");
+  await page.waitForTimeout(2500);
+  expect(sent.filter((u) => !u.includes("/event"))).toEqual([]);
+  await page.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Un compte gratuit garde vos projets");
+});
+
+test("photos libres : un refus passager est réessayé tout seul", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/photos?*", (r) => (++asked < 3 ? r.fulfill({ status: 429, json: { error: "photos_busy" } }) : r.fulfill({ json: { photos: [{ id: "x", title: "Plage", by: "Léa", w: 900, h: 600 }] } })));
+  await page.route("**/api/photos/thumb/*", async (r) => r.fulfill({ contentType: "image/webp", body: await readFile("public/app/samples/person.webp").catch(() => Buffer.alloc(0)) }));
+  await open(page, "poster");
+  await page.getByRole("button", { name: "Photos", exact: true }).click();
+  await page.getByLabel("Chercher une photo libre").first().fill("plage");
+  await page.getByLabel("Chercher une photo libre").first().press("Enter");
+  await expect(page.locator(".side")).toContainText("Photos du domaine public", { timeout: 15_000 });
+  expect(asked).toBe(3);
 });

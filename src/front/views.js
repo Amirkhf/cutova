@@ -1,9 +1,10 @@
 /** Balisage du site, repris de la maquette « Cutova (1).zip ». Fonctions pures : lues par seo/build.mjs (HTML complet des pages) et par le navigateur. L : 0 = français, 1 = anglais. */
-export const HOME=['/fr/','/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+import { PAGE, TOTAL } from './templates/page-url.js';
 const tt=(L,fr,en)=>L?en:fr;
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 /** Vignettes qui contiennent du texte : une version anglaise existe (scripts/home-thumbs.mjs pour le carrousel, english-thumbs.mjs pour les autres). `?2` : à augmenter quand elles changent, sinon les navigateurs gardent les anciennes 4 heures. */
-export const EN_IMG=['poster-maker','flyer-maker','invitation-maker','pinterest-pin-maker','story-maker','tiktok-cover-maker','snapchat-story-maker','instagram-post-maker','facebook-post-maker','youtube-banner-maker','youtube-thumbnail-maker','linkedin-banner-maker','business-card-maker','certificate-maker','presentation-maker','chart-maker','resume-builder','cover-letter','invoice-generator','write-document','sign-pdf','edit-pdf','watermark-pdf','blur-photo','merge-pdf','split-pdf','organize-pdf','pdf-to-jpg','compress-image','compress-pdf','compress-video','add-subtitles','add-text-to-photo','video-editor'];
+export const EN_IMG=['poster-maker','flyer-maker','invitation-maker','pinterest-pin-maker','story-maker','tiktok-cover-maker','snapchat-story-maker','instagram-post-maker','facebook-post-maker','youtube-banner-maker','youtube-thumbnail-maker','linkedin-banner-maker','business-card-maker','certificate-maker','presentation-maker','chart-maker','resume-builder','cover-letter','invoice-generator','write-document','sign-pdf','edit-pdf','watermark-pdf','blur-photo','merge-pdf','split-pdf','organize-pdf','pdf-to-jpg','pdf-to-word','compress-image','compress-pdf','compress-video','add-subtitles','add-text-to-photo','video-editor'];
 export const imgSrc=(slug,L)=>`/app/img/${L&&EN_IMG.includes(slug)?'en/':''}${slug}.webp?2`;
 export const img=(slug,L,lazy=1)=>`<img src="${imgSrc(slug,L)}" width="546" height="360" alt=""${lazy?' loading="lazy"':''} decoding="async">`;
 
@@ -16,7 +17,7 @@ export const C=[
 {cols:6,n:['PDF','PDF'],best:[1,0],g:[
  [['Assembler','Arrange'],['Fusionner des PDF','fusionner-pdf','Merge PDFs','merge-pdf'],['Diviser un PDF','diviser-pdf','Split a PDF','split-pdf'],['Tourner et trier un PDF','organiser-pdf','Rotate and sort a PDF','organize-pdf'],['Filigrane et numéros','filigrane-pdf','Watermark and numbers','watermark-pdf']],
  [['Compléter','Complete'],['Signer un PDF','signer-pdf','Sign a PDF','sign-pdf'],['Écrire sur un PDF','ecrire-sur-pdf','Write on a PDF','edit-pdf'],['Protéger un PDF','proteger-pdf','Protect a PDF','protect-pdf'],['Déverrouiller un PDF','deverrouiller-pdf','Unlock a PDF','unlock-pdf']],
- [['Convertir','Convert'],['Compresser un PDF','compresser-pdf','Compress a PDF','compress-pdf'],['PDF en JPG','pdf-en-jpg','PDF to JPG','pdf-to-jpg'],['JPG en PDF','jpg-en-pdf','JPG to PDF','jpg-to-pdf']]]},
+ [['Convertir','Convert'],['Compresser un PDF','compresser-pdf','Compress a PDF','compress-pdf'],['PDF en Word','pdf-en-word','PDF to Word','pdf-to-word'],['PDF en JPG','pdf-en-jpg','PDF to JPG','pdf-to-jpg'],['JPG en PDF','jpg-en-pdf','JPG to PDF','jpg-to-pdf']]]},
 {cols:6,n:['Documents','Documents'],best:[0,0],g:[
  [['Candidater','Apply'],['Créer un CV','creer-cv','Create a resume','resume-builder'],['Lettre de motivation','lettre-de-motivation','Cover letter','cover-letter'],['Photo de CV ou LinkedIn','photo-cv-linkedin','Resume or LinkedIn photo','profile-photo']],
  [['Travailler','Work'],['Rapport de stage et document','rapport-document','Report and document','write-document'],['Facture et devis','facture-devis','Invoice and quote','invoice-generator'],['Signature transparente','signature-transparente','Transparent signature','transparent-signature']]]},
@@ -58,7 +59,7 @@ export const DEMO=[['resume-builder','CV Lina Benali.pdf','Resume Lina Benali.pd
 export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
-  <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}</nav>
+  <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}<a href="${PAGE[L]}">${tt(L,"Modèles","Templates")}</a><a href="${CONTACT[L]}">${tt(L,"Nous contacter","Contact us")}</a></nav>
   <div class="end"><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
@@ -66,19 +67,19 @@ export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
 <div id="scrim"></div>`;
 export const footerHtml=L=>`<footer class="foot"><div class="w">
  <a class="logo" href="${HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="#fefefb"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="#8f9b7e"/></svg>cutova</a>
- <a href="${LEGAL[L][0]}">${tt(L,"Mentions légales","Legal notice")}</a><a href="${LEGAL[L][1]}">${tt(L,"Confidentialité","Privacy")}</a><a href="${LEGAL[L][2]}">${tt(L,"Conditions","Terms")}</a>
+ <a href="${LEGAL[L][0]}">${tt(L,"Mentions légales","Legal notice")}</a><a href="${LEGAL[L][1]}">${tt(L,"Confidentialité","Privacy")}</a><a href="${LEGAL[L][2]}">${tt(L,"Conditions","Terms")}</a><a href="${CONTACT[L]}">${tt(L,"Nous contacter","Contact us")}</a>
 </div></footer>`;
 export const homeHtml=L=>`<main id="top">
 <section class="hero w">
  <h1><span>Cutova</span><span aria-hidden="true">Cutova</span></h1>
- <p><b>${tt(L,"Tout pour créer et retoucher, gratuitement.","Everything to create and edit, for free.")}</b><span>${tt(L,"49 outils photo, PDF, documents, design et vidéo. Sans compte.","49 photo, PDF, document, design and video tools. No account.")}</span></p>
+ <p><b>${tt(L,"Tout pour créer et retoucher, gratuitement.","Everything to create and edit, for free.")}</b><span>${tt(L,"50 outils photo, PDF, documents, design et vidéo. Sans compte.","50 photo, PDF, document, design and video tools. No account.")}</span></p>
 </section>
 
 <section class="stage" aria-label="${tt(L,"Aperçu des outils","Tool preview")}"><div id="rail">${rail(L)}</div>
  <div class="arr"><button id="prev" aria-label="${tt(L,"Précédent","Previous")}"><svg width="20" height="20" fill="none" stroke="#fefefb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 4 6.500 10l6 6"/></svg></button><button id="next" aria-label="${tt(L,"Suivant","Next")}"><svg width="20" height="20" fill="none" stroke="#fefefb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button></div>
 </section>
 
-<section id="outils" class="w" aria-label="${tt(L,"Tous les outils","All tools")}">${cats(L)}</section>
+<section id="outils" class="w" aria-label="${tt(L,"Tous les outils","All tools")}">${cats(L)}<a class="cat all" href="${PAGE[L]}"><i>${svg('<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/><rect x="3" y="17" width="8" height="4" rx="1.500"/>')}</i>${tt(L,"Tous les modèles","All templates")}<b>${TOTAL}</b></a></section>
 
 <section id="lab" class="off" aria-label="${tt(L,"Labo","Lab")}"><div class="w">
  <div class="top"><a id="acc" href="${ACCOUNT[L]}">${tt(L,"Mon compte","My account")}</a><button id="out">${tt(L,"Se déconnecter","Log out")}</button></div>

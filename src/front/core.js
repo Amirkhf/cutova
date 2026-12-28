@@ -1,4 +1,7 @@
 // Socle commun des outils : interface, fichiers, téléchargement, mémoire du labo.
+import { tool as toolOf, url as toolUrl, nm as toolName } from './views.js';
+import { track } from '../core/analytics/analytics.ts';
+import { FORMATS, pageOf } from '../core/analytics/schema.ts';
 export const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
 export const t = (fr, en) => lang() ? en : fr;
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,6 +51,13 @@ export function select(label, opts, value, on) {
   const i = h('select', opts.map(([v, l]) => h('option', { value: v }, l))); i.value = value; i.onchange = () => on?.(i.value);
   const f = field(label, i); f.input = i; return f;
 }
+/** Bouton qui ouvre la liste des polices. `on(clé)` arrive une fois la police chargée. `o` : options de openPicker. */
+export function fontField(label, value, on, o = {}) {
+  const b = h('button.fontb', { type: 'button', 'aria-haspopup': 'dialog', onclick: async () => {
+    try { await (await import('./font-picker.js')).openPicker({ value, ...o }, async v => { b.classList.add('wait'); try { await needFonts([v]); f.set(v); await on(v) } catch (e) { fail(e) } b.classList.remove('wait') }) } catch (e) { fail(e) }
+  } }), f = field(label, b); f.input = b;
+  f.set = v => { value = v; const n = fontName(v); b.textContent = n; b.title = n; b.setAttribute('aria-label', `${t('Police', 'Font')} : ${n}`); if (v && !isFont(v)) fontList().then(() => { if (value === v && isFont(v)) f.set(v) }, () => { }) }; f.set(value); return f;
+}
 export function text(label, value, on, o = {}) {
   const i = h(o.rows ? 'textarea' : 'input', { placeholder: o.ph || '', rows: o.rows, autocomplete: o.type === 'password' ? 'new-password' : 'off', spellcheck: false });
   if (!o.rows) i.type = o.type || 'text'; if (o.min != null) i.min = o.min; if (o.step) i.step = o.step; if (o.mode) i.inputMode = o.mode;
@@ -88,6 +98,13 @@ export function dropzone(o, on) {
   z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take([...e.dataTransfer.files]) };
   z.take = take; return z;
 }
+/* Coller une image (Ctrl+V) ou lâcher un fichier n'importe où : il va dans la zone de dépôt, ou s'ajoute à l'outil ouvert (`ws.take`).
+   Sans cela, un fichier lâché à côté remplace la page et le travail en cours est perdu. */
+const taker = () => document.querySelector('#tool .drop')?.take || document.querySelector('#tool .ws')?.take;
+const carries = e => [...e.dataTransfer?.types || []].includes('Files');
+addEventListener('dragover', e => { if (carries(e)) e.preventDefault() });
+addEventListener('drop', e => { if (e.defaultPrevented || !carries(e)) return; e.preventDefault(); taker()?.([...e.dataTransfer.files]) });
+addEventListener('paste', e => { if (e.defaultPrevented || e.target.closest?.('input,textarea,[contenteditable]')) return; const fs = [...e.clipboardData?.files || []]; if (fs.length && taker()) { e.preventDefault(); taker()(fs) } });
 export const sample = n => async () => [new File([await (await fetch('/app/samples/' + n)).blob()], n)].map(f => new File([f], n, { type: n.endsWith('webp') ? 'image/webp' : n.endsWith('mp4') ? 'video/mp4' : f.type }));
 export const base = n => n.replace(/\.[^.]+$/, '');
 export const size = n => { const u = lang() ? ['B', 'KB', 'MB'] : ['o', 'Ko', 'Mo']; let i = 0; while (n >= 1024 && i < 2) { n /= 1024; i++ } return n.toLocaleString(lang() ? 'en' : 'fr', { maximumFractionDigits: i > 1 || n < 10 ? 1 : 0 }) + ' ' + u[i] };
@@ -97,7 +114,7 @@ export const canvas = (w, hh) => { const c = document.createElement('canvas'); c
 const MAXPX = matchMedia('(pointer:coarse)').matches ? 12e6 : 40e6;
 export async function toCanvas(src, maxSide) {
   let b; try { b = await createImageBitmap(src, { imageOrientation: 'from-image' }) } catch { // SVG et formats que createImageBitmap refuse
-    const u = URL.createObjectURL(src), im = new Image(); im.src = u; try { await im.decode() } catch { URL.revokeObjectURL(u); throw Error(t('Image illisible par ce navigateur. Essayez en JPG ou PNG.', 'This browser cannot read this image. Try JPG or PNG.')) } b = im; b.w = im.naturalWidth || 1000; b.h2 = im.naturalHeight || 1000; URL.revokeObjectURL(u)
+    const u = URL.createObjectURL(src), im = new Image(); im.src = u; try { await im.decode() } catch { URL.revokeObjectURL(u); if (/hei[cf]/i.test(src.type + src.name)) throw Error(t('Les photos HEIC ne s’ouvrent que dans Safari. Sur iPhone : Réglages, Appareil photo, Formats, « Le plus compatible ».', 'HEIC photos only open in Safari. On iPhone: Settings, Camera, Formats, “Most Compatible”.')); throw Error(t('Image illisible par ce navigateur. Essayez en JPG ou PNG.', 'This browser cannot read this image. Try JPG or PNG.')) } b = im; b.w = im.naturalWidth || 1000; b.h2 = im.naturalHeight || 1000; URL.revokeObjectURL(u)
   }
   const w = b.w || b.width, hh = b.h2 || b.height; let k = Math.min(1, Math.sqrt(MAXPX / (w * hh))); if (maxSide) k = Math.min(k, maxSide / Math.max(w, hh));
   const c = canvas(w * k, hh * k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close?.(); return c;
@@ -106,22 +123,53 @@ export const scaled = (c, w, hh) => { const o = canvas(w, hh); const x = o.getCo
 export const fit = (c, m) => { const k = Math.min(1, m / Math.max(c.width, c.height)); return k === 1 ? c : scaled(c, c.width * k, c.height * k) };
 export const flat = (c, bg = '#fff') => { const o = canvas(c.width, c.height), x = o.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); return o };
 export const toBlob = (c, type = 'image/png', q) => new Promise((r, j) => (type === 'image/jpeg' ? flat(c) : c).toBlob(b => b ? r(b) : j(Error(t('Image trop grande pour ce navigateur.', 'Image too large for this browser.'))), type, q));
+/** Safari sait lire le WebP, pas l'écrire : il rend un PNG sans prévenir. Le format n'est alors pas proposé. */
+let webp; export const canWebp = () => webp ??= canvas(1, 1).toDataURL('image/webp').startsWith('data:image/webp');
 export const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 /* ---- bibliothèques à la demande ---- */
 const libs = {};
 export const lib = n => libs[n] ||= new Promise((r, j) => { const s = document.createElement('script'); s.src = '/app/lib/' + n; s.onload = r; s.onerror = () => { delete libs[n]; j(Error(t('Chargement impossible. Vérifiez la connexion.', 'Loading failed. Check your connection.'))) }; document.head.append(s) });
-const fonts = {};
 export const FONTS = { Schibsted: [400, 700, 900], Poppins: [400, 700], Playfair: [400, 700], Lora: [400, 700], Anton: [400], Pacifico: [400] };
-export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${n}.ttf`).then(r => r.arrayBuffer());
+const fonts = {}, more = new Set();
+/** `Lora-700` : les polices du catalogue sont dans `g/`. */
+export const fontBytes = n => fonts[n] ||= fetch(`/app/fonts/${more.has(n.split('-')[0]) ? 'g/' : ''}${n}.ttf`).then(r => { if (!r.ok) throw Error(t('Police introuvable. Vérifiez la connexion.', 'Font not found. Check your connection.')); return r.arrayBuffer() }).catch(e => { delete fonts[n]; throw e });
+/** Polices des modèles : chargées seulement quand un modèle, un projet ou la liste des polices les demande (needFonts). `i` : italique. */
+export const FONTS_PLUS = { Archivo: ['400', '800'], Barlow: ['400', '700', '900i'], Bebas: ['400'], Bowlby: ['400'], Bricolage: ['400', '700', '800'], Caveat: ['700'], Cormorant: ['400', '700', '400i'], DMMono: ['400', '700'], DMSans: ['400', '700', '400i'], DMSerif: ['400', '400i'], Fraunces: ['400', '700', '900', '400i'], Garamond: ['400', '700', '400i'], GreatVibes: ['400'], Instrument: ['400', '400i'], Jost: ['400', '700', '400i'], Lato: ['400', '700', '400i'], Limelight: ['400'], Manrope: ['400', '700'], Marcellus: ['400'], Monoton: ['400'], Montserrat: ['400', '700', '400i'], Oswald: ['400', '700'], Poiret: ['400'], Shrikhand: ['400'], SourceSerif: ['400', '700', '400i'], SpaceGrotesk: ['400', '700'], Syne: ['700', '800'], Unbounded: ['400', '800'] };
+export const FONT_NAMES = { Barlow: 'Barlow Condensed', Bebas: 'Bebas Neue', Bowlby: 'Bowlby One', Bricolage: 'Bricolage Grotesque', Cormorant: 'Cormorant Garamond', DMMono: 'DM Mono', DMSans: 'DM Sans', DMSerif: 'DM Serif Display', Garamond: 'EB Garamond', GreatVibes: 'Great Vibes', Instrument: 'Instrument Serif', Playfair: 'Playfair Display', Poiret: 'Poiret One', Schibsted: 'Schibsted Grotesk', SourceSerif: 'Source Serif 4', SpaceGrotesk: 'Space Grotesk' };
+/** Tout le catalogue (fonts-list.js), lu seulement quand on ouvre la liste ou qu'une création s'en sert. Complète FONTS_PLUS et FONT_NAMES. */
+let listing; export const fontList = () => listing ||= import('./fonts-list.js').then(({ LIST, PER }) => {
+  const n = {}; fontList.per = PER;
+  return LIST.split('\n').map(l => { const [name, key, c, w] = l.split('|'), k = key || name.replace(/\W/g, ''), at = n[c[0]] = (n[c[0]] ?? -1) + 1; FONT_NAMES[k] = name; if (w) { FONTS_PLUS[k] = w.split(','); more.add(k) } return { k, name, c: c[0], part: c.length > 1, at } });
+}).catch(e => { listing = null; throw e });
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const isFont = f => own(FONTS, f) || own(FONTS_PLUS, f);
+export const fontName = f => own(FONT_NAMES, f) ? FONT_NAMES[f] : f;
+/** Graisses droites d'une police, en nombres. */
+const upright = f => (own(FONTS, f) ? FONTS[f] : own(FONTS_PLUS, f) ? FONTS_PLUS[f] : [400]).filter(w => !String(w).endsWith('i')).map(Number);
+/** La police a un vrai gras. */
+export const hasBold = f => upright(f).some(w => w > 500);
+/** Fichier du texte normal ou gras : « Lora-700 ». */
+export const fontFile = (f, bold) => { const w = upright(f), b = w.filter(x => x > 500); return `${f}-${bold && b.length ? b.includes(700) ? 700 : b.at(-1) : w.includes(400) ? 400 : w[0]}` };
+const plus = {}, plusOk = new Set(Object.keys(FONTS));
+export const hasFont = f => plusOk.has(f) || !FONTS_PLUS[f];
+/** Polices nommées, ou trouvées dans un dessin enregistré (texte JSON : « CuSyne »). */
+export const needFonts = async l => { const a = [...new Set(typeof l === 'string' ? [...l.matchAll(/"Cu(\w+)"/g)].map(m => m[1]) : l)].filter(f => /^\w+$/.test(f)); if (a.some(f => !isFont(f))) await fontList(); await Promise.all(a.filter(f => own(FONTS_PLUS, f)).map(f => plus[f] ||= Promise.all(FONTS_PLUS[f].map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: w.replace('i', ''), style: w.endsWith('i') ? 'italic' : 'normal' }); await x.load(); document.fonts.add(x) })).then(() => { plusOk.add(f); globalThis.fabric?.cache?.clearFontCache?.('Cu' + f) }).catch(e => { delete plus[f]; throw e }))) };
 let faces; export const loadFaces = () => faces ||= Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: String(w) }); await x.load(); document.fonts.add(x) })));
+export const unzip = async f => { await lib('fflate.js'); return fflate.unzipSync(new Uint8Array(await f.arrayBuffer())) };
 export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
   await lib('fflate.js'); const o = {}; for (const [n, b] of files) { let m = n, i = 2; while (o[m]) m = n.replace(/(\.[^.]+)?$/, ` ${i++}$1`); o[m] = [new Uint8Array(await b.arrayBuffer()), { level: 0 }] }
   return new Blob([fflate.zipSync(o)], { type: 'application/zip' });
 };
 
 /* ---- messages ---- */
-export function toast(m, bad) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m); document.body.append(e); setTimeout(() => e.remove(), bad ? 6500 : 3500) }
+export function toast(m, bad, more) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m, more); document.body.append(e); setTimeout(() => e.remove(), more ? 12e3 : bad ? 6500 : 3500) }
+/* après un téléchargement : la suite logique, avec le même fichier (rouvert depuis le Labo) */
+const NEXT = [[/^image\//, ['remove-background', 'compress-image', 'jpg-to-pdf']], [/pdf$/, ['sign-pdf', 'compress-pdf', 'protect-pdf']], [/^video\//, ['compress-video', 'video-to-gif', 'add-subtitles']]];
+function suggest(id, type, from, photos) {
+  const next = type !== 'image/gif' && type !== 'image/svg+xml' && NEXT.find(([r]) => r.test(type))?.[1].filter(s => s !== from).slice(0, 2);
+  if (next?.length && document.querySelector('.toast:not(.bad)')) toast(t('Téléchargé. Et ensuite ?', 'Downloaded. What next?'), false, h('div.next', photos, ...next.map(s => h('a', { href: `${toolUrl(toolOf(s), lang())}?open=${encodeURIComponent(id)}` }, toolName(toolOf(s), lang()))), ibtn(I.x, t('Fermer', 'Close'), () => document.querySelector('.toast')?.remove())));
+}
 export const fail = e => { console.error(e); if (e?.code === 'declined' || e?.name === 'AbortError') return; toast(e?.message || t('Une erreur est survenue.', 'Something went wrong.'), true) };
 export function busy(host, label) {
   const bar = h('i'), txt = h('span', label), ab = new AbortController();
@@ -133,11 +181,24 @@ export const work = (label, fn, cls = '') => { const b = btn(label, async () => 
 
 /* ---- labo : mémoire locale des créations ---- */
 let dbp; const db = () => dbp ||= new Promise((r, j) => { const q = indexedDB.open('cutova', 1); q.onupgradeneeded = () => q.result.createObjectStore('docs', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
-const tx = async (m, f) => { const s = (await db()).transaction('docs', m).objectStore('docs'); return new Promise((r, j) => { const q = f(s); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) }) };
+/* Une seule demande par transaction, fermée tout de suite : dans Safari, une écriture encore ouverte quand on quitte la page bloque la base pour la page suivante. */
+const ask = (d, store, m, f) => new Promise((r, j) => { const x = d.transaction(store, m), q = f(x.objectStore(store)); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); x.onabort = () => j(x.error); x.commit?.() });
+const tx = async (m, f) => ask(await db(), 'docs', m, f);
+const back = d => d?.raw ? { ...d, blob: new Blob([d.raw], { type: d.type }), raw: undefined } : d;
 export const lab = {
-  all: () => tx('readonly', s => s.getAll()).then(a => a.sort((x, y) => y.date - x.date)).catch(() => []),
-  put: d => tx('readwrite', s => s.put(d)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
+  all: () => tx('readonly', s => s.getAll()).then(a => a.map(back).sort((x, y) => y.date - x.date)).catch(() => []),
+  // Safari en navigation privée et certaines applis refusent d'y ranger un Blob : on range ses octets (`raw`).
+  put: d => tx('readwrite', s => s.put(d)).catch(async e => { if (!(d.blob instanceof Blob)) throw e; const raw = await d.blob.arrayBuffer(); return tx('readwrite', s => s.put({ ...d, blob: null, raw })) }), get: id => tx('readonly', s => s.get(id)).then(back), del: id => tx('readwrite', s => s.delete(id)).catch(() => { }),
 };
+/* brouillons : en base locale, car une création avec photos dépasse vite les 5 Mo de localStorage */
+let kvp; const kvdb = () => kvp ||= new Promise((r, j) => { const q = indexedDB.open('cutova-kv', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error) });
+const kvx = async (m, f) => ask(await kvdb(), 'kv', m, f);
+export const kv = { get: k => kvx('readonly', s => s.get(k)).catch(() => undefined), put: (k, v) => kvx('readwrite', s => s.put(v, k)).catch(e => console.warn('brouillon', e)), del: k => kvx('readwrite', s => s.delete(k)).catch(() => { }) };
+/**
+ * Document ouvert, pour l'enregistrement en ligne (online.js). Un outil qui sait rendre et reprendre son contenu pose `read` et
+ * `title` ; `on` est appelé à chaque changement ; `remote` : le document vient d'en ligne, le brouillon de l'appareil n'y touche pas.
+ */
+export const live = { read: null, title: null, on: null, remote: false };
 async function thumbOf(blob, src) {
   try {
     let c = src; if (!c && blob.type.startsWith('image/')) c = await toCanvas(blob, 900);
@@ -148,14 +209,16 @@ async function thumbOf(blob, src) {
 }
 export async function save(blob, name, o = {}) {
   name = name.replace(/\u2011/g, '-').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  const ext = name.split('.').pop().toLowerCase(); track({ type: 'download', page: pageOf(location.pathname), format: FORMATS.includes(ext) ? ext : 'other' });
   try {
+    const m = await import('./inapp.js'); if (m.APP) { o = { ...o, quiet: true }; await m.present(blob, name); return }
     const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
-    toast(t('Téléchargé.', 'Downloaded.'));
+    const ph = m.toPhotos(blob, name); toast(t('Téléchargé.', 'Downloaded.'), false, ph && h('div.next', ph)); o = { ...o, photos: ph };
   } finally { if (o.tool) remember(blob, name, o) }
 }
 export async function remember(blob, name, o) {
   if (blob.size > 150e6) return; const id = o.id || crypto.randomUUID?.() || String(Date.now() + Math.random());
-  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')) } catch (e) { console.warn('labo', e) }
+  try { await lab.put({ id, k: o.tool, name, type: blob.type, date: Date.now(), blob, thumb: await thumbOf(blob, o.thumb), state: o.state || null }); dispatchEvent(new Event('lab')); if (!o.quiet) suggest(id, blob.type, o.tool, o.photos) } catch (e) { console.warn('labo', e) }
 }
 
 /* ---- PDF ---- */
@@ -226,6 +289,32 @@ export const crop = (c, b) => { const o = canvas(b.w, b.h); o.getContext('2d').d
 /* appui, glissé, relâché */
 export function drag(el, down) {
   el.addEventListener('pointerdown', e => { if (e.button) return; const m = down(e); if (!m) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const mv = x => m.move?.(x), up = x => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); m.up?.(x) }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) });
+}
+/* cadre de recadrage posé sur l'image ; renvoie l'image coupée, ou null */
+export const RATIOS = () => [['0', t('Libre', 'Free')], ['1', '1:1'], ['0.8', '4:5'], ['1.5', '3:2'], [String(16 / 9), '16:9'], ['0.5625', '9:16']];
+export function cropper(stage, src) {
+  return new Promise(done => {
+    const pv = canvas(1, 1), small = fit(src, 1600); pv.width = small.width; pv.height = small.height; pv.getContext('2d').drawImage(small, 0, 0);
+    const sf = h('div', pv), W = src.width, H = src.height, box = new Boxes(sf, { onchange: () => say() }), out = h('b'); let b;
+    const lay = r => { b?.node.remove(); box.items = []; let w = .8, hh = .8; if (r) { const k = Math.min(.92 * W / r, .92 * H); hh = k / H; w = k * r / W } b = { x: (1 - w) / 2, y: (1 - hh) / 2, w, h: hh, el: h('div', { style: { position: 'absolute', inset: 0 } }), ratio: r || null }; box.add(b); b.node.classList.add('cropbox') };
+    const rect = () => { const x = clamp(b.x, 0, 1), y = clamp(b.y, 0, 1); return { x: x * W, y: y * H, w: Math.max(1, (Math.min(1, b.x + b.w) - x) * W), h: Math.max(1, (Math.min(1, b.y + b.h) - y) * H) } }, say = () => { if (!b) return; const r = rect(); out.textContent = `${Math.round(r.w)} × ${Math.round(r.h)} px` };
+    const end = v => { e.remove(); done(v) }, e = h('div.busy.crop', h('div', h('div.view', sf), seg(t('Proportions', 'Ratio'), RATIOS(), '0', v => { lay(+v); say() }), out, h('div.row', btn(t('Annuler', 'Cancel'), () => end(null), '.alt'), btn(t('Recadrer', 'Crop'), () => end(crop(src, rect()))))));
+    stage.append(e); lay(0); say();
+  });
+}
+/* quart de tour et miroir */
+export function turn(c, deg, flip) { const q = deg % 180, o = canvas(q ? c.height : c.width, q ? c.width : c.height), x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); if (flip) x.scale(-1, 1); x.rotate(deg * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2); return o }
+/* polices manuscrites, pour une signature tapée au clavier */
+const HANDS = { 'Great Vibes': () => import('@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff2?url'), 'Dancing Script': () => import('@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff2?url'), Caveat: () => import('@fontsource/caveat/files/caveat-latin-400-normal.woff2?url'), Satisfy: () => import('@fontsource/satisfy/files/satisfy-latin-400-normal.woff2?url') };
+let hands; const loadHands = () => hands ||= Promise.all(Object.entries(HANDS).map(async ([n, f]) => { const x = new FontFace('Cu' + n, `url(${(await f()).default})`); await x.load(); document.fonts.add(x) })).catch(e => { hands = null; throw e });
+/** Signature tapée : `on` reçoit une image transparente à chaque changement. */
+export function typed(on, col = '#1b2a8a') {
+  let font = 'Great Vibes', s = '';
+  const draw = async () => { await loadHands(); if (!s.trim()) return on(null); const m = canvas(1, 1).getContext('2d'), f = `160px "Cu${font}"`; m.font = f; const c = canvas(m.measureText(s).width + 160, 340), x = c.getContext('2d'); x.font = f; x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, 80, 170); const b = alphaBox(c); on(crop(c, { x: Math.max(0, b.x - 8), y: Math.max(0, b.y - 8), w: b.w + 16, h: b.h + 16 })) };
+  const pick = h('div.seg', ...Object.keys(HANDS).map(n => h('button', { type: 'button', 'aria-pressed': n === font, 'aria-label': n, style: { fontFamily: `"Cu${n}"`, fontSize: '20px' }, onclick: e => { font = n; [...pick.children].forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); draw().catch(fail) } }, 'Abc')));
+  loadHands().catch(() => { });
+  const others = fontField(t('Autre écriture', 'Other handwriting'), '', v => { font = v; [...pick.children].forEach(b => b.setAttribute('aria-pressed', false)); return draw() }, { only: 'h' }); others.input.textContent = t('Voir toutes les écritures', 'See all handwriting');
+  return { nodes: [text(t('Votre nom', 'Your name'), '', v => { s = v; draw().catch(fail) }), pick, others], color(v) { col = v; draw().catch(fail) } };
 }
 /* mise en page standard d'un outil : grande scène + panneau */
 export function layout(root) { const stage = h('div.stg'), side = h('aside.side'); const ws = h('div.ws', stage, side); root.replaceChildren(ws); return { stage, side, ws } }

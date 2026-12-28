@@ -3,8 +3,8 @@
 Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont été retirés du dépôt le 27/12/2026 ; ils restent dans Git (`git show f0c7cee:docs/history/context-jusquau-2026-12-27.md`).
 
 ## État actuel (27/12/2026)
-- En ligne sur https://cutova.app : commit `f9900bd` (27/12/2026), branche `claude/project-thread-f9d8d2` (PR 9, vers `claude/project-thread-tlhwfw`, PR 8, vers `claude/project-thread-2rup4s`, PR 7) : espagnol supprimé, images du carrousel, nouveau front, référencement (PR 4), sécurité (PR 5). Retour arrière : déploiement `1c82036e` (`809f8e3`, avec l'espagnol), `15e01c7f` (`572502b`, anciennes images), `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
-- 49 outils en français et en anglais (une page par outil), guides et usages dans les mêmes langues. 137 pages publiées.
+- En ligne sur https://cutova.app : commit `5816617` (27/12/2026), branche `claude/project-thread-0xms87` (PR 11) : 148 modèles et page « Tous les modèles ». Retour arrière : déploiement `b4057da9` (`837e15f`). Contient `837e15f`, branche `claude/project-thread-7ffi2y` (PR 10, vers `claude/project-thread-f9d8d2`, PR 9) : tous les outils améliorés, PDF en Word, enregistrement en ligne. Retour arrière : déploiement `1f4891ac` (`f9900bd`, avant ces options). Contient aussi `f9900bd` (PR 9, vers `claude/project-thread-tlhwfw`, PR 8, vers `claude/project-thread-2rup4s`, PR 7) : espagnol supprimé, images du carrousel, nouveau front, référencement (PR 4), sécurité (PR 5). Plus anciens : déploiement `1c82036e` (`809f8e3`, avec l'espagnol), `15e01c7f` (`572502b`, anciennes images), `9e2011b1` (icône bleue) ou `d800b2e6` (ancien design). `feat/site-blanc` (`67d5243`) est ancienne : ne pas l'envoyer depuis le Mac (`mettre-en-ligne.command`).
+- 50 outils en français et en anglais (une page par outil), guides et usages dans les mêmes langues. 137 pages publiées.
 - Comptes, projets en ligne, partage, abonnement et IA pour CV : codés et testés en local, clés à fournir (DEPLOY.md, section 5).
 - Tests : `npx vitest run`, `npx playwright test --project=chromium`, puis avec le vrai serveur local `npx playwright test --config playwright.auth.config.ts`.
 - Connu : sans carte graphique, les tests d'IA dépassent parfois leur délai (`inference.spec.ts`, `webgpu.spec.ts`).
@@ -12,8 +12,13 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Modules
 - `src/catalog.ts` : liste unique des outils (adresses, textes, recherche). Lue aussi par Node : aucun accès au DOM.
 - `src/main.ts` : aiguillage selon l'adresse. `src/front/` : **nouveau front**, repris du zip du propriétaire (27/12/2026) : `views.js` (HTML des pages), `home.js`, `core.js` (socle, Labo), `photo.js`, `pdf.js`, `docs.js`, `design.js`, `video.js`, `charts.js`, `pages.js` (textes, compte, 404), `engines.ts` (relie nos modèles d'IA). Fichiers servis : `public/app/`.
+- `src/front/templates/` : les 148 modèles. `list.js` = liste (noms, styles, mots cherchés), `index.js` et `cv.js` = dessins, `kit.js` = briques, `picker.js` = choix dans les outils, `page.js` + `gallery.js` = page `/fr/modeles/` et `/templates/`, `?modele=<id>` pose un modèle dans l'outil. Après un ajout ou un changement : `node scripts/template-thumbs.mjs [type] [id]` (miniatures `public/app/modeles/`), mettre à jour `TOTAL` dans `page-url.js`. Polices en plus : `FONTS_PLUS` (core.js), chargées à la demande par `needFonts`.
+- Polices : 1 362, dans `src/front/fonts-list.js` (liste), `public/app/fonts/g/` (fichiers) et `noms/` (nom de chaque police en tracé, pour la liste). Tout est écrit par `scripts/fonts/build.py`. Un outil propose une police avec `C.fontField` (`core.js`), qui ouvre `font-picker.js` ; option `full` pour un document (signes français complets). Rien n'est chargé avant l'ouverture de la liste. Les clés (`CuLora`) sont dans les créations enregistrées : ne jamais en changer une ni en retirer.
 - **Archives `/classic/tools/{slug}/` et `/classic/fr/outils/{slug}/`** : anciens studios, non indexés, sans lien. Ils rouvrent les projets déjà enregistrés et les partages (`?p= ?doc= ?cv= #s=`). Ne pas les retirer : `src/app.ts`, `src/ui/tools/`, `editors/`, `home/`, `cloud/`, `src/ui/site/views.ts`.
-- Labo : créations gardées sur l'appareil (IndexedDB `cutova`), pas encore dans le compte.
+- Dégradés : `gradient.js`, un seul réglage (couleurs, droit ou rond, direction) pour l'éditeur de design et le fond d'une photo détourée. Le fond de page passe par `gradientTransform` : fabric ne sait pas le mesurer en pourcentage. `paint` (`design-more.js`) colore un élément ou les formes d'un groupe.
+- Suites d'outils : `design-more.js` (réglages, calques, PPTX, vidéo, GIF, photos), `docs-more.js` (`clean()`, CV Word, lettres), `pdf-word.js`, `video-more.js` (vitesse, fondus, rendu).
+- Safari et iPhone : pas de `ctx.filter` (flous, effets) : toujours `drawWith` (`canvas-filter.js`). Pas d'écriture WebP : `canWebp()`. Base locale : passer par `ask` (`core.js`), une écriture laissée ouverte bloque la page suivante. TikTok, Instagram et autres applis ignorent les téléchargements : `inapp.js` montre le fichier. Tests : `tests/e2e/phone.spec.ts`, et `playwright.browsers.config.ts` pour WebKit et Firefox.
+- Compte : `online.js` branche `projectBar` sur les outils qui posent `C.live` (documents, QR, graphiques, designs). Type serveur `app:<outil>`, adresses `?online=` et `#n=`. Tout contenu reçu passe par `safe-state.js` : y ajouter chaque nouveau champ qui est une liste ou un objet. Labo : créations de l'appareil (IndexedDB `cutova`) et projets en ligne.
 - `seo/build.mjs` : écrit toutes les pages, sitemaps, robots.txt, llms.txt. Textes : `content/*.json`.
 - `src/ui/dom.ts` : `h()`. `src/i18n/tr.ts` : `tr(fr, en)`.
 - `src/ui/editors/` : pièces communes des studios. `studio.ts/.css` (boutons, menus, panneaux), `icons.ts`, `sheet-stage.ts` (feuille A4, zoom, PDF), `sheet-editor.ts` (lettre, facture), `photo-search.ts`.
@@ -53,10 +58,10 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - 0005 mot de passe (empreintes salées), `verified_at`, `login_failures`. 0004 projets, versions, partages, accès, commentaires, abonnements, usages IA. Le contenu des projets est dans R2 (liaison `FILES`, bucket privé `cutova-projects`).
 
 ## Endpoints
-- `/api/event`, `/api/stats` (Cloudflare Access).
+- `/api/event`, `/api/stats` (Cloudflare Access). Le nouveau front compte aussi les téléchargements (`save()` de `core.js` : outil et format). Provenance : référent, `utm_source` ou navigateur intégré de TikTok / Instagram.
 - `/api/auth/password` : créer un compte, se connecter, code de secours. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
-- `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, domaine public).
+- `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, secours Wikimedia Commons CC0 ; refus fréquents sans clé Openverse, la page réessaie).
 
 ## remove.bg vs nous
 | Fonction | Statut |
@@ -68,11 +73,13 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
-- Pied de page : le nom et les 3 pages légales, rien d'autre. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
+- Pied de page : le nom, les 3 pages légales et « Nous contacter » (demandé le 28/12/2026), rien d'autre. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
 - Comptes : e-mail + mot de passe, sans service extérieur. Le navigateur calcule une clé (PBKDF2, `src/core/password.ts`), le mot de passe ne part jamais. Adresse non prouvée : les liens réservés à une adresse restent fermés tant que Resend ou Google n'est pas configuré.
 - Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet et du téléphone aux mêmes couleurs que le logo (`public/cutova-icon*`, nouveaux noms pour vider le cache des navigateurs). CV sans import, même si le zip en avait un.
+- Langue : à la racine, un appareil en français passe sur `/fr/` (`public/theme.js`, avant l'affichage). Le bouton FR / EN est retenu et l'emporte ; les autres pages anglaises ne redirigent pas.
+- Téléphone : `.side > .pill.main` reste fixé en bas de l'écran (`tools.css`).
 - Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; choix gardé sur l'appareil, sinon réglage du système. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.

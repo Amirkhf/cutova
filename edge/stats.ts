@@ -4,7 +4,9 @@
  * (`Cf-Access-Jwt-Assertion`) avec ACCESS_TEAM_DOMAIN et ACCESS_AUD. Variables absentes → 403
  * (production fermée par défaut). Dev local seulement : STATS_DEV_OPEN=1 (fichier .dev.vars).
  */
+import { SOURCES } from "../src/core/analytics/schema.ts";
 import { verifyAccessJwt, fetchTeamKeys, type JwksFetcher } from "./access.ts";
+import { dayOf } from "./event.ts";
 import type { EdgeEnv } from "./types.ts";
 
 export const PERIODS = { today: 1, "7": 7, "30": 30, "90": 90 } as const;
@@ -14,6 +16,7 @@ export interface Row {
   day: string;
   type: string;
   page: string;
+  from_page: string;
   source: string;
   lang: string;
   engine: string;
@@ -22,6 +25,7 @@ export interface Row {
   format: string;
   time_bucket: string;
   size_bucket: string;
+  seconds: number;
   count: number;
 }
 
@@ -34,10 +38,10 @@ export interface DayRange {
 const DAY_MS = 86_400_000;
 const dayString = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** Période courante (se terminant aujourd'hui, UTC) et période précédente de même durée. */
+/** Période courante (se terminant aujourd'hui, à Paris) et période précédente de même durée. */
 export function periodRanges(period: Period, now: number): { current: DayRange; previous: DayRange } {
   const length = PERIODS[period];
-  const today = Math.floor(now / DAY_MS) * DAY_MS;
+  const today = Date.parse(dayOf(now));
   const range = (endMs: number): DayRange => {
     const days = Array.from({ length }, (_, i) => dayString(endMs - (length - 1 - i) * DAY_MS));
     return { start: days[0]!, end: days.at(-1)!, days };
@@ -46,32 +50,86 @@ export function periodRanges(period: Period, now: number): { current: DayRange; 
 }
 
 export interface Totals {
+  /** Arrivées sur le site : une page ouverte sans venir d'une autre page du site. */
   visits: number;
+  views: number;
+  seconds: number;
+  /** Temps moyen et nombre de pages par visite. */
+  secondsPerVisit: number | null;
+  pagesPerVisit: number | null;
   cutouts: number;
   failures: number;
   downloads: number;
-  fallbacks: number;
-  zips: number;
   successRate: number | null;
-  webgpuShare: number | null;
 }
 
 const sum = (rows: Row[], pred: (r: Row) => boolean) => rows.reduce((n, r) => (pred(r) ? n + r.count : n), 0);
+const arrived = (r: Row) => r.type === "page_view" && r.source !== "internal";
+const per = (n: number, total: number) => (total > 0 ? n / total : null);
 
 export function totalsOf(rows: Row[]): Totals {
   const cutouts = sum(rows, (r) => r.type === "cutout_done");
   const failures = sum(rows, (r) => r.type === "cutout_failed");
-  const webgpu = sum(rows, (r) => r.type === "cutout_done" && r.engine === "webgpu");
+  const visits = sum(rows, arrived);
+  const views = sum(rows, (r) => r.type === "page_view");
+  const seconds = rows.reduce((n, r) => n + r.seconds, 0);
   return {
-    visits: sum(rows, (r) => r.type === "page_view"),
+    visits,
+    views,
+    seconds,
+    secondsPerVisit: per(seconds, visits),
+    pagesPerVisit: per(views, visits),
     cutouts,
     failures,
     downloads: sum(rows, (r) => r.type === "download"),
-    fallbacks: sum(rows, (r) => r.type === "engine_fallback"),
-    zips: sum(rows, (r) => r.type === "batch_zip"),
-    successRate: cutouts + failures > 0 ? cutouts / (cutouts + failures) : null,
-    webgpuShare: cutouts > 0 ? webgpu / cutouts : null,
+    successRate: per(cutouts, cutouts + failures),
   };
+}
+
+export interface PageStats {
+  page: string;
+  views: number;
+  /** Visites commencées ici. */
+  entries: number;
+  secondsPerView: number;
+  /** Visites terminées ici : vues sans page suivante sur le site. Calculé sur les totaux, aucun visiteur n'est suivi. */
+  exits: number;
+  downloads: number;
+}
+
+export function pagesOf(rows: Row[]): PageStats[] {
+  const map = new Map<string, PageStats & { seconds: number; next: number }>();
+  const at = (page: string) => {
+    let p = map.get(page);
+    if (!p) map.set(page, (p = { page, views: 0, entries: 0, secondsPerView: 0, exits: 0, downloads: 0, seconds: 0, next: 0 }));
+    return p;
+  };
+  for (const r of rows) {
+    if (!r.page) continue;
+    if (r.type === "page_view") {
+      at(r.page).views += r.count;
+      if (arrived(r)) at(r.page).entries += r.count;
+      if (r.from_page) at(r.from_page).next += r.count;
+    } else if (r.type === "page_time") at(r.page).seconds += r.seconds;
+    else if (r.type === "download") at(r.page).downloads += r.count;
+  }
+  return [...map.values()]
+    .filter((p) => p.views > 0)
+    .map(({ seconds, next, ...p }) => ({ ...p, secondsPerView: seconds / p.views, exits: Math.max(0, p.views - next) }))
+    .sort((a, b) => b.views - a.views || a.page.localeCompare(b.page));
+}
+
+/** Passages d'une page à une autre, les plus fréquents d'abord. */
+function pathsOf(rows: Row[], limit = 10): { from: string; to: string; count: number }[] {
+  const map = new Map<string, { from: string; to: string; count: number }>();
+  for (const r of rows) {
+    if (r.type !== "page_view" || !r.from_page || r.from_page === r.page) continue;
+    const key = `${r.from_page} ${r.page}`;
+    const path = map.get(key) ?? { from: r.from_page, to: r.page, count: 0 };
+    path.count += r.count;
+    map.set(key, path);
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.from.localeCompare(b.from)).slice(0, limit);
 }
 
 /** Classement décroissant d'une dimension pour un type d'événement. */
@@ -81,12 +139,12 @@ function top(rows: Row[], type: string, key: keyof Row, limit = 10): { key: stri
   return [...map].map(([k, count]) => ({ key: k, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)).slice(0, limit);
 }
 
-export function aggregate(rows: Row[], period: Period, now: number) {
+export function aggregate(rows: Row[], period: Period, now: number, since: string | null = null) {
   const { current, previous } = periodRanges(period, now);
   const inRange = (r: Row, range: DayRange) => r.day >= range.start && r.day <= range.end;
   const cur = rows.filter((r) => inRange(r, current));
   const prev = rows.filter((r) => inRange(r, previous));
-  const series = (type: string) => current.days.map((day) => sum(cur, (r) => r.day === day && r.type === type));
+  const series = (pred: (r: Row) => boolean) => current.days.map((day) => sum(cur, (r) => r.day === day && pred(r)));
   const timeByEngine: Record<string, Record<string, number>> = {};
   for (const r of cur) {
     if (r.type !== "cutout_done" || !r.engine || !r.time_bucket) continue;
@@ -95,32 +153,34 @@ export function aggregate(rows: Row[], period: Period, now: number) {
   }
   return {
     period,
+    /** Premier jour compté. Sans période précédente complète, pas de comparaison. */
+    since,
+    comparable: since !== null && since <= previous.start,
     range: { start: current.start, end: current.end },
     previousRange: { start: previous.start, end: previous.end },
     days: current.days,
     totals: totalsOf(cur),
     previousTotals: totalsOf(prev),
     series: {
-      visits: series("page_view"),
-      cutouts: series("cutout_done"),
-      downloads: series("download"),
-      failures: series("cutout_failed"),
-      fallbacks: series("engine_fallback"),
+      visits: series(arrived),
+      views: series((r) => r.type === "page_view"),
+      downloads: series((r) => r.type === "download"),
     },
+    pages: pagesOf(cur),
+    paths: pathsOf(cur),
     tools: top(cur, "tool_used", "tool"),
     formats: top(cur, "download", "format"),
     langs: top(cur, "page_view", "lang"),
-    landingPages: top(cur, "page_view", "page"),
-    sources: top(cur, "page_view", "source"),
+    sources: top(cur.filter(arrived), "page_view", "source", SOURCES.length),
     timeByEngine,
   };
 }
 
 export type StatsPayload = ReturnType<typeof aggregate>;
 
-export const SELECT_SQL = `SELECT day, type, page, lang, source, engine, model, tool, format, time_bucket, size_bucket, SUM(count) AS count
-FROM daily_events WHERE day BETWEEN ? AND ?
-GROUP BY day, type, page, lang, source, engine, model, tool, format, time_bucket, size_bucket`;
+export const SELECT_SQL = `SELECT day, type, page, from_page, lang, source, engine, model, tool, format, time_bucket, size_bucket, seconds, count
+FROM visit_events WHERE day BETWEEN ? AND ?`;
+export const SINCE_SQL = "SELECT MIN(day) AS since FROM visit_events";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
@@ -142,5 +202,6 @@ export async function handleStats(request: Request, env: EdgeEnv, now = Date.now
   if (!env.DB) return json(503, { error: "storage not configured" });
   const { current, previous } = periodRanges(period, now);
   const { results } = await env.DB.prepare(SELECT_SQL).bind(previous.start, current.end).all<Row>();
-  return json(200, aggregate(results.map((r) => ({ ...r, count: Number(r.count) })), period, now));
+  const first = await env.DB.prepare(SINCE_SQL).all<{ since: string | null }>();
+  return json(200, aggregate(results, period, now, first.results[0]?.since ?? null));
 }

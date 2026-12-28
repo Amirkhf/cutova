@@ -58,16 +58,16 @@
           "h2": "What is stored on your device",
           "list": [
             "The AI model files, kept in your browser's storage (Origin Private File System) so they do not download again. You can delete them by clearing this site's data in your browser.",
-            "A few preferences (recent background colors, favorite export format and sizes), kept in your browser's local storage. They are never sent anywhere.",
+            "A few preferences (language, recent background colors, favorite export format and sizes), kept in your browser's local storage. They are never sent anywhere.",
             "If you are signed in: a session cookie named __Host-session (HttpOnly, Secure, SameSite=Lax, 30-day expiry). It identifies your session on our server and is not used for advertising or tracking."
           ]
         },
         {
           "h2": "Anonymous usage statistics",
           "paragraphs": [
-            "To know whether Cutova works well and which features are useful, the page sends a few anonymous events to our own server (same website, no third party): a page view, a finished or failed cutout, a switch to the slower engine, a download, a tool used, a ZIP export.",
-            "Each event contains only: the event type, the page path, the interface language, the engine and AI model used, the tool, the export format, a time range (for example \"2–5 s\") and an image size range (for example \"1–4 megapixels\"). Never the image, its name, an identifier, your IP address, your full browser details or the page you came from.",
-            "Events are added to daily totals in a database (Cloudflare D1): we only store numbers such as \"120 PNG downloads on 1 November\", never one line per visitor. Your IP address is used only for a few seconds, in memory, to block abuse, and is never saved.",
+            "To know whether Cutova works well and which features are useful, the page sends a few anonymous events to our own server (same website, no third party): a page view, the time spent on a page, a finished or failed cutout, a switch to the slower engine, a download, a tool used, a ZIP export.",
+            "Each event contains only: the event type, the page path, the page of our site you came from, the number of seconds spent on the page, the interface language, the engine and AI model used, the tool, the export format, the kind of site or app you came from (for example \"Google\" or \"TikTok\"), a time range (for example \"2–5 s\") and an image size range (for example \"1–4 megapixels\"). Never the image, its name, an identifier, your IP address, your full browser details or the address of another site you came from.",
+            "Events are added to daily totals in a database (Cloudflare D1): we only store numbers such as \"120 PNG downloads on 1 November\", never one line per visitor. While a request is handled, your IP address and network and your browser type are used in memory only, to block abuse and leave out robots; they are never saved with these statistics.",
             "If your browser sends \"Do Not Track\" or \"Global Privacy Control\", nothing is sent at all."
           ]
         },
@@ -94,7 +94,7 @@
         {
           "h2": "Changes",
           "paragraphs": [
-            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-27."
+            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-28."
           ]
         }
       ]
@@ -154,16 +154,16 @@
           "h2": "Ce qui est stocké sur votre appareil",
           "list": [
             "Les fichiers du modèle d'IA, gardés dans le stockage de votre navigateur (Origin Private File System) pour ne pas être retéléchargés. Vous pouvez les supprimer en effaçant les données de ce site dans votre navigateur.",
-            "Quelques préférences (couleurs de fond récentes, format et tailles d'export favoris), gardées dans le stockage local de votre navigateur. Elles ne sont jamais envoyées nulle part.",
+            "Quelques préférences (langue, couleurs de fond récentes, format et tailles d'export favoris), gardées dans le stockage local de votre navigateur. Elles ne sont jamais envoyées nulle part.",
             "Si vous êtes connecté : un cookie de session nommé __Host-session (HttpOnly, Secure, SameSite=Lax, durée 30 jours). Il identifie votre session sur notre serveur et n'est pas utilisé à des fins publicitaires ou de suivi."
           ]
         },
         {
           "h2": "Statistiques d'utilisation anonymes",
           "paragraphs": [
-            "Pour savoir si Cutova fonctionne bien et quelles fonctions sont utiles, la page envoie quelques événements anonymes à notre propre serveur (même site, aucun tiers) : une page vue, un détourage réussi ou échoué, un passage au moteur plus lent, un téléchargement, un outil utilisé, un export ZIP.",
-            "Chaque événement ne contient que : le type d'événement, le chemin de la page, la langue de l'interface, le moteur et le modèle d'IA utilisés, l'outil, le format d'export, une tranche de temps (par exemple « 2–5 s ») et une tranche de taille d'image (par exemple « 1–4 mégapixels »). Jamais l'image, son nom, un identifiant, votre adresse IP, le détail de votre navigateur ni la page d'où vous venez.",
-            "Les événements sont additionnés en totaux par jour dans une base de données (Cloudflare D1) : nous ne gardons que des nombres comme « 120 téléchargements PNG le 1er novembre », jamais une ligne par visiteur. Votre adresse IP sert seulement quelques secondes, en mémoire, à bloquer les abus, et n'est jamais enregistrée.",
+            "Pour savoir si Cutova fonctionne bien et quelles fonctions sont utiles, la page envoie quelques événements anonymes à notre propre serveur (même site, aucun tiers) : une page vue, le temps passé sur une page, un détourage réussi ou échoué, un passage au moteur plus lent, un téléchargement, un outil utilisé, un export ZIP.",
+            "Chaque événement ne contient que : le type d'événement, le chemin de la page, la page de notre site d'où vous venez, le nombre de secondes passées sur la page, la langue de l'interface, le moteur et le modèle d'IA utilisés, l'outil, le format d'export, le type de site ou d'application d'où vous venez (par exemple « Google » ou « TikTok »), une tranche de temps (par exemple « 2–5 s ») et une tranche de taille d'image (par exemple « 1–4 mégapixels »). Jamais l'image, son nom, un identifiant, votre adresse IP, le détail de votre navigateur ni l'adresse d'un autre site d'où vous venez.",
+            "Les événements sont additionnés en totaux par jour dans une base de données (Cloudflare D1) : nous ne gardons que des nombres comme « 120 téléchargements PNG le 1er novembre », jamais une ligne par visiteur. Pendant le traitement d'une requête, votre adresse IP, votre réseau et le type de votre navigateur servent en mémoire seulement, à bloquer les abus et à écarter les robots ; ils ne sont jamais enregistrés avec ces statistiques.",
             "Si votre navigateur envoie « Do Not Track » ou « Global Privacy Control », rien n'est envoyé du tout."
           ]
         },
@@ -190,7 +190,7 @@
         {
           "h2": "Modifications",
           "paragraphs": [
-            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-27."
+            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-28."
           ]
         }
       ]

@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { check, cleanInput } from "../../edge/ai-cv.ts";
 import { validSignature, webhook } from "../../edge/billing.ts";
-import { allowedImage, photos } from "../../edge/photos.ts";
+import { allowedImage, commonsFile, photos } from "../../edge/photos.ts";
 import { onRequest as ai } from "../../functions/api/ai/[[path]].ts";
 import { onRequest as billing } from "../../functions/api/billing/[[path]].ts";
 import { testEnv } from "./edge-kit.ts";
@@ -117,6 +117,22 @@ describe("photos libres", () => {
   it("rend les photos du domaine public, filtre le reste", async () => {
     vi.stubGlobal("fetch", async (u: string) => { expect(u).toContain("license=cc0,pdm"); return Response.json({ results: [{ id: ID, title: "Mer", url: "https://live.staticflickr.com/1.jpg", license: "cc0" }, { id: ID, url: "https://inconnu.example/1.jpg", license: "cc0" }] }); });
     expect(((await (await get("?q=mer")).json()) as { photos: unknown[] }).photos).toHaveLength(1);
+  });
+  it("passe par Wikimedia Commons quand Openverse refuse, en CC0 seulement", async () => {
+    const page = (n: number, license: string) => ({ index: n, title: `File:Plage ${n}.jpg`, imageinfo: [{ url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Plage_${n}.jpg`, width: 4000, height: 3000, mime: "image/jpeg", extmetadata: { License: { value: license }, Artist: { value: "<a href='x'>Léa</a>" } } }] });
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", async (u: string | URL) => { seen.push(String(u)); return String(u).includes("api.openverse") ? new Response("", { status: 429 }) : String(u).includes("api.php") ? Response.json({ query: { pages: { 2: page(2, "cc-by-sa-4.0"), 1: page(1, "cc0") } } }) : new Response("x", { headers: { "Content-Type": "image/jpeg" } }); });
+    const { photos: list } = (await (await get("?q=plage")).json()) as { photos: { id: string; title: string; by: string }[] };
+    expect(list).toMatchObject([{ title: "Plage 1", by: "Léa" }]);
+    expect((await get(`/thumb/${list[0].id}`)).status).toBe(200);
+    expect(seen.at(-1)).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Plage_1.jpg/330px-Plage_1.jpg");
+    expect((await get(`/full/${list[0].id}`)).status).toBe(200);
+    expect(seen.at(-1)).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Plage_1.jpg/1920px-Plage_1.jpg");
+  });
+  it("refuse un identifiant Commons fabriqué", () => {
+    const id = (s: string) => `c${btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+    expect(commonsFile(id("0a/ab/ok.jpg"), false)?.href).toBe("https://upload.wikimedia.org/wikipedia/commons/a/ab/ok.jpg");
+    for (const bad of ["0../../../x.jpg", "0a/ab/x.svg", "0a/ab/x?y.jpg", "https://pirate.example/x.jpg", "0a/ab/c/d.jpg"]) expect(commonsFile(id(bad), false)).toBeNull();
   });
   it("refuse un fichier qui n'est pas une image, une redirection et une licence non libre", async () => {
     const full = async (license: string, res: Response) => { vi.stubGlobal("fetch", async (u: string | URL) => (String(u).includes("api.openverse") ? Response.json({ id: ID, url: "https://live.staticflickr.com/1.jpg", license }) : res)); return (await get(`/full/${ID}`)).status; };
