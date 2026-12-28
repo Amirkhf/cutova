@@ -259,6 +259,45 @@ test("CV actuel : enregistré, partagé en lecture, repris depuis le compte", as
   await expect(lea.locator("#view a", { hasText: "Reprendre" })).toHaveAttribute("href", /\?online=/);
 });
 
+test("lettre et facture : enregistrées en ligne avec leur modèle, vues par lien sans pouvoir changer", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const lea = await person(browser, "Léa");
+  for (const [slug, tpl, path, text] of [["lettre-de-motivation", "rivage", "subj", "Stage de mars"], ["facture-devis", "azur", "rows.0.d", "Pose de carrelage"]]) {
+    await lea.goto(`${BASE}/fr/outils/${slug}/`);
+    await ready(lea);
+    await lea.locator(`[data-a=tpl][data-v=${tpl}]`).click();
+    await lea.locator(`#sheet [data-p="${path}"]`).fill(text);
+    await lea.getByRole("button", { name: "Enregistrer en ligne" }).click();
+    await saved(lea);
+    const visitor = await (await browser.newContext()).newPage();
+    await visitor.goto(await share(lea, "view"));
+    await ready(visitor);
+    await expect(visitor.locator(`#sheet [data-p="${path}"]`)).toHaveText(text);
+    await expect(visitor.locator("#sheet .bg1 rect").first()).toHaveAttribute("fill", tpl === "rivage" ? "#123a63" : "#2545f0");
+    await expect(visitor.locator("#hold")).toHaveAttribute("inert", "");
+    await visitor.context().close();
+  }
+});
+
+test("rapport : page de garde et texte enregistrés en ligne, vus par lien sans pouvoir changer", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const lea = await person(browser, "Léa");
+  await lea.goto(`${BASE}/fr/outils/rapport-document/`);
+  await ready(lea);
+  await lea.locator("[data-a=tpl][data-v=biais]").click();
+  await lea.locator("#garde [data-p=title]").fill("Stage au musée");
+  await lea.locator("#corps p").first().fill("Trois mois à l'accueil.");
+  await lea.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await saved(lea);
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(await share(lea, "view"));
+  await ready(visitor);
+  await expect(visitor.locator("#garde [data-p=title]")).toHaveText("Stage au musée");
+  await expect(visitor.locator("#corps p").first()).toHaveText("Trois mois à l'accueil.");
+  await expect(visitor.locator("#hold")).toHaveAttribute("inert", "");
+  await expect(visitor.locator("#tb")).toBeHidden();
+});
+
 test("design actuel : enregistré puis rouvert à l'identique", async ({ browser }) => {
   test.setTimeout(90_000);
   const page = await person(browser, "Paul");

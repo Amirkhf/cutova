@@ -16,10 +16,10 @@ export const fxObjet = x => ({ ombre: 'filter:drop-shadow(0 6px 8px #0006)', neo
 /* mise en forme d'un texte, la même pour un texte ajouté et pour un texte du CV */
 export const forme = (p, X = '') => [p.f && `font-family:"Cu${p.f}",sans-serif${X}`, p.c && `color:${p.c}${X}`, p.s && `font-size:${+p.s}px${X}`, p.b != null && `font-weight:${p.b ? 700 : 400}${X}`, p.i != null && `font-style:${p.i ? 'italic' : 'normal'}${X}`, (p.u || p.st) && `text-decoration:${p.u ? 'underline ' : ''}${p.st ? 'line-through' : ''}${X}`, p.cas != null && `text-transform:${p.cas ? 'uppercase' : 'none'}${X}`, p.ls != null && `letter-spacing:${+p.ls}em${X}`, p.lh && `line-height:${+p.lh}${X}`].filter(Boolean).join(';');
 export const PUCES = { '': 'Aucune', puce: 'Puces', num: 'Numéros', coche: 'Coches' };
-/** Règles CSS des réglages d'un modèle (déplacé, coloré, agrandi…). */
+/** Règles CSS des réglages d'un modèle (déplacé, coloré, agrandi…). Un texte est en ligne : `translate` n'agirait pas dessus. Pendant la mise en pages (`mesure`), chacun reprend sa place : déplacer un texte ne réduit pas les autres. */
 export const places = m => Object.entries(m || {}).map(([b, p]) => {
   const s = `#sheet .pg ${blocSel(b)}`, sec = !BLOCS[b] && !b.includes(':'), im = b === 'ph', t = forme(p, '!important'), in_ = b.startsWith('p:');
-  return `${s}{${p.x || p.y ? `translate:${+p.x || 0}px ${+p.y || 0}px;z-index:2;` : ''}${sec && p.k ? `zoom:${+p.k};` : ''}${p.o != null ? `opacity:${+p.o};` : ''}${in_ && p.al ? 'display:block;' : ''}${p.an ? `animation:${p.an} ${BOUGE[p.an]};${in_ && !p.al ? 'display:inline-block;' : ''}` : ''}${im ? fxObjet(p.fx) : ''}}`
+  return `${p.x || p.y ? `#sheet:not(.mesure) .pg ${blocSel(b)}{${in_ ? `position:relative;left:${+p.x || 0}px;top:${+p.y || 0}px` : `translate:${+p.x || 0}px ${+p.y || 0}px`};z-index:2}` : ''}${s}{${sec && p.k ? `zoom:${+p.k};` : ''}${p.o != null ? `opacity:${+p.o};` : ''}${in_ && p.al ? 'display:block;' : ''}${p.an ? `animation:${p.an} ${BOUGE[p.an]};${in_ && !p.al ? 'display:inline-block;' : ''}` : ''}${im ? fxObjet(p.fx) : ''}}`
     + (p.al ? `${s},${s} *{text-align:${p.al}!important}` : '') + (t ? `${s},${s} *{${t}}` : '') + (p.fx && !im ? `${b.includes(':') ? s : s + ' [data-p]'}{${fxTexte(p.fx)}}` : '')
 }).join('');
 /** Puces, numéros ou coches d'une rubrique : posés devant chaque ligne. */

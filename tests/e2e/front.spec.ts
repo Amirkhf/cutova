@@ -78,7 +78,7 @@ test("recherche de l'en-tête : outils et modèles en images, clavier, faute de 
 
 test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
+  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/lettre-de-motivation/", "/fr/outils/facture-devis/", "/fr/outils/rapport-document/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
     await page.goto(url);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
   }
@@ -98,7 +98,7 @@ for (const tool of TOOLS) {
     if (!SPECIAL.includes(tool.id)) {
       if (await page.locator(".drop").count()) await example(page);
       await expect(page.locator(".busy")).toHaveCount(0, { timeout: 60_000 });
-      expect((await (tool.id === "cv" ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
+      expect((await (["cv", "letter", "invoice", "document"].includes(tool.id) ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
     }
     // Sans serveur, la page demande quand même qui est connecté : ce n'est pas une erreur de l'outil.
     expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
@@ -156,6 +156,16 @@ test("CV : pas d'import d'ancien CV ; le texte reste après rechargement et la c
   await expect(page.locator("#slides")).toContainText("CV Lina Essai.pdf");
 });
 
+test("CV, lettre : la colonne de couleur commence au bord de la page", async ({ page }) => {
+  for (const [id, tpl] of [["cv", "0"], ["letter", "rivage"]] as const) {
+    await open(page, id);
+    await page.locator(`[data-a=tpl][data-v="${tpl}"]`).click();
+    await expect(page.locator(`[data-a=tpl][data-v="${tpl}"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#sheet .bg1 svg").first().waitFor();
+    await expect.poll(() => page.evaluate(() => { const l = (s: string) => document.querySelector(s)!.getBoundingClientRect().left; return Math.abs(l("#sheet .bg1 svg") - l("#sheet")); }), { message: id }).toBeLessThan(1);
+  }
+});
+
 test("anciens liens de projet : ils ouvrent l'ancien éditeur", async ({ page }) => {
   await page.goto("/fr/outils/creer-cv/?cv=abc");
   await page.waitForURL((u) => u.pathname === "/classic/fr/outils/creer-cv/");
@@ -202,13 +212,80 @@ test("présentation : téléchargée en PowerPoint", async ({ page }) => {
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
 
-test("facture : la suivante prend le bon numéro et un client vide", async ({ page }) => {
+test("facture : la suivante prend le bon numéro et un client vide, la première reste dans « Mes factures »", async ({ page }) => {
   await open(page, "invoice");
   const year = new Date().getFullYear();
+  await infos(page);
   await page.getByRole("button", { name: "Facture suivante" }).click();
-  await page.getByRole("button", { name: "Infos" }).click();
+  await page.locator("summary", { hasText: "Numéro et dates" }).click();
   await expect(page.getByLabel("Numéro")).toHaveValue(`${year}-002`);
-  await expect(page.getByLabel("Client")).toHaveValue("");
+  await page.locator("summary", { hasText: "Vous et votre client" }).click();
+  await expect(page.getByLabel("Client", { exact: true })).toHaveValue("");
+  await page.locator("#cvrail [data-v=mescv]").click();
+  await page.locator(".docs .tx", { hasText: `Facture ${year}-001` }).click();
+  await expect(page.locator("#sheet [data-p=no]")).toHaveText(`${year}-001`);
+});
+
+test("facture : un prix écrit sur la page change les totaux, et le PDF suit", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "invoice");
+  const price = page.locator("#sheet [data-p='rows.0.p']");
+  await price.click();
+  await price.fill("1 000,50 €");
+  await price.press("Enter");
+  await expect(price).toHaveText("1 000,50 €");
+  await expect(page.locator("#sheet")).toContainText("1 527,00 €"); // 1 272,50 € et 20 % de TVA
+  await page.locator("#sheet [data-p='rows.1.d']").click();
+  await page.getByRole("button", { name: "Supprimer la ligne" }).click();
+  await expect(page.locator("#sheet [data-p$='.d'][data-p^='rows']")).toHaveCount(2);
+  await infos(page);
+  await page.locator("summary", { hasText: "Paiement et note" }).click();
+  await page.getByLabel("IBAN").fill("FR76 3000 6000 0112 3456 7890 189");
+  await expect(page.locator("#sheet")).toContainText("Payer par virement");
+  expect((await cvPdf(page)).toString("latin1")).toMatch(/^%PDF/);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("lettre : écrire sur la page, couper et recoller un paragraphe, annuler, retrouver après rechargement", async ({ page }) => {
+  await open(page, "letter");
+  const p = (i: number) => page.locator(`#sheet [data-p='body.${i}']`), count = page.locator("#sheet [data-p^='body.']");
+  await p(3).click();
+  await p(3).fill("Un deux trois");
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(p(3)).toHaveText("Un");
+  await expect(p(4)).toHaveText("deux trois");
+  await page.keyboard.press("Backspace");
+  await expect(p(3)).toHaveText("Un deux trois");
+  await expect(count).toHaveCount(5);
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(p(3)).toHaveText("Un deux trois");
+  await infos(page);
+  await page.locator("summary", { hasText: "Partir d’un texte" }).click();
+  await page.getByRole("button", { name: "Démission" }).click();
+  await expect(page.locator("#sheet [data-p=subj]")).toContainText("Démission");
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(p(3)).toHaveText("Un deux trois");
+});
+
+test("lettre et facture d'avant le nouvel éditeur : rien ne se perd", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("vu")) return;
+    localStorage.setItem("vu", "1");
+    localStorage.setItem("cutova-draft-cover-letter", JSON.stringify({ name: "Lina Essai", title: "", email: "l@exemple.fr", phone: "", city: "Nice", to: "Mairie\nNice", date: "Nice, le 3 mai", subj: "Essai", body: "Bonjour,\n\nLigne une\nligne deux", tpl: "line", col: "#a8402a", font: "Lora", size: 12, sig: null, one: true }));
+    localStorage.setItem("cutova-draft-invoice-generator", JSON.stringify({ type: "quo", no: "D-7", date: "2026-05-03", due: "", from: "Moi\nParis", to: "Toi", rows: [{ d: "Pose", q: 2, p: 10, v: 20 }], vat: false, cur: "CHF", disc: 10, note: "Merci", col: "#2545f0", logo: null }));
+  });
+  await open(page, "letter");
+  await expect(page.locator("#sheet [data-p=name]")).toHaveText("Lina Essai");
+  await expect(page.locator("#sheet [data-p=name]")).toHaveCSS("font-family", /CuLora/);
+  await expect(page.locator("#sheet [data-p='body.1']")).toHaveText("Ligne une\nligne deux");
+  await expect(page.locator("#sheet [data-p=when]")).toHaveText("Nice, le 3 mai");
+  await open(page, "invoice");
+  await expect(page.locator("#sheet")).toContainText("Devis");
+  await expect(page.locator("#sheet")).toContainText("18,00 CHF");
+  await expect(page.locator("#sheet [data-p='lbl.quo']")).toHaveCSS("color", "rgb(37, 69, 240)");
 });
 
 test("rien ne part en ligne sans un clic : « Enregistrer en ligne » demande d'abord un compte", async ({ page }) => {
@@ -233,4 +310,103 @@ test("photos libres : un refus passager est réessayé tout seul", async ({ page
   await page.getByLabel("Chercher une photo libre").first().press("Enter");
   await expect(page.locator(".side")).toContainText("Photos du domaine public", { timeout: 15_000 });
   expect(asked).toBe(3);
+});
+
+test("rapport : on écrit sur la page de garde et dans le texte, on annule, le PDF suit", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "document");
+  await page.locator("[data-a=tpl][data-v=cote]").click();
+  await page.locator("#garde [data-p=title]").fill("Stage au musée");
+  await expect(page.locator("#docname")).toHaveValue("Stage au musée");
+  await page.locator("#corps h2").first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Une phrase ajoutée.");
+  await expect(page.locator("#corps")).toContainText("Une phrase ajoutée.");
+  await page.locator("#cvrail [data-v=inserer]").click();
+  await page.locator("#panel [data-a=tableau]").click();
+  await page.locator("#corps td").first().click();
+  await page.locator("#tb [data-a=colonne]").click();
+  await expect(page.locator("#corps tr").first().locator("td")).toHaveCount(4);
+  await page.locator("#tb [data-a=sanstab]").click();
+  await expect(page.locator("#corps table")).toHaveCount(0);
+  await page.locator("#undo").click();
+  await expect(page.locator("#corps table")).toHaveCount(1);
+  await page.locator("#voir").click();
+  await expect(page.locator("#vues canvas")).toHaveCount(3);
+  await page.locator("#voir").click();
+  expect((await cvPdf(page)).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await expect(page.locator("#garde [data-p=title]")).toHaveText("Stage au musée");
+  await expect(page.locator("#corps")).toContainText("Une phrase ajoutée.");
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+/** Fait glisser le début d'un élément et attend que la page soit redessinée. */
+async function glisse(page: Page, sel: string, dx: number, dy: number) {
+  const b = (await page.locator(sel).first().boundingBox())!;
+  const x = b.x + Math.min(b.width / 2, 20);
+  const y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+}
+const place = async (page: Page, sel: string) => {
+  const b = (await page.locator(sel).first().boundingBox())!;
+  return [Math.round(b.x), Math.round(b.y)];
+};
+
+test("CV : un texte se déplace seul, puis un groupe bouge ensemble et se dégroupe", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "cv");
+  const [a, b] = ['.pg [data-p="exp.0.r"]', '.pg [data-p="exp.0.p"]'];
+  await page.locator(a).waitFor();
+  const [a0, b0] = [await place(page, a), await place(page, b)];
+  await glisse(page, a, 40, 30);
+  await expect.poll(async () => (await place(page, a))[1] - a0[1]).toBeGreaterThan(27);
+  expect(await place(page, b)).toEqual(b0);
+  await page.locator("#undo").click();
+  await expect.poll(() => place(page, a)).toEqual(a0);
+
+  await page.locator(a).click();
+  await page.locator("#tb [data-a=plusieurs]").click();
+  await page.locator(b).click();
+  await page.locator("#tb [data-a=grouper]").click();
+  await glisse(page, "#poig", 0, 40);
+  await expect.poll(async () => (await place(page, b))[1] - b0[1]).toBeGreaterThan(37);
+  expect((await place(page, a))[1] - a0[1]).toBeGreaterThan(37);
+  expect((await cvPdf(page)).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await page.locator(a).click();
+  await page.locator("#tb [data-a=degrouper]").click();
+  await page.keyboard.press("Escape");
+  const b1 = await place(page, b);
+  await glisse(page, a, 40, 0);
+  await expect.poll(async () => (await place(page, a))[0] - a0[0]).toBeGreaterThan(37);
+  expect(await place(page, b)).toEqual(b1);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("rapport : déplacer un texte de la garde et un bloc du document", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "document");
+  const [t, s] = ["#garde [data-p=title]", "#garde [data-p=sub]"];
+  const [t0, s0] = [await place(page, t), await place(page, s)];
+  await glisse(page, s, 50, 40);
+  await expect.poll(async () => (await place(page, s))[0] - s0[0]).toBeGreaterThan(47);
+  expect(await place(page, t)).toEqual(t0);
+  const premier = await page.locator("#corps h1").first().textContent();
+  await page.locator("#corps h1").nth(1).hover();
+  await page.locator("#poig").focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#corps h1").nth(1)).toHaveText(premier!);
+  expect((await cvPdf(page)).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await expect.poll(async () => (await place(page, s))[0] - s0[0]).toBeGreaterThan(47);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });

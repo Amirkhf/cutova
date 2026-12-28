@@ -155,6 +155,8 @@ const plus = {}, plusOk = new Set(Object.keys(FONTS));
 export const hasFont = f => plusOk.has(f) || !FONTS_PLUS[f];
 /** Polices nommées, ou trouvées dans un dessin enregistré (texte JSON : « CuSyne »). */
 export const needFonts = async l => { const a = [...new Set(typeof l === 'string' ? [...l.matchAll(/"Cu(\w+)"/g)].map(m => m[1]) : l)].filter(f => /^\w+$/.test(f)); if (a.some(f => !isFont(f))) await fontList(); await Promise.all(a.filter(f => own(FONTS_PLUS, f)).map(f => plus[f] ||= Promise.all(FONTS_PLUS[f].map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: w.replace('i', ''), style: w.endsWith('i') ? 'italic' : 'normal' }); await x.load(); document.fonts.add(x) })).then(() => { plusOk.add(f); globalThis.fabric?.cache?.clearFontCache?.('Cu' + f) }).catch(e => { delete plus[f]; throw e }))) };
+/** Italique des polices du site : le PDF s'en sert, la page aussi quand un modèle en a. */
+const pench = {}; export const needItalics = l => Promise.all(l.filter(f => ['Schibsted', 'Poppins', 'Lora'].includes(f)).map(f => pench[f] ||= (async () => { const x = new FontFace('Cu' + f, await fontBytes(f + '-400i'), { weight: '400', style: 'italic' }); await x.load(); document.fonts.add(x) })().catch(e => { delete pench[f]; throw e })));
 let faces; export const loadFaces = () => faces ||= Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map(async w => { const x = new FontFace('Cu' + f, await fontBytes(`${f}-${w}`), { weight: String(w) }); await x.load(); document.fonts.add(x) })));
 export const unzip = async f => { await lib('fflate.js'); return fflate.unzipSync(new Uint8Array(await f.arrayBuffer())) };
 export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
