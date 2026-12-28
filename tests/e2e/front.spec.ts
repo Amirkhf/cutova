@@ -23,7 +23,11 @@ const cvPdf = async (page: Page) => {
 };
 const infos = (page: Page) => page.locator("#cvrail [data-v=infos]").click();
 const download = async (page: Page) => {
-  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), main(page).click()]);
+  // Les outils de design ont la présentation du CV : le choix du format s'ouvre depuis la barre du haut.
+  await page.locator("#dsed, .side").first().waitFor();
+  const design = await page.locator("#dsed").count();
+  if (design) await page.locator("#dl").click();
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), (design ? page.locator("#pop .pill.main") : main(page)).click()]);
   return readFile(await file.path());
 };
 
@@ -88,8 +92,8 @@ test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await expect(page.locator("#megain").getByRole("link", { name: "Signer", exact: true }).first()).toBeVisible();
 });
 
-/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas. */
-const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock"];
+/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts). */
+const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor"];
 for (const tool of TOOLS) {
   test(`${tool.id} : s'ouvre et ${SPECIAL.includes(tool.id) ? "ne signale aucune erreur" : "donne un fichier"}`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -206,8 +210,10 @@ test("présentation : téléchargée en PowerPoint", async ({ page }) => {
   test.setTimeout(60_000);
   const errors = watch(page);
   await open(page, "presentation");
-  await page.getByRole("button", { name: "PowerPoint" }).click();
-  const file = await named(page, "Télécharger");
+  await page.locator("#dl").click();
+  await page.getByRole("button", { name: "PowerPoint", exact: true }).click();
+  const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Télécharger en PowerPoint" }).click()]);
+  const file = { bytes: await readFile(await d.path()) };
   expect(file.bytes.subarray(0, 2).toString()).toBe("PK");
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
@@ -409,4 +415,148 @@ test("rapport : déplacer un texte de la garde et un bloc du document", async ({
   await page.locator("#tool[data-ready]").waitFor();
   await expect.poll(async () => (await place(page, s))[0] - s0[0]).toBeGreaterThan(47);
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+test("affiche : la barre règle le texte, groupe deux éléments, le nom et les réglages reviennent après rechargement", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "poster");
+  const bar = page.locator("#tb"), layers = page.locator(".lr"), add = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await expect(bar).toBeHidden();
+  await page.locator("#cvrail [data-v=lay]").click();
+  const before = await layers.count();
+  await page.locator("#cvrail [data-v=txt]").click();
+  await add("Un grand titre");
+  await bar.getByLabel("Taille").fill("90");
+  await bar.getByLabel("Taille").press("Enter");
+  await bar.getByRole("button", { name: "Italique" }).click();
+  await expect(bar.getByRole("button", { name: "Italique" })).toHaveAttribute("aria-pressed", "true");
+  // aligner ne ferme pas la fenêtre, un clic ailleurs la ferme
+  await bar.getByRole("button", { name: "Position" }).click();
+  await page.getByRole("button", { name: "En haut", exact: true }).click();
+  await expect(page.locator("#pop")).toBeVisible();
+  await page.locator("#top").click({ position: { x: 5, y: 5 } });
+  await expect(page.locator("#pop")).toBeHidden();
+  // deux textes choisis à la souris avec Maj, groupés puis séparés
+  await add("Écrit à la main");
+  await page.locator("#cvrail [data-v=lay]").click();
+  await expect(layers).toHaveCount(before + 2);
+  const at = (await page.locator(".view canvas").first().boundingBox())!;
+  await page.keyboard.down("Shift");
+  await page.mouse.click(at.x + at.width / 2, at.y + 14);
+  await page.keyboard.up("Shift");
+  await bar.getByRole("button", { name: "Grouper", exact: true }).click();
+  await expect(layers).toHaveCount(before + 1);
+  await bar.getByRole("button", { name: "Dégrouper" }).click();
+  await expect(layers).toHaveCount(before + 2);
+  await page.locator("#docname").fill("Fête du quartier");
+  await page.locator("#docname").press("Enter");
+  await expect(page.locator("#saved")).toHaveText("Enregistré");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await expect(page.locator("#docname")).toHaveValue("Fête du quartier");
+  await page.locator("#cvrail [data-v=lay]").click();
+  await layers.filter({ hasText: "Un grand titre" }).locator("button").first().click();
+  await expect(bar.getByLabel("Taille")).toHaveValue("90");
+  await bar.getByRole("button", { name: "Supprimer" }).click();
+  await expect(layers).toHaveCount(before + 1);
+  await page.locator("#undo").click();
+  await expect(layers).toHaveCount(before + 2);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
+});
+
+/** Un PDF de deux pages, avec un champ de formulaire. */
+const formulaire = async () => {
+  const { PDFDocument } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  const first = doc.addPage([595, 842]);
+  doc.addPage([595, 842]);
+  doc.getForm().createTextField("nom").addToPage(first, { x: 50, y: 250, width: 220, height: 24 });
+  return { name: "dossier.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
+};
+const openPdf = async (page: Page, slug: string) => {
+  await page.goto(`/fr/outils/${slug}/`);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator(".drop button").first().click()]);
+  await chooser.setFiles(await formulaire());
+  await page.locator(".feuille").first().waitFor();
+};
+
+test("écrire sur un PDF : barre du CV, texte, marques, surligneur, annuler, formulaire, fichier rendu", async ({ page }) => {
+  const errors = watch(page);
+  await openPdf(page, "ecrire-sur-pdf");
+  const sheet = page.locator(".feuille").first(), bar = page.locator("#tb"), boxes = page.locator(".box");
+  await sheet.click({ position: { x: 300, y: 90 } });
+  await page.keyboard.type("Lina");
+  await bar.getByRole("button", { name: "Gras" }).click();
+  await expect(page.locator(".ecrit")).toHaveCSS("font-weight", "700");
+  // un texte laissé vide ne reste pas
+  await sheet.click({ position: { x: 300, y: 200 } });
+  await page.locator('#cvrail [data-v="coche"]').click();
+  await expect(boxes).toHaveCount(1);
+  await sheet.click({ position: { x: 400, y: 200 } });
+  await bar.getByRole("button", { name: "Sur toutes les pages" }).click();
+  await expect(boxes).toHaveCount(3);
+  await page.locator("#undo").click();
+  await expect(boxes).toHaveCount(2);
+  await page.locator("#redo").click();
+  await expect(boxes).toHaveCount(3);
+  await expect(page.locator(".ecrit")).toHaveText("Lina");
+  await page.locator('#cvrail [data-v="cache"]').click();
+  const at = (await sheet.boundingBox())!;
+  await page.mouse.move(at.x + 60, at.y + 240);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 300, at.y + 265, { steps: 4 });
+  await page.mouse.up();
+  await expect(boxes).toHaveCount(4);
+  await page.locator(".ff").first().fill("Benali");
+  const { PDFDocument } = await import("pdf-lib");
+  const out = await PDFDocument.load(await download(page));
+  expect(out.getPageCount()).toBe(2);
+  expect(out.getForm().getTextField("nom").getText()).toBe("Benali");
+  expect(errors).toEqual([]);
+});
+
+test("signer un PDF : signature écrite et date posées, fichier rendu", async ({ page }) => {
+  const errors = watch(page);
+  await openPdf(page, "signer-pdf");
+  await page.locator(".side").getByRole("button", { name: "Écrire", exact: true }).click();
+  await page.locator(".side input").first().fill("Lina Benali");
+  const put = page.locator(".side").getByRole("button", { name: "Poser", exact: true }).last();
+  await expect(async () => { await put.click(); await expect(page.locator(".box img")).toHaveCount(1, { timeout: 500 }) }).toPass();
+  await page.locator(".side").getByRole("button", { name: "Date", exact: true }).click();
+  await expect(page.locator(".box")).toHaveCount(2);
+  const { PDFDocument } = await import("pdf-lib");
+  expect((await PDFDocument.load(await download(page))).getPageCount()).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("retoucher une photo : filtre, zone floutée, tourner, annuler, fichier rendu", async ({ page }) => {
+  const errors = watch(page);
+  await page.goto("/fr/outils/ameliorer-photo/");
+  await example(page);
+  const photo = page.locator(".photo"), zones = page.locator(".box");
+  await photo.waitFor();
+  await page.locator(".looks button").nth(2).click();
+  await page.locator('#cvrail [data-v="flou"]').click();
+  await expect(photo).toHaveClass(/zones/);
+  const at = (await photo.boundingBox())!;
+  await page.mouse.move(at.x + at.width * .3, at.y + at.height * .5);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width * .5, at.y + at.height * .8, { steps: 4 });
+  await page.mouse.up();
+  await expect(zones).toHaveCount(1);
+  await page.locator("#tb").getByRole("button", { name: "Ovale" }).click();
+  await expect(page.locator(".zone.ronde")).toHaveCount(1);
+  await page.locator('#cvrail [data-v="cadre"]').click();
+  await page.getByRole("button", { name: "Tourner" }).click();
+  const tall = async () => { const b = (await photo.boundingBox())!; return b.height > b.width };
+  expect(await tall()).toBe(true);
+  await page.locator("#undo").click();
+  expect(await tall()).toBe(false);
+  await page.locator("#redo").click();
+  await expect(zones).toHaveCount(1);
+  await page.getByRole("button", { name: "Recadrer" }).click();
+  await page.locator(".crop .pill").last().click();
+  await expect(page.locator(".crop")).toHaveCount(0);
+  expect((await download(page)).length).toBeGreaterThan(10_000);
+  expect(errors).toEqual([]);
 });

@@ -7,9 +7,11 @@ const open = async (page: Page, id: string) => {
   await page.goto(toolPath(toolById(id), "fr"));
   await page.locator("#tool[data-ready]").waitFor();
 };
-const tab = (page: Page, name: string) => page.locator("#tool .side .seg button", { hasText: name }).first().click();
+const tab = (page: Page, name: string) => page.locator("#cvrail button", { hasText: name }).click();
 const download = async (page: Page) => {
-  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#tool .side .pill.main").last().click()]);
+  await page.locator("#dl").click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#pop .pill.main").click()]);
+  await page.keyboard.press("Escape");
   return readFile(await file.path());
 };
 /** Couleurs de l'image aux points donnés (de 0 à 1). */
@@ -52,6 +54,7 @@ test("changer de taille garde le dégradé d'un bord à l'autre", async ({ page 
   await page.getByRole("button", { name: "Créer un dégradé" }).click();
   await setColour(page, 0, "#ff0000");
   await setColour(page, 1, "#0000ff");
+  await tab(page, "Format");
   await page.getByLabel("Changer de format").selectOption("story-maker");
   await expect.poll(async () => { const b = await page.locator("#tool .view canvas").first().boundingBox(); return b!.height / b!.width; }).toBeGreaterThan(1.7);
   const [top, bottom] = await colours(page, await download(page), [[0.5, 0], [0.5, 1]]);
@@ -62,16 +65,16 @@ test("forme : le bouton de la barre ouvre le dégradé, une couleur unie l'enlè
   await open(page, "instagram");
   await tab(page, "Éléments");
   await page.getByRole("button", { name: "Carré", exact: true }).click();
-  const bar = page.locator(".props").getByRole("button", { name: "Dégradé" }), card = page.locator(".gradient");
-  await expect(bar).toHaveAttribute("aria-pressed", "false");
+  const bar = page.locator("#tb").getByRole("button", { name: "Couleur" }), dot = bar.locator("i"), card = page.locator("#pop .gradient");
+  await expect(dot).not.toHaveCSS("background-image", /gradient/);
   await bar.click();
   await card.getByRole("button", { name: "Dégradé 2" }).click();
-  await expect(bar).toHaveAttribute("aria-pressed", "true");
+  await expect(dot).toHaveCSS("background-image", /gradient/);
   await card.getByRole("button", { name: "Ajouter une couleur" }).click();
   await expect(card.locator("input[type=color]")).toHaveCount(3);
   await card.getByRole("button", { name: "Rond" }).click();
   await expect(card).not.toContainText("false");
-  await page.locator(".props .sw button").first().click();
-  await expect(bar).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#pop .sw button").first().click();
+  await expect(dot).not.toHaveCSS("background-image", /gradient/);
   await expect(card.locator("input[type=color]:visible")).toHaveCount(0);
 });

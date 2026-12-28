@@ -10,6 +10,18 @@ const BARRE = {
   importer: '<path class="d" d="M3 14.5h5l1.5 2.5h5l1.5-2.5h5V18q0 3-3 3H6q-3 0-3-3z"/><path d="M3 14.5h5l1.5 2.5h5l1.5-2.5h5V18q0 3-3 3H6q-3 0-3-3zM12 12.5V3M8 6.8L12 3l4 3.8"/>',
   connect: '<path class="d" d="M6.5 8.5h11V12q0 5-5.5 5t-5.5-5z"/><path d="M6.5 8.5h11V12q0 5-5.5 5t-5.5-5zM9 8.5V3.5M15 8.5V3.5M12 17v4M4.5 8.5h15"/>',
   outils: '<path class="d" d="M10.5 6.5l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6L4 13l4.6-1.9z"/><path d="M10.5 6.5l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6L4 13l4.6-1.9zM18.8 15.8v4.4M16.6 18h4.4"/>',
+  photos: '<path class="d" d="M3 17l5-5 4 4 3-3 6 5.5q-.6 2.500-3 2.500H6q-3 0-3-3z"/><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 17l5-5 4 4 3-3 6 5.500"/><circle cx="15.500" cy="8.800" r="1.600"/>',
+  fond: '<path class="d" d="M20 4v13q0 3-3 3H4z"/><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M19.200 4.800L4.800 19.200"/>',
+  format: '<rect class="d" x="3" y="8" width="11" height="13" rx="2.500"/><rect x="3" y="8" width="11" height="13" rx="2.500"/><path d="M9 4.500Q9 3 10.500 3h9Q21 3 21 4.500v9q0 1.500-1.500 1.500H18"/>',
+  calques: '<path class="d" d="M12 3l9 5-9 5-9-5z"/><path d="M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>',
+  serie: '<rect class="d" x="3" y="9" width="14" height="11" rx="2.500"/><rect x="3" y="9" width="14" height="11" rx="2.500"/><path d="M7 5.500h11.500Q21 5.500 21 8v8.500M6.500 13.500h7M6.500 16.500h4"/>',
+  cocher: '<rect class="d" x="3.500" y="3.500" width="17" height="17" rx="4"/><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M8 12.500l3 3 5.500-6.500"/>',
+  surligner: '<path class="d" d="M9 11l5 5-3 2.500H6.500l-1-1z"/><path d="M9 11l7-7.500q1-1 2 0l2.500 2.500q1 1 0 2L14 16zM9 11l-3.500 5.500 2 2L14 16M3.500 21h17"/>',
+  signer: '<path class="d" d="M4 21h16v-3H4z"/><path d="M4 20.500h16M4 15.500c3-1 6.500-5.500 6.500-9.500 0-3-3-3-3.500.5-.6 4 .6 9 2.800 9 2 0 2.400-4 4-4 1.300 0 .8 3 2.200 3 1 0 1.800-.6 3-1.500"/>',
+  pages: '<rect class="d" x="4" y="3" width="12" height="15" rx="2.500"/><rect x="4" y="3" width="12" height="15" rx="2.500"/><path d="M8 21h9q3 0 3-3V7.500M7.500 7.500h5M7.500 11h5"/>',
+  filtres: '<circle class="d" cx="12" cy="8.500" r="5.500"/><circle cx="12" cy="8.500" r="5.500"/><circle cx="8" cy="15" r="5.500"/><circle cx="16" cy="15" r="5.500"/>',
+  reglages: '<rect class="d" x="6" y="4" width="4" height="4.500" rx="2"/><path d="M3 6.200h3M10 6.200h11M3 12h10M17 12h4M3 17.800h4M11 17.800h10"/><circle cx="8" cy="6.200" r="2.200"/><circle cx="15" cy="12" r="2.200"/><circle cx="9" cy="17.800" r="2.200"/>',
+  flouter: '<path class="d" d="M12 3.500c3.500 4 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2-6 5.500-10z"/><path d="M12 3.500c3.500 4 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2-6 5.500-10zM9.500 14a2.600 2.600 0 0 0 2.500 2.500"/>',
   mescv: '<path class="d" d="M3 10.5h18V17q0 2.5-2.5 2.5h-13Q3 19.5 3 17z"/><path d="M3 17V6.5Q3 4 5.5 4h3.2q1 0 1.7.8L12 6.5h6.5Q21 6.5 21 9v8q0 2.5-2.5 2.5h-13Q3 19.5 3 17zM3 10.5h18"/>'
 };
 export const uiBarre = id => `<svg class="u duo2" viewBox="0 0 24 24" aria-hidden="true">${BARRE[id]}</svg>`;

@@ -19,7 +19,9 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Dégradés : `gradient.js`, un seul réglage (couleurs, droit ou rond, direction) pour l'éditeur de design et le fond d'une photo détourée. Le fond de page passe par `gradientTransform` : fabric ne sait pas le mesurer en pourcentage. `paint` (`design-more.js`) colore un élément ou les formes d'un groupe.
 - « Continuer avec ce fichier » : `suite-list.js` (quels outils proposer, selon l'outil quitté, le poids et le nombre de pages), `suite.js` (fenêtre), `carry` et `relay` (`core.js` : `save` donne le fichier à la fenêtre au lieu de le télécharger). Le fichier passe par le Labo (`lab.hand`, `?open=`), plusieurs à la fois avec `plus`. Le bouton est posé par `layout` sous `.side > .pill.main` ; `data-step` l'enlève quand ce bouton ne donne pas encore de fichier.
 - Suites d'outils : `design-more.js` (réglages, calques, PPTX, vidéo, GIF, photos), `docs-more.js` (`clean()`, CV Word, lettres), `pdf-word.js`, `video-more.js` (vitesse, fondus, rendu).
+- Éditeur vidéo : `src/front/video/` : `studio.js` (écran, deux pistes vidéo, panneaux, reprise), `dessin.js` (une seule image, à l'écran comme à l'export), `sortie.js` (MP4, GIF, son), `capture.js` (voix, caméra, écran), `contenu.js` (modèles, textes, éléments), `studio.css` (tout sous `#vided`). Pas de sous-titres automatiques : aucun modèle vocal choisi.
 - Safari et iPhone : pas de `ctx.filter` (flous, effets) : toujours `drawWith` (`canvas-filter.js`). Pas d'écriture WebP : `canWebp()`. Base locale : passer par `ask` (`core.js`), une écriture laissée ouverte bloque la page suivante. TikTok, Instagram et autres applis ignorent les téléchargements : `inapp.js` montre le fichier. Tests : `tests/e2e/phone.spec.ts`, et `playwright.browsers.config.ts` pour WebKit et Firefox.
+- Éditeurs de design et « Texte et prix sur photo » : même présentation que le CV. `cv/coque.js` et `cv/coque.css` (barres, panneau, fenêtres, `#dsed`), `design.js` les remplit ; l'habillage commun avec le CV est dans `cv/editeur.css` sous `:is(#cved,#dsed)`. Une création peut avoir un nom (`nom`).
 - Compte : `online.js` branche `projectBar` sur les outils qui posent `C.live` (documents, QR, graphiques, designs). Type serveur `app:<outil>`, adresses `?online=` et `#n=`. Tout contenu reçu passe par `safe-state.js` : y ajouter chaque nouveau champ qui est une liste ou un objet. Labo : créations de l'appareil (IndexedDB `cutova`) et projets en ligne.
 - `seo/build.mjs` : écrit toutes les pages, sitemaps, robots.txt, llms.txt. Textes : `content/*.json`.
 - `src/ui/dom.ts` : `h()`. `src/i18n/tr.ts` : `tr(fr, en)`.
@@ -40,7 +42,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Photos, sons, musiques : `public/photos/SOURCES.md`, `public/sounds/SOURCES.md`, `public/backgrounds/SOURCES.md`.
 
 ## Sécurité
-- En-têtes : `security-headers.mjs` seulement (COOP, COEP, CSP stricte, micro permis uniquement sur le montage vidéo). Pas de style ni de script en ligne, aucun script tiers.
+- En-têtes : `security-headers.mjs` seulement (COOP, COEP, CSP stricte, micro et caméra permis uniquement sur le montage vidéo). Pas de style ni de script en ligne, aucun script tiers.
 - Toute écriture `/api/` exige la même origine et l'en-tête `X-Cutova: 1`. Contrôlé pour toutes les routes par `functions/api/_middleware.ts` (exceptions : webhook Stripe signé ; `event` et `verify`, origine seule). Session : cookie `__Host-session`, jeton haché en base.
 - Jeton de partage dans le fragment d'adresse (`#s=`), jamais envoyé dans l'URL au serveur ni aux journaux. Haché en base.
 - Droits, quotas, abonnement : décidés par le serveur (`edge/projects.ts`, `edge/billing.ts`). Webhook Stripe : signature vérifiée.

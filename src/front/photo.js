@@ -1,10 +1,12 @@
 import * as C from './core.js';
 import { drawWith } from './canvas-filter.js';
 import { fillWith, gradientField } from './gradient.js';
+import { ameliorer, flouter } from './photo-edit.js';
 const { h, t, I, btn, ibtn, work, range, select, seg, color, check, text, group, layout, dropzone, toCanvas, canvas, scaled, fit, toBlob, EXT, save, busy, compare, crop, alphaBox, base, size, zip, drag, clamp, fail, toast } = C;
-const IMG = 'image/*,.heic,.heif', one = (root, o, on) => { const z = dropzone({ accept: IMG, title: t('Déposez une photo', 'Drop a photo'), ...o }, async f => { try { await on(f) } catch (e) { fail(e) } }); root.replaceChildren(z); if (o.doc?.blob?.type.startsWith('image/')) z.take(C.docFiles(o.doc)) };
-const again = f => btn(t('Autre photo', 'Another photo'), f, '.alt');
-const fmt = (v, on, l = ['image/png', 'image/jpeg', 'image/webp']) => seg(t('Format', 'Format'), l.filter(x => x !== 'image/webp' || C.canWebp()).map(x => [x, EXT[x].toUpperCase()]), v, on);
+export const IMG = 'image/*,.heic,.heif';
+export const one = (root, o, on) => { const z = dropzone({ accept: IMG, title: t('Déposez une photo', 'Drop a photo'), ...o }, async f => { try { await on(f) } catch (e) { fail(e) } }); root.replaceChildren(z); if (o.doc?.blob?.type.startsWith('image/')) z.take(C.docFiles(o.doc)) };
+export const again = f => btn(t('Autre photo', 'Another photo'), f, '.alt');
+export const fmt = (v, on, l = ['image/png', 'image/jpeg', 'image/webp']) => seg(t('Format', 'Format'), l.filter(x => x !== 'image/webp' || C.canWebp()).map(x => [x, EXT[x].toUpperCase()]), v, on);
 const steps = (b, label) => (p, s) => b.set(p, s === 'load' ? t('Première fois : chargement du modèle', 'First time: loading the model') : label);
 
 /* ---------- supprimer le fond ---------- */
@@ -74,7 +76,7 @@ function removeBg(root, ctx) {
   }
   start(); return () => kill?.();
 }
-const copyOf = c => { const o = canvas(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o };
+export const copyOf = c => { const o = canvas(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o };
 
 /* ---------- agrandir ---------- */
 function upscale(root, { k, doc }) {
@@ -101,7 +103,7 @@ function upscale(root, { k, doc }) {
 }
 
 /* ---------- lots : compresser et convertir ---------- */
-const CROP = '<path d="M6 2v16h16M2 6h16v16"/>';
+export const CROP = '<path d="M6 2v16h16M2 6h16v16"/>';
 function batch(root, { k, doc }, o) {
   let items = [], run = 0, name = ''; const start = () => { items = []; if (o.back) return o.back(); one(root, { multiple: true, title: t('Déposez vos photos', 'Drop your photos'), doc, sample: async () => [...await C.sample('person.webp')(), ...await C.sample('car.webp')(), ...await C.sample('product.webp')()] }, async fs => { doc = null; open(); await add(fs) }) }; let list, sum, dl, stg;
   function open() { const l = layout(root); stg = l.stage; l.ws.take = add; l.stage.style.placeItems = 'start stretch'; list = h('div.files'); l.stage.append(list); sum = h('p.hint'); dl = work(t('Télécharger', 'Download'), out, '.main'); dl.disabled = true; l.side.append(...o.controls(redo), group(null, o.names && text(t('Renommer', 'Rename'), '', v => name = v.trim(), { ph: t('Chaussures', 'Shoes') }), sum, h('div.row', btn(t('Ajouter', 'Add'), async () => add(await C.pick(IMG, true)), '.alt'), btn(t('Vider', 'Clear'), start, '.alt'))), dl) }
@@ -144,56 +146,6 @@ function convertImg(root, ctx) {
       return [group(t('Convertir en', 'Convert to'), fmt(type, v => { type = v; sync(); re() }, ['image/jpeg', 'image/png', 'image/webp']), !C.canWebp() && h('p.hint', t('Safari ne sait pas créer de WebP. Sur un ordinateur, Chrome et Firefox le font.', 'Safari cannot create WebP. On a computer, Chrome and Firefox can.')), Q), group(t('Taille', 'Size'), N, M, A, B, F, BG, P)]
     }
   });
-}
-
-/* ---------- flouter ---------- */
-function blurPhoto(root, { k, doc }) {
-  const start = () => one(root, { sample: C.sample('car.webp'), doc }, async ([f]) => { doc = null; edit(f, await toCanvas(f)) });
-  function edit(f, src) {
-    const { stage, side } = layout(root), prev = fit(src, 1600), pv = copyOf(prev), sf = h('div', pv), view = h('div.view', sf); stage.append(view); let style = 'blur', force = 50, inv = false, shape = 'rect', type = f.type === 'image/png' ? 'image/png' : 'image/jpeg', raf;
-    const fx = (x, c, X, Y, w, hh) => { // effet sur un rectangle de l'image
-      if (style === 'solid') { x.fillStyle = '#131113'; x.fillRect(X, Y, w, hh); return } const n = clamp(Math.round(26 - force * .23), 3, 24) * (inv ? 2.4 : 1), lo = canvas(Math.max(2, w >= hh ? n : n * w / hh), Math.max(2, hh > w ? n : n * hh / w)), y = lo.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(scaled(crop(c, { x: X, y: Y, w, h: hh }), lo.width, lo.height), 0, 0);
-      if (style === 'pixel') x.imageSmoothingEnabled = false; else { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high' } const e = style === 'pixel' ? 0 : Math.max(w, hh) / n; if (e) drawWith(x, `blur(${e * .55}px)`, lo, X - e, Y - e, w + 2 * e, hh + 2 * e); else x.drawImage(lo, X, Y, w, hh)
-    };
-    const render = c => {
-      const o = copyOf(c), x = o.getContext('2d'), W = o.width, H = o.height; if (inv && B.items.length) fx(x, c, 0, 0, W, H);
-      for (const b of B.items) {
-        const X = Math.max(0, b.x * W), Y = Math.max(0, b.y * H), w = Math.min(W, (b.x + b.w) * W) - X, hh = Math.min(H, (b.y + b.h) * H) - Y; if (w < 1 || hh < 1) continue; x.save(); x.beginPath(); b.shape === 'round' ? x.ellipse((b.x + b.w / 2) * W, (b.y + b.h / 2) * H, b.w * W / 2, b.h * H / 2, 0, 0, 7) : x.rect(X, Y, w, hh); x.clip(); if (inv) x.drawImage(c, 0, 0); else fx(x, c, X, Y, w, hh); x.restore()
-      } return o
-    };
-    const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => pv.getContext('2d').drawImage(render(prev), 0, 0)) }, B = new C.Boxes(sf, { onchange: paint });
-    const mk = (x, y, w, hh) => { const el = h('div', { style: { position: 'absolute', inset: 0, borderRadius: shape === 'round' ? '50%' : 0, boxShadow: '0 0 0 1.5px #fefefbcc' } }); return B.add({ x, y, w, h: hh, el, shape }) };
-    drag(sf, e => { const R = sf.getBoundingClientRect(), x = (e.clientX - R.left) / R.width, y = (e.clientY - R.top) / R.height; let b; return { move(m) { const X = clamp((m.clientX - R.left) / R.width, 0, 1), Y = clamp((m.clientY - R.top) / R.height, 0, 1); if (!b) { if (Math.hypot(X - x, Y - y) < .01) return; b = mk(x, y, .01, .01) } b.x = Math.min(x, X); b.y = Math.min(y, Y); b.w = Math.max(.01, Math.abs(X - x)); b.h = Math.max(.01, Math.abs(Y - y)); B.place(b); paint() }, up() { if (!b) B.select(null) } } });
-    sf.style.cursor = 'crosshair'; mk(.36, .4, .28, .2);
-    side.append(group(t('Zones', 'Areas'), h('p.hint', t('Tracez un cadre sur ce qu’il faut cacher.', 'Draw a box over what to hide.')), seg(t('Forme', 'Shape'), [['rect', t('Rectangle', 'Rectangle')], ['round', t('Ovale', 'Oval')]], shape, v => shape = v), btn(t('Ajouter une zone', 'Add an area'), () => mk(.4, .4, .2, .15), '.alt'), check(t('Tout flouter sauf les zones', 'Blur everything except the areas'), false, v => { inv = v; paint() })), group(t('Effet', 'Effect'), seg(t('Style', 'Style'), [['blur', t('Flou', 'Blur')], ['pixel', t('Pixels', 'Pixels')], ['solid', t('Noir', 'Black')]], style, v => { style = v; fo.hidden = v === 'solid'; paint() }), fo()), group(null, fmt(type, v => type = v), again(start)), work(t('Télécharger', 'Download'), async () => { if (!B.items.length) throw Error(t('Ajoutez d’abord une zone.', 'Add an area first.')); const o = render(src); await save(await toBlob(o, type, .93), `${base(f.name)} ${t('flouté', 'blurred')}.${EXT[type]}`, { tool: k, thumb: o }) }, '.main'));
-    function fo() { return fo = range(t('Force', 'Strength'), { min: 0, max: 100, value: force }, v => { force = v; paint() }) }
-  }
-  start();
-}
-
-/* ---------- améliorer ---------- */
-function enhance(root, { k, doc }) {
-  const start = () => one(root, { sample: C.sample('car.webp'), doc }, async ([f]) => { doc = null; edit(f, await toCanvas(f)) });
-  const Z = { exp: 0, con: 0, hi: 0, sh: 0, sat: 0, temp: 0, sharp: 0, vig: 0 };
-  const apply = (c, v) => {
-    const w = c.width, H = c.height, o = canvas(w, H), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); const lut = new Float32Array(256), g = 2 ** (v.exp / 60), con = v.con / 100;
-    for (let i = 0; i < 256; i++) { let a = i / 255 * g; a = a > 1 ? 1 : a; const lo = (1 - a) ** 2 * a * 2.6, hi = a * a * (1 - a) * 2.6; a += v.sh / 100 * lo * .55 + v.hi / 100 * hi * .55; const s = a * a * (3 - 2 * a); a = con >= 0 ? a + (s - a) * con * 1.3 : a + (.5 + (a - .5) * .5 - a) * -con; lut[i] = Math.min(1, Math.max(0, a)) * 255 }
-    const sat = 1 + v.sat / 100, tr = 1 + v.temp / 420, tb = 1 - v.temp / 420, R2 = (w * w + H * H) / 4;
-    for (let y0 = 0; y0 < H; y0 += 512) {
-      const n = Math.min(512, H - y0), im = x.getImageData(0, y0, w, n), d = im.data; for (let y = 0, i = 0; y < n; y++) { const dy = y + y0 - H / 2; for (let X = 0; X < w; X++, i += 4) { let r = lut[d[i]] * tr, gg = lut[d[i + 1]], b = lut[d[i + 2]] * tb; const l = r * .299 + gg * .587 + b * .114; r = l + (r - l) * sat; gg = l + (gg - l) * sat; b = l + (b - l) * sat; if (v.vig) { const q = 1 - v.vig / 100 * .85 * Math.pow((dy * dy + (X - w / 2) ** 2) / R2, 1.4); r *= q; gg *= q; b *= q } d[i] = r; d[i + 1] = gg; d[i + 2] = b } } x.putImageData(im, 0, y0)
-    }
-    if (v.sharp) { const b = canvas(w, H), y = b.getContext('2d', { willReadFrequently: true }), rad = Math.max(.7, Math.max(w, H) / 1500); drawWith(y, `blur(${rad}px)`, o, 0, 0, w, H); const a = v.sharp / 45; for (let y0 = 0; y0 < H; y0 += 512) { const n = Math.min(512, H - y0), A = x.getImageData(0, y0, w, n), B = y.getImageData(0, y0, w, n).data, d = A.data; for (let i = 0; i < d.length; i++) if (i % 4 !== 3) { const e = d[i] - B[i]; d[i] += Math.abs(e) < 2 ? 0 : e * a } x.putImageData(A, 0, y0) } } return o
-  };
-  const auto = c => { const s = fit(c, 260), d = s.getContext('2d').getImageData(0, 0, s.width, s.height).data, hist = new Uint32Array(256); let n = 0, S = 0, rs = 0, bs = 0, sum = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const l = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114 | 0; hist[l]++; n++; sum += l; S += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); rs += d[i]; bs += d[i + 2] } const pct = p => { let a = 0; for (let i = 0; i < 256; i++) { a += hist[i]; if (a >= n * p) return i } return 255 }, hi = pct(.985), lo = pct(.015), mean = sum / n; return { ...Z, exp: Math.round(clamp(Math.log2(clamp(236 / Math.max(hi, 40), .8, 1.9)) * 60 * .8 + (112 - mean) * .16, -25, 55)), con: Math.round(clamp((200 - (hi - lo)) * .3 + 10, 5, 45)), sh: Math.round(clamp((95 - mean) * .7, 0, 55)), hi: mean > 150 ? -22 : 0, sat: Math.round(clamp((62 - S / n) * .55, 4, 30)), temp: Math.round(clamp((bs - rs) / n * .35, -14, 14)), sharp: 26 } };
-  const LOOKS = [[t('Vif', 'Vivid'), { con: 22, sat: 38, sharp: 24 }], [t('Doux', 'Soft'), { con: -20, sh: 28, sat: -6, temp: 8 }], [t('Noir et blanc', 'Black and white'), { sat: -100, con: 26, sharp: 15 }], [t('Rétro', 'Retro'), { temp: 38, con: -14, sat: -24, vig: 34 }], [t('Froid', 'Cool'), { temp: -34, con: 12, sat: -8 }], [t('Cinéma', 'Cinema'), { con: 32, sat: -18, sh: 18, temp: 10, vig: 36 }]];
-  function edit(f, src, keep) {
-    const { stage, side, ws } = layout(root), prev = fit(src, 1300), pv = copyOf(prev), view = h('div.view', compare(copyOf(prev), pv)); stage.append(view); ws.take = async ([q]) => { try { edit(q, await toCanvas(q)) } catch (e) { fail(e) } }; let v = keep || auto(prev), type = f.type === 'image/png' ? 'image/png' : 'image/jpeg', raf; const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const x = pv.getContext('2d'); x.clearRect(0, 0, pv.width, pv.height); x.drawImage(apply(prev, v), 0, 0) }) };
-    const N = { exp: [t('Lumière', 'Light'), -100], con: [t('Contraste', 'Contrast'), -100], sh: [t('Ombres', 'Shadows'), -100], hi: [t('Hautes lumières', 'Highlights'), -100], sat: [t('Couleurs', 'Colours'), -100], temp: [t('Chaleur', 'Warmth'), -100], sharp: [t('Netteté', 'Sharpness'), 0], vig: [t('Bords sombres', 'Dark edges'), 0] }, R = {};
-    for (const [a, [l, m]] of Object.entries(N)) R[a] = range(l, { min: m, max: 100, value: v[a] }, x => { v[a] = x; paint() }); const put = n => { v = n; for (const a in R) R[a].set(v[a]); paint() }; paint();
-    const mini = fit(src, 220), looks = h('div.looks', ...LOOKS.map(([n, q]) => h('button', { type: 'button', onclick: () => put({ ...Z, ...q }) }, apply(mini, { ...Z, ...q }), n))), shape = c => edit(f, c, v);
-    side.append(group(t('Cadre', 'Frame'), h('div.row', ibtn(CROP, t('Recadrer', 'Crop'), async () => { const c = await C.cropper(stage, src); if (c) shape(c) }), ibtn(I.rot, t('Tourner', 'Rotate'), () => shape(C.turn(src, 90))), ibtn('<path d="M12 3v18M8 7 3 17h5zM16 7l5 10h-5z"/>', t('Miroir', 'Flip'), () => shape(C.turn(src, 0, true))))), group(t('Filtres', 'Filters'), looks), group(t('Réglages', 'Adjustments'), h('div.row', btn(t('Automatique', 'Automatic'), () => put(auto(prev))), btn(t('Zéro', 'Reset'), () => put({ ...Z }), '.alt')), ...Object.values(R)), group(null, fmt(type, x => type = x), again(start)), work(t('Télécharger', 'Download'), async () => { await C.sleep(30); const o = apply(src, v); await save(await toBlob(o, type, .94), `${base(f.name)} ${t('amélioré', 'enhanced')}.${EXT[type]}`, { tool: k, thumb: o }) }, '.main'));
-  }
-  start();
 }
 
 /* ---------- logo transparent ---------- */
@@ -257,4 +209,4 @@ function profile(root, { k, doc }) {
   }
   start();
 }
-export default { 'remove-background': removeBg, 'upscale-image': upscale, 'compress-image': compressImg, 'convert-image': convertImg, 'blur-photo': blurPhoto, 'enhance-photo': enhance, 'transparent-logo': logo, 'transparent-signature': signature, 'profile-photo': profile };
+export default { 'remove-background': removeBg, 'upscale-image': upscale, 'compress-image': compressImg, 'convert-image': convertImg, 'blur-photo': flouter, 'enhance-photo': ameliorer, 'transparent-logo': logo, 'transparent-signature': signature, 'profile-photo': profile };
