@@ -34,6 +34,7 @@ say("4/6  Base de données (si on vous demande de confirmer : touche Y puis Entr
 run(["wrangler", "d1", "migrations", "apply", "cutova-stats", "--remote"]);
 
 say("5/6  Construction et envoi du site");
+run(["wrangler", "deploy", "--config", "mailer/wrangler.toml"]);
 execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...vars, STRICT_DEPLOY: "1", CUTOVA_PRODUCTION: "1" } });
 run(["wrangler", "pages", "deploy", "dist", "--project-name", "cutova", "--branch", "main", "--commit-dirty=true"]);
 
@@ -52,5 +53,6 @@ for (let i = 0; i < 12; i++) {
 const secrets = ask(["wrangler", "pages", "secret", "list", "--project-name", "cutova"]).text;
 const missing = [["RESEND_API_KEY", "comptes et partage"], ["STRIPE_SECRET_KEY", "paiement"], ["AI_API_KEY", "IA pour CV"]].filter(([key]) => !secrets.includes(key));
 if (missing.length) console.log(`Pas encore ouvert, clé à ajouter (DEPLOY.md) : ${missing.map(([, what]) => what).join(", ")}.`);
+if (!/OWNER_EMAIL/.test(ask(["wrangler", "secret", "list", "--config", "mailer/wrangler.toml"]).text)) console.log("Formulaire de contact : adresse de réception à ajouter (mailer/wrangler.toml).");
 if (bad.length) { say(`Le site est envoyé, mais ces pages ne répondent pas comme prévu :\n${bad.join("\n")}`); process.exit(1); }
 say(`C'est en ligne : ${vars.SITE_URL}`);

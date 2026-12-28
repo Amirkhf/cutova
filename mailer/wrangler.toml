@@ -1,0 +1,24 @@
+# Envoi des messages du formulaire de contact. Mis en ligne par scripts/deploy.mjs, avant le site.
+# Destinataire, une seule fois : npx wrangler secret put OWNER_EMAIL --config mailer/wrangler.toml
+name = "cutova-mailer"
+main = "index.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["contact@cutova.app"]
+
+[[ratelimits]]
+name = "PER_CLIENT"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "TOTAL"
+namespace_id = "1002"
+simple = { limit = 20, period = 60 }

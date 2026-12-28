@@ -16,6 +16,11 @@ migrations_dir = "migrations"
 binding = "FILES"
 bucket_name = "cutova-projects"
 
+# Envoi des messages du formulaire de contact : programme `mailer/`, à mettre en ligne avant le site.
+[[services]]
+binding = "MAILER"
+service = "cutova-mailer"
+
 # Variables publiques (pas des secrets). Avec ce fichier, Cloudflare Pages le prend comme source de vérité.
 [vars]
 NODE_VERSION = "22"
