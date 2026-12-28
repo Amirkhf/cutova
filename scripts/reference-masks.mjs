@@ -1,7 +1,7 @@
 /**
  * Masques de référence BiRefNet_lite à 1024×1024, calculés avec onnxruntime-node (natif,
  * pas de limite mémoire wasm32 de 4 Go). Étalon de qualité pour le chemin WASM navigateur
- * (IoU / erreur moyenne : scripts/bench/compare-candidates.mjs).
+ * (IoU : tests/e2e/wasm-inference.spec.ts).
  *
  * Entrées : toutes les photos `tests/images/*.jpg` (sources : tests/images/SOURCES.md).
  * Sorties : tests/reference/<photo>.png (masque niveaux de gris 1024×1024) + reference.json

@@ -17,7 +17,7 @@ test("WASM (?engine=wasm) : 3 images → vrai masque", async ({ page, baseURL })
   const violations = trackNetwork(page, allowedHosts(baseURL!));
   const results: { image: string; engine: string | null; elapsedMs: number }[] = [];
   for (const image of IMAGES) {
-    await page.goto("/?engine=wasm");
+    await page.goto("/classic/tools/remove-background/?engine=wasm");
     const r = await runCutout(page, image);
     expect(r.engine).toBe("wasm");
     results.push({ image: path.basename(image), ...r });
@@ -28,5 +28,5 @@ test("WASM (?engine=wasm) : 3 images → vrai masque", async ({ page, baseURL })
 
 test("capture de l'écran principal", async ({ page }) => {
   await page.goto("/");
-  await page.screenshot({ path: "docs/review/deployed-home.png", fullPage: false });
+  await page.screenshot({ path: "tests/screenshots/deployed-home.png", fullPage: false });
 });

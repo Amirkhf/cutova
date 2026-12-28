@@ -1,3 +1,3 @@
-# Images de la vitrine de l'accueil
+# Images des modèles de design
 
-Sources et licences : voir `public/examples/SOURCES.md` (même liste pour les exemples, la démo et la galerie).
+Sources et licences : voir `public/examples/SOURCES.md`.
