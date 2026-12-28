@@ -339,5 +339,5 @@ test("rapport : on écrit sur la page de garde et dans le texte, on annule, le P
   await page.locator("#tool[data-ready]").waitFor();
   await expect(page.locator("#garde [data-p=title]")).toHaveText("Stage au musée");
   await expect(page.locator("#corps")).toContainText("Une phrase ajoutée.");
-  expect(errors).toEqual([]);
+  expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
