@@ -40,7 +40,7 @@ describe("safeState", () => {
     expect(s.s).toMatchObject({ ord: "exp edu", off: "" });
   });
   it("rapport : le texte est nettoyé", () => {
-    expect(safeState("write-document", { html: "<p>a</p><script>x</script>", font: "Lora", cover: true, x: { y: 1 } }, clean)).toEqual({ html: "<p>a</p>", title: "", sub: "", by: "", info: "", font: "Lora", cover: true });
+    expect(safeState("write-document", { html: "<p>a</p><script>x</script>", font: "Lora", cover: true, tpl: "<b>", size: 900, x: { y: 1 } }, clean)).toEqual({ html: "<p>a</p>", title: "", sub: "", by: "", info: "", font: "Lora", cover: true, tpl: "sobre", size: 15 });
   });
   it("design : les images viennent du document ou de ce site, jamais d'une autre adresse", () => {
     vi.stubGlobal("location", { origin: "https://cutova.app" });

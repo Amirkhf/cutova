@@ -78,7 +78,7 @@ test("recherche de l'en-tête : outils et modèles en images, clavier, faute de 
 
 test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/lettre-de-motivation/", "/fr/outils/facture-devis/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
+  for (const url of ["/fr/", "/fr/modeles/", "/fr/outils/", "/fr/outils/creer-cv/", "/fr/outils/lettre-de-motivation/", "/fr/outils/facture-devis/", "/fr/outils/rapport-document/", "/fr/outils/montage-video/", "/fr/compte/", "/fr/confidentialite/"]) {
     await page.goto(url);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
   }
@@ -98,7 +98,7 @@ for (const tool of TOOLS) {
     if (!SPECIAL.includes(tool.id)) {
       if (await page.locator(".drop").count()) await example(page);
       await expect(page.locator(".busy")).toHaveCount(0, { timeout: 60_000 });
-      expect((await (["cv", "letter", "invoice"].includes(tool.id) ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
+      expect((await (["cv", "letter", "invoice", "document"].includes(tool.id) ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
     }
     // Sans serveur, la page demande quand même qui est connecté : ce n'est pas une erreur de l'outil.
     expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
@@ -309,4 +309,35 @@ test("photos libres : un refus passager est réessayé tout seul", async ({ page
   await page.getByLabel("Chercher une photo libre").first().press("Enter");
   await expect(page.locator(".side")).toContainText("Photos du domaine public", { timeout: 15_000 });
   expect(asked).toBe(3);
+});
+
+test("rapport : on écrit sur la page de garde et dans le texte, on annule, le PDF suit", async ({ page }) => {
+  const errors = watch(page);
+  await open(page, "document");
+  await page.locator("[data-a=tpl][data-v=cote]").click();
+  await page.locator("#garde [data-p=title]").fill("Stage au musée");
+  await expect(page.locator("#docname")).toHaveValue("Stage au musée");
+  await page.locator("#corps h2").first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Une phrase ajoutée.");
+  await expect(page.locator("#corps")).toContainText("Une phrase ajoutée.");
+  await page.locator("#cvrail [data-v=inserer]").click();
+  await page.locator("#panel [data-a=tableau]").click();
+  await page.locator("#corps td").first().click();
+  await page.locator("#tb [data-a=colonne]").click();
+  await expect(page.locator("#corps tr").first().locator("td")).toHaveCount(4);
+  await page.locator("#tb [data-a=sanstab]").click();
+  await expect(page.locator("#corps table")).toHaveCount(0);
+  await page.locator("#undo").click();
+  await expect(page.locator("#corps table")).toHaveCount(1);
+  await page.locator("#voir").click();
+  await expect(page.locator("#vues canvas")).toHaveCount(3);
+  await page.locator("#voir").click();
+  expect((await cvPdf(page)).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.locator("#tool[data-ready]").waitFor();
+  await expect(page.locator("#garde [data-p=title]")).toHaveText("Stage au musée");
+  await expect(page.locator("#corps")).toContainText("Une phrase ajoutée.");
+  expect(errors).toEqual([]);
 });

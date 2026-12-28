@@ -279,6 +279,25 @@ test("lettre et facture : enregistrées en ligne avec leur modèle, vues par lie
   }
 });
 
+test("rapport : page de garde et texte enregistrés en ligne, vus par lien sans pouvoir changer", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const lea = await person(browser, "Léa");
+  await lea.goto(`${BASE}/fr/outils/rapport-document/`);
+  await ready(lea);
+  await lea.locator("[data-a=tpl][data-v=biais]").click();
+  await lea.locator("#garde [data-p=title]").fill("Stage au musée");
+  await lea.locator("#corps p").first().fill("Trois mois à l'accueil.");
+  await lea.getByRole("button", { name: "Enregistrer en ligne" }).click();
+  await saved(lea);
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(await share(lea, "view"));
+  await ready(visitor);
+  await expect(visitor.locator("#garde [data-p=title]")).toHaveText("Stage au musée");
+  await expect(visitor.locator("#corps p").first()).toHaveText("Trois mois à l'accueil.");
+  await expect(visitor.locator("#hold")).toHaveAttribute("inert", "");
+  await expect(visitor.locator("#tb")).toBeHidden();
+});
+
 test("design actuel : enregistré puis rouvert à l'identique", async ({ browser }) => {
   test.setTimeout(90_000);
   const page = await person(browser, "Paul");

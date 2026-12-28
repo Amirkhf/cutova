@@ -97,9 +97,12 @@ test("CV : police des titres et du texte, dans le PDF", async ({ page }) => {
 test("document et lettre : la police choisie est dans le PDF", async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, "/fr/outils/rapport-document/");
-  await page.locator(".side .seg button", { hasText: "Style" }).click();
-  await choose(page, page.locator(".side .fontb"), "Merriweather");
-  expect((await fontsIn(page, (await download(page, () => main(page).click()))!)).join()).toMatch(/Merriweather/);
+  await page.locator("[data-a=police]").click();
+  await page.getByRole("dialog", { name: "Choisir une police" }).getByRole("searchbox").fill("Merriweather");
+  await page.getByRole("dialog", { name: "Choisir une police" }).getByRole("button", { name: "Merriweather", exact: true }).click();
+  await expect(page.locator("#corps")).toHaveCSS("font-family", /CuMerriweather/);
+  await page.locator("#dl").click();
+  expect((await fontsIn(page, (await download(page, () => page.locator("[data-a=pdf]").click()))!)).join()).toMatch(/Merriweather/);
   await open(page, "/fr/outils/lettre-de-motivation/");
   await page.locator("[data-a=p-gfont]").click();
   await page.getByRole("button", { name: "Toutes les polices, pour le texte" }).click();

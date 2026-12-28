@@ -1,0 +1,21 @@
+/* Rapport et document (rapport.js) : la page de garde, puis le texte, sur les feuilles de l'éditeur de CV. */
+#tool #cved.rap{
+#sheet{background:none;box-shadow:none}#garde>.pg,#corps,#vues canvas{box-shadow:0 2px 6px #0001,0 18px 50px #1311131f}#garde{margin-bottom:28px}#hold{border-top-width:96px}
+#corps{box-sizing:border-box;width:794px;min-height:1123px;padding:80px 80px 83px;background:#fff;color:#222;outline:0;cursor:text;font-size:var(--fs);line-height:var(--li);font-weight:400;letter-spacing:0;overflow-wrap:break-word;caret-color:#131113}
+#corps :is(h1,h2,h3){position:static;width:auto;max-width:none;font-family:inherit;font-weight:700;line-height:var(--lh);letter-spacing:0;text-align:inherit}
+/* le PDF additionne les marges de deux blocs qui se suivent, la page garde la plus grande : on les compte ici ensemble */
+#corps h1{font-size:1.75em;margin:1.257em 0 .286em;color:var(--dc)}#corps h2{font-size:1.32em;margin:1.364em 0 .379em;color:#222}#corps h3{font-size:1.1em;margin:1.636em 0 .4545em;color:#222}#corps :is(h1,h2,h3)+h2{margin-top:1.212em}#corps :is(h1,h2,h3)+h3{margin-top:1.455em}#corps>:first-child{margin-top:0}
+#corps p{margin:0 0 .7em;max-width:none}#corps :is(ul,ol){margin:0 0 .7em;padding-left:1.25em;list-style:disc}#corps ol{list-style:decimal}#corps li{margin:0 0 4px}#corps li::marker{color:var(--dc)}
+#corps img{display:block;max-width:100%;max-height:747px;height:auto;margin:8px auto 16px;border-radius:0}#corps hr{height:0;border:0;border-top:2px dashed #8f9b7e;margin:26px -80px}
+#corps table{border-collapse:collapse;width:100%;margin:8px 0 16px;table-layout:fixed}#corps td{border:1px solid #c3cbad;padding:7px 5px;vertical-align:top}#corps a{color:var(--dc);text-decoration:underline}#corps mark{background:#ffe98a;color:inherit}
+#corps blockquote{margin:5px 0 16px;padding:3px 0 3px 16px;border-left:4px solid var(--dc);font-style:italic}#corps [align=center]{text-align:center}#corps [align=right]{text-align:right}#corps [align=justify]{text-align:justify}
+#tb{top:76px;left:calc(432px + (100% - 432px)/2);translate:-50% 0;max-width:calc(100% - 456px)}.shut #tb{left:calc(84px + (100% - 84px)/2);max-width:calc(100% - 108px)}
+#tb select{flex:none;width:auto;height:38px;min-height:0;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-weight:600}#tab{display:flex;align-items:center}
+#vues{display:grid;gap:24px;justify-items:center;align-content:start;padding:36px 24px 84px}#vues canvas{width:min(100%,794px);height:auto;background:#fff}#vues[aria-busy=true]{opacity:.6;min-height:60%}
+#mots{padding:0 4px 0 14px;font-size:14px;color:var(--soft)}#voir[aria-pressed=true]{background:light-dark(#e7eacb,#5f6b51)}.wait{cursor:progress}
+.ti2{margin:22px 0 12px}.duos{margin:10px 0 18px}.pol{display:flex;justify-content:space-between;align-items:center}.pol span{color:var(--soft);font-size:14px}.pol b{font-size:18px;font-weight:400}.ins .tx{display:flex;align-items:center;gap:12px;font-weight:600}
+#modal .ch em{flex:none}#lien{width:300px;max-width:100%}#lien .cta{justify-content:center;margin:12px 0 0}#lien .alt{margin:8px 0 0}
+@container app (max-width:759px){#hold{border-width:20px 12px 170px}#tb,.shut #tb{translate:none;left:8px;right:8px;top:auto;max-width:none}#vues{padding:16px 12px 100px}#lien{width:100%}#dl span{display:none}#dl{padding:0 14px}}
+@container app (max-width:759px){&:not(.ecrit) #tb:not(:focus-within){display:none}}
+}
+#tool .ro #cved #corps{pointer-events:none}
