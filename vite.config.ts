@@ -92,7 +92,7 @@ function devApiMiddleware(): Connect.NextHandleFunction {
       return res.end('{"error":"period"}');
     }
     res.setHeader("X-Cutova-Demo", "1");
-    res.end(JSON.stringify({ ...aggregate(rows, period as Period, Date.now()), demo: true }));
+    res.end(JSON.stringify({ ...aggregate(rows, period as Period, Date.now(), rows[0]!.day), demo: true }));
   };
 }
 
