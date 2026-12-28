@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { lireDate, lireNombre, sommes } from "../../src/front/cv/calculs.js";
+import { lireDate, lireNombre, sansVide, sommes } from "../../src/front/cv/calculs.js";
 import { safeState } from "../../src/front/safe-state.js";
 
 it("nombres écrits sur la page : français, anglais, invalides", () => {
@@ -16,4 +16,7 @@ it("projet partagé : réglages de la lettre et de la facture nettoyés", () => 
   const s = safeState("cover-letter", { tpl: "x;y", hf: "../x", mv: { band: { "p:lbl.subj": { c: "red" }, "x{}": {} } }, lbl: { subj: "Sujet ", "a b": "x", inv: { a: 1 } } }, (x: string) => x);
   expect(s).toMatchObject({ own: true, tpl: "band", hf: "", mv: { band: { "p:lbl.subj": {} } }, lbl: { subj: "Sujet ", inv: "" } });
   expect(safeState("invoice-generator", { tpl: "azur", els: [{ k: "img", ref: "https://pirate.example/x.png" }] }, (x: string) => x)).toMatchObject({ tpl: "azur", els: [] });
+});
+it("blocs vides : retirés du PDF, les colonnes et les cellules restent", () => {
+  expect(sansVide({ content: ["", { text: "", margin: [0, 9, 0, 0] }, { stack: ["", "a", null] }, { columns: [null, { text: "" }] }, { table: { body: [["", "b"]] } }] })).toEqual({ content: [{ stack: [], margin: [0, 9, 0, 0] }, { stack: ["a"] }, { columns: [null, { text: "" }] }, { table: { body: [["", "b"]] } }] });
 });

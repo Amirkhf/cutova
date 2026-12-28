@@ -17,7 +17,7 @@ import { ANIMS, DEGRADES, FORMANIM, FORMES, FR, formeSvg, GRAPHES, ICONES, ILLUS
 import { COUV, uiBarre } from './icones.js';
 import { LOGOS } from './logos.js';
 import { BLOCS, blocSel, clair, dessin, EFFETS, EFFETS2, esc, fxObjet, fxTexte, IMG, places, PUCES, puces, src } from './pieces.js';
-import { marked, pages, PH, render } from './rendu.js';
+import { marked, mesurer, pages, PH, render } from './rendu.js';
 import './editeur.css';
 
 const TITRES_CV = { profile: 'Profil', exp: 'Expériences', edu: 'Formation', skills: 'Compétences', langs: 'Langues', hobbies: 'Centres d’intérêt', certs: 'Certifications' };
@@ -89,8 +89,8 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   function preparer() {
     const c = cleP(); if (prep === c) return; prep = c;
     (async () => {
-      const st = G ? null : versSt(S, 1), els = [...S.els, ...Object.values(S.mv?.[S.tpl] || {})].map(e => e.f).filter(Boolean); await C.needFonts([...(sorte() ? cvFonts(S.tpl, st.s) : [cvBase(S.tpl).f, cvBase(S.tpl).hf, ...(S.font || [])]), ...els]);
-      const ph = G ? await G.pret?.(S) : NEW[S.tpl] ? await cvReady(S.tpl, st.d, st.s) : null; if (mort) return; pret = { c, ph }; if (prep === c) prep = null; if (cleP() === c) { draw(); show(1) }
+      const st = G ? null : versSt(S, 1), els = [...S.els, ...Object.values(S.mv?.[S.tpl] || {})].map(e => e.f).filter(Boolean); const polices = [...(sorte() ? cvFonts(S.tpl, st.s) : [cvBase(S.tpl).f, cvBase(S.tpl).hf, ...(S.font || [])]), ...els]; await Promise.all([C.needFonts(polices), C.needItalics(polices)]);
+      const ph = G ? await G.pret?.(S) : NEW[S.tpl] ? await cvReady(S.tpl, st.d, st.s) : null; await mesurer([ph, IMG[S.img], st?.d.photo, st?.d.round]); if (mort) return; pret = { c, ph }; if (prep === c) prep = null; if (cleP() === c) { draw(); show(1) }
     })().catch(e => { prep = null; C.fail(e) });
   }
   function dessinerPage(scale) {

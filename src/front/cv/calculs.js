@@ -10,3 +10,16 @@ export function sommes(d) {
   const by = {}; let ht = 0; for (const r of d.rows) { const a = r2((+r.q || 0) * (+r.p || 0)), v = d.vat ? +r.v || 0 : 0; ht = r2(ht + a); by[v] = r2((by[v] || 0) + a) }
   const k = 1 - (+d.disc || 0) / 100, rem = r2(ht - ht * k), tv = Object.entries(by).map(([v, a]) => [+v, r2(a * k), r2(a * k * v / 100)]).filter(x => x[0]), ttc = r2(r2(ht - rem) + tv.reduce((s, x) => s + x[2], 0)), paid = Math.min(ttc, Math.max(0, r2(+d.paid || 0))); return { ht, rem, tv, ttc, paid, left: r2(ttc - paid) }
 }
+
+/** Description pdfmake sans ses blocs vides : dans le PDF, un texte vide prendrait la hauteur d'une ligne. */
+export function sansVide(n) {
+  if (!n || typeof n !== 'object') return n;
+  const plein = l => l.filter(x => x !== '' && x != null).map(sansVide);
+  if (Array.isArray(n)) return plein(n);
+  if (n.text === '' && n.margin) return { stack: [], margin: n.margin, ...(n.width === undefined ? {} : { width: n.width }) };
+  const r = { ...n };
+  for (const k of ['content', 'stack']) if (r[k]) r[k] = Array.isArray(r[k]) ? plein(r[k]) : sansVide(r[k]);
+  for (const k of ['columns', 'ul']) if (r[k]) r[k] = r[k].map(sansVide);
+  if (r.table) r.table = { ...r.table, body: r.table.body.map(l => l.map(sansVide)) };
+  return r;
+}

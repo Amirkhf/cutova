@@ -9,7 +9,7 @@ import { draft, word } from '../docs.js';
 import { epc, ibanOk, ibanShow, LETTERS, nextNo } from '../docs-more.js';
 import { noVat } from '../mentions.js';
 import { deep } from '../templates/cv-parts.js';
-import { iso, lireDate, lireNombre, r2, sommes } from './calculs.js';
+import { iso, lireDate, lireNombre, r2, sansVide, sommes } from './calculs.js';
 import { ui } from './formes.js';
 import { esc, IMG } from './pieces.js';
 import { metrics } from './rendu.js';
@@ -50,7 +50,7 @@ function lettreDef(S, k, { at, m, l }) {
   else if (lay === 'side') { marge = [212, 60, 48, 46]; large = 335; fond = p => ({ canvas: [{ type: 'rect', x: 0, y: 0, w: 176, h: 841, color: c }] }); tete = [{ absolutePosition: { x: 24, y: 62 }, table: { widths: [130], body: [[{ stack: [nom({ fontSize: 21, color: on }), metier({ color: on, margin: [0, 6, 0, 18] }), ...con.map(x => ({ ...x, color: on, fontSize: 9, margin: [0, 0, 0, 5] }))] }]] }, layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 0, paddingTop: () => 0, paddingBottom: () => 0 } }] }
   else tete = [{ stack: [nom({ fontSize: 13 }), ...con.map(x => ({ ...x }))], margin: [0, 0, 0, 26] }];
   const droite = Math.round(large * .6), corps = d.body.map((x, i) => ({ text: m(`body.${i}`, x), margin: [0, 0, 0, z] }));
-  return { at, def: { pageSize: 'A4', pageMargins: marge, info: { title: d.subj, author: d.name }, defaultStyle: { font: f, fontSize: z, lineHeight: 1.28, color: '#222222' }, background: fond, content: [...tete, off('to') ? '' : { stack: d.to.map((x, i) => ({ text: m(`to.${i}`, x) })), margin: [droite, 0, 0, 16] }, off('when') ? '' : { text: m('when', quand(S)), margin: [droite, 0, 0, 24] }, off('subj') || !d.subj ? '' : { text: [{ text: l('subj', t('Objet : ', 'Subject: ')), bold: true }, { text: m('subj', d.subj), bold: true }], margin: [0, 0, 0, 16] }, ...corps, ph ? { image: ph, width: 130, margin: [droite, 8, 0, 0] } : '', { text: m('sign', d.sign || d.name), bold: true, margin: [droite, ph ? 0 : 22, 0, 0] }] } };
+  return { at, def: sansVide({ pageSize: 'A4', pageMargins: marge, info: { title: d.subj, author: d.name }, defaultStyle: { font: f, fontSize: z, lineHeight: 1.28, color: '#222222' }, background: fond, content: [...tete, off('to') ? '' : { stack: d.to.map((x, i) => ({ text: m(`to.${i}`, x) })), margin: [droite, 0, 0, 16] }, off('when') ? '' : { text: m('when', quand(S)), margin: [droite, 0, 0, 24] }, off('subj') || !d.subj ? '' : { text: [{ text: l('subj', t('Objet : ', 'Subject: ')), bold: true }, { text: m('subj', d.subj), bold: true }], margin: [0, 0, 0, 16] }, ...corps, ph ? { image: ph, width: 130, margin: [droite, 8, 0, 0] } : '', { text: m('sign', d.sign || d.name), bold: true, margin: [droite, ph ? 0 : 22, 0, 0] }] }) };
 }
 const lettre = {
   modeles: modeles(LETTRE), base: base(LETTRE), police: ['name'], une: true, cle: 'lettre', rail: ['modeles', 'infos', 'elements', 'texte', 'importer', 'connect', 'mescv'],
@@ -99,7 +99,7 @@ function factureDef(S, k, { at, m, l, edit }, logo) {
   const total = (key, fr, en, v, gros, apres = '') => { const o = { bold: gros, color: gros ? (plein ? on : dk) : '#222222', fillColor: gros ? (plein ? c : mix(c, .86)) : undefined, fontSize: z(gros ? 12 : 10) }; return [{ text: [l(key, t(fr, en)), apres], ...o }, { text: v, alignment: 'right', ...o }] };
   const espace = (h, v) => ({ paddingTop: () => v, paddingBottom: () => v - 1, paddingLeft: () => h, paddingRight: () => h });
   const qr = d.cur === 'EUR' && s.left > 0 && ibanOk(d.iban) && d.qr !== false && globalThis.qrcode;
-  return { at, def: {
+  return { at, def: sansVide({
     pageSize: 'A4', pageMargins: [tete === 'bar' ? 58 : 46, 46, 46, 56], info: { title: `${T} ${d.no}` }, defaultStyle: { font: F, fontSize: z(10), lineHeight: 1.2, color: '#222222' },
     background: p => ({ canvas: [tete === 'bar' ? { type: 'rect', x: 0, y: 0, w: 14, h: 841, color: c } : band && p === 1 ? { type: 'rect', x: 0, y: 0, w: 596, h: 60 + Math.max(z(33.6) * haut(HF, 1) + z(12) * haut(F) * (d.due ? 3 : 2), (logo && im ? logo.h + 10 : 0) + 3 + z(15.6) * haut(HF, 1) + z(12) * haut(F) * (d.from.length - 1)), color: c } : { type: 'rect', x: 0, y: 0, w: .01, h: .01, color: '#ffffff' }] }),
     content: [
@@ -111,7 +111,7 @@ function factureDef(S, k, { at, m, l, edit }, logo) {
       inv && d.iban ? { unbreakable: true, margin: [0, 0, 0, 16], columnGap: 14, columns: [qr ? { width: 84, svg: qrSvg(epc({ name: d.from[0], iban: d.iban, bic: d.bic, amount: s.left, ref: `${T} ${d.no}` })) } : null, { width: '*', stack: [{ text: l('pay', t('Payer par virement', 'Pay by bank transfer')), bold: true, margin: [0, 0, 0, 3] }, `IBAN : ${ibanShow(d.iban)}`, d.bic ? `BIC : ${d.bic}` : '', `${t('Référence', 'Reference')} : ${d.no}`, qr ? { text: t('Ou scannez le code avec l’application de votre banque.', 'Or scan the code with your banking app.'), color: '#555555', fontSize: z(9), margin: [0, 4, 0, 0] } : ''] }].filter(Boolean) } : '',
       d.note && !off('note') ? { text: m('note', d.note), color: '#555555', fontSize: z(9.5) } : '', !inv ? { text: l('bon', t('Bon pour accord, date et signature :', 'Approved by, date and signature:')), margin: [0, 26, 0, 0], bold: true } : ''
     ]
-  } };
+  }) };
 }
 const TAUX = [20, 10, 5.5, 2.1, 0, 21, 12, 6, 8.1, 2.6, 3.8, 19, 7];
 const facture = {

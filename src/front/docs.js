@@ -4,6 +4,7 @@ import { deep, hidden, sorted } from './templates/cv-parts.js';
 import { picker } from './templates/picker.js';
 import { PEOPLE } from './templates/people.js';
 import { clean, MORE_PLANS, readDoc } from './docs-more.js';
+import { sansVide } from './cv/calculs.js';
 const { h, t, I, btn, ibtn, work, range, select, seg, color, check, text, group, layout, toCanvas, canvas, save, fail, toast, lib, openPdf, pageCanvas, debounce, lab, esc } = C;
 const FO = { Schibsted: ['400', '700', '400i'], Poppins: ['400', '700', '400i'], Lora: ['400', '700', '400i'], Playfair: ['400', '700', '400'] };
 const b64 = b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(0, u.subarray(i, i + 32768)); return btoa(s) };
@@ -55,7 +56,7 @@ export const cvDef = (d, s, photo) => NEW[s.tpl] ? cvNew(s.tpl, d, s, photo) : c
 /** Couleur et polices d'un modèle. */
 export const cvBase = id => NEW[id] ? { col: NEW[id].col, f: NEW[id].f, hf: NEW[id].hf || NEW[id].f, ph: !!NEW[id].ph } : { col: CV[id][4], f: CV[id][2], hf: CV[id][3], ph: CV[id][1] !== 'ats' };
 /** Le CV en PDF. `s.tpl` : numéro (15 premiers modèles) ou nom (templates/cv.js). */
-export async function cvPdf(d, s) { await mk(); if (!NEW[s.tpl]) { await addFonts([s.f, s.hf].filter(Boolean)); return pdf(cvDoc(d, s)) } await addFonts(cvFonts(s.tpl, s)); return pdf(cvNew(s.tpl, d, s, await cvReady(s.tpl, d, s))) }
+export async function cvPdf(d, s) { await mk(); if (!NEW[s.tpl]) { await addFonts([s.f, s.hf].filter(Boolean)); return pdf(sansVide(cvDoc(d, s))) } await addFonts(cvFonts(s.tpl, s)); return pdf(sansVide(cvNew(s.tpl, d, s, await cvReady(s.tpl, d, s)))) }
 const entry = (e, on, del, L, up) => { const c = h('div.card2', text(L[0], e.role, v => { e.role = v; on() }), text(L[1], e.place, v => { e.place = v; on() }), text(t('Dates', 'Dates'), e.dates, v => { e.dates = v; on() }), text(t('Détails, un par ligne', 'Details, one per line'), e.text, v => { e.text = v; on() }, { rows: 3 }), h('div.row', up && h('button.mini', { type: 'button', onclick: up }, t('Monter', 'Move up')), h('button.mini', { type: 'button', onclick: del }, t('Retirer', 'Remove')))); return c };
 export async function roundPic(u) { const im = new Image(); im.src = u; await im.decode(); const s = Math.min(im.width, im.height), c = canvas(500, 500), x = c.getContext('2d'); x.beginPath(); x.arc(250, 250, 250, 0, 7); x.clip(); x.drawImage(im, (im.width - s) / 2, Math.max(0, (im.height - s) * .3), s, s, 0, 0, 500, 500); const q = canvas(420, 520), y = q.getContext('2d'), k = Math.max(420 / im.width, 520 / im.height); y.drawImage(im, (420 - im.width * k) / 2, (520 - im.height * k) * .3, im.width * k, im.height * k); return { round: c.toDataURL('image/png'), photo: q.toDataURL('image/jpeg', .9) } }
 const WHO = ['vente', 'cadre', '', 'tech', 'presse', 'sante', 'metier'];

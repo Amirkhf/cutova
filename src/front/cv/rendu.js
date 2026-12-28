@@ -9,9 +9,14 @@ const R = PW / 595.28, SVG = 'http://www.w3.org/2000/svg', STYLE = ['font', 'fon
 const el = (tag, css, ...kids) => { const e = document.createElement(tag); if (css) e.style.cssText = css; e.append(...kids.filter(Boolean)); return e };
 const px = v => +(v * R).toFixed(2) + 'px', her = (n, i) => { const o = { ...i }; for (const k of STYLE) if (n[k] !== undefined) o[k] = n[k]; return o };
 
-/** Hauteur au-dessus et au-dessous de la ligne de base, pour une taille de 1. */
+/** Hauteur au-dessus et au-dessous de la ligne de base, pour une taille de 1. Gardée seulement une fois la police chargée : `fonts.check` répond oui pour une police encore inconnue. */
 const metric = {}; let ctx;
-export const metrics = (f, b, i) => { const k = `${i ? 'italic ' : ''}${b ? 700 : 400} 100px "Cu${f}"`; if (metric[k]) return metric[k]; ctx ||= canvas(4, 4).getContext('2d'); ctx.font = k; const m = ctx.measureText('Hg'), r = [m.fontBoundingBoxAscent / 100, m.fontBoundingBoxDescent / 100]; if (document.fonts.check(k)) metric[k] = r; return r };
+const chargee = f => [...document.fonts].some(x => x.status === 'loaded' && x.family.replace(/["']/g, '') === 'Cu' + f);
+export const metrics = (f, b, i) => { const k = `${i ? 'italic ' : ''}${b ? 700 : 400} 100px "Cu${f}"`; if (metric[k]) return metric[k]; ctx ||= canvas(4, 4).getContext('2d'); ctx.font = k; const m = ctx.measureText('Hg'), r = [m.fontBoundingBoxAscent / 100, m.fontBoundingBoxDescent / 100]; if (chargee(f) && document.fonts.check(k)) metric[k] = r; return r };
+
+/** Hauteur des images, pour une largeur de 1 : lue avant de dessiner, sinon la page se mesurerait sans elles. */
+const formats = new Map();
+export const mesurer = l => Promise.all(l.filter(u => typeof u === 'string' && !formats.has(u)).map(async u => { const o = new Image(); o.src = u; await o.decode().catch(() => { }); if (o.width) formats.set(u, o.height / o.width) }));
 
 /** Données marquées : un signe invisible après chaque texte dit d'où il vient. */
 export function marked(d) {
@@ -44,7 +49,8 @@ export function render(def, { at, photo, edit = false, cle = keyOf }) {
     }
     if (found.size) keys.set(e, found); return e
   }
-  const svgBox = (w, h, body) => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', w * R); s.setAttribute('height', h * R); s.setAttribute('class', 'dr1'); s.innerHTML = body; return s };
+  /* Un trait à plat a une épaisseur nulle : le navigateur ne le dessinerait pas. On lui donne 1 point, repris par la marge. */
+  const svgBox = (w, h, body) => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', w * R); s.setAttribute('height', h * R); if (w < 1 || h < 1) { const W = Math.max(w, 1), H = Math.max(h, 1); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('width', W * R); s.setAttribute('height', H * R); s.style.margin = `0 ${px(w - W)} ${px(h - H)} 0` } s.setAttribute('class', 'dr1'); s.innerHTML = body; return s };
   function dessin(v) {
     let w = 0, h = 0; const c = v => `fill="${v.color || 'none'}"${v.fillOpacity != null ? ` fill-opacity="${v.fillOpacity}"` : ''}${v.lineColor || v.type === 'line' ? ` stroke="${v.lineColor || '#000000'}" stroke-width="${v.lineWidth ?? 1}"` : ''}${v.dash ? ` stroke-dasharray="${v.dash.length} ${v.dash.space ?? v.dash.length}"` : ''}${v.lineCap ? ` stroke-linecap="${v.lineCap}"` : ''}${v.lineJoin ? ` stroke-linejoin="${v.lineJoin}"` : ''}`, max = (a, b) => { w = Math.max(w, a); h = Math.max(h, b) };
     const body = v.map(v => { switch (v.type) { case 'rect': max(v.x + v.w, v.y + v.h); return `<rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${v.r || 0}" ${c(v)}/>`; case 'line': max(Math.max(v.x1, v.x2), Math.max(v.y1, v.y2)); return `<path d="M${v.x1} ${v.y1}L${v.x2} ${v.y2}" ${c(v)}/>`; case 'ellipse': max(v.x + v.r1, v.y + (v.r2 || v.r1)); return `<ellipse cx="${v.x}" cy="${v.y}" rx="${v.r1}" ry="${v.r2 || v.r1}" ${c(v)}/>`; case 'polyline': v.points.forEach(p => max(p.x, p.y)); return `<path d="M${v.points.map(p => p.x + ' ' + p.y).join('L')}${v.closePath ? 'Z' : ''}" ${c(v)}/>`; default: return '' } }).join('');
@@ -53,7 +59,7 @@ export function render(def, { at, photo, edit = false, cle = keyOf }) {
   function image(n) {
     const o = document.createElement('img'); o.alt = ''; o.draggable = false; o.className = 'dr1';
     if (n.svg) o.src = 'data:image/svg+xml,' + encodeURIComponent(n.svg.replace(MARK, '').replaceAll('font-family="DMMono"', 'font-family="DMMono,monospace"')); else o.src = n.image;
-    const c = n.cover, m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(n.svg || ''), w = c?.width || n.width, h = c?.height || n.height || (m && w * m[2] / m[1]);
+    const c = n.cover, m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(n.svg || ''), w = c?.width || n.width, h = c?.height || n.height || (m && w * m[2] / m[1]) || w * formats.get(n.image);
     o.style.cssText = `width:${px(w)};${h ? `height:${px(h)};` : ''}${c ? `object-fit:cover;object-position:center ${c.valign === 'top' ? 'top' : 'center'};` : ''}${n.opacity != null ? `opacity:${n.opacity};` : ''}`;
     if (n.image && [photo].flat().includes(n.image)) { o.dataset.b = 'ph'; o.className += ' ph' } return o;
   }
@@ -70,8 +76,8 @@ export function render(def, { at, photo, edit = false, cle = keyOf }) {
     else if (n.stack) e = pile(n.stack, i);
     else if (n.table) e = table(n, i);
     else if (n.ul) { const [A] = metrics(i.font, i.bold, i.italics), fs = i.fontSize, r = fs / 6; e = el('div'); for (const x of n.ul) { const li = el('div', `position:relative;padding-left:${px(fs * .98)}`), t = noeud(x, i), y = A * fs - fs / 3, c = n.markerColor || i.color, m = svgBox(r * 2.2, r * 2.2, n.type === 'square' ? `<rect width="${r * 2}" height="${r * 2}" fill="${c}"/>` : `<circle cx="${r * 1.1}" cy="${r * 1.1}" r="${r}" ${n.type === 'circle' ? `fill="none" stroke="${c}" stroke-width=".8"` : `fill="${c}"`}/>`); m.classList.add('mk'); m.style.cssText = `position:absolute;left:0;top:${px(y - r)}`; li.className = 'li1'; if (n.type !== 'none') li.append(m); li.append(t); e.append(tie(li)) } tie(e) }
-    else if (n.canvas) e = el('div', '', dessin(n.canvas));
-    else if (n.svg || n.image) e = el('div', `text-align:${i.alignment || 'left'}`, image(n));
+    else if (n.canvas) e = el('div', 'line-height:0', dessin(n.canvas));
+    else if (n.svg || n.image) e = el('div', `line-height:0;text-align:${i.alignment || 'left'}`, image(n));
     else if (n.text !== undefined) e = texte(n, i);
     else return null;
     if (n.image && n.width && !n.absolutePosition) e.style.minWidth = px(n.width);
@@ -100,7 +106,8 @@ export function render(def, { at, photo, edit = false, cle = keyOf }) {
 export function pages(r, one) {
   const { el: pg, body } = r, k = pg.getBoundingClientRect().width / PW || 1, y0 = pg.getBoundingClientRect().top, box = e => { const b = e.getBoundingClientRect(); return [(b.top - y0) / k, (b.bottom - y0) / k] };
   const flow = [...body.querySelectorAll('.tx1,.dr1')].filter(e => { for (let x = e; x !== body; x = x.parentNode) if (x.style.position === 'absolute' && !x.classList.contains('mk')) return false; return true }), low = () => flow.reduce((a, e) => Math.max(a, box(e)[1]), 0);
-  if (low() <= r.limit + 1) return 1; if (one) return 2;
+  /* sur une page : un peu de marge, sinon le PDF, arrondi autrement, passerait à deux pages et réduirait le texte */
+  if (low() <= r.limit + (one ? -2 : 1)) return 1; if (one) return 2;
   const seen = new Set();
   for (const t of flow) {
     let e = t.closest('.hl') || (t.closest('.ce1')?.rang?.reduce((a, x) => box(x)[1] > box(a)[1] ? x : a)) || t.closest('.ub') || t.closest('.li1') || t; if (seen.has(e)) continue; seen.add(e);
