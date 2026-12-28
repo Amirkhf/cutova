@@ -15,6 +15,13 @@ const open = async (page: Page, id: string) => {
 };
 const example = (page: Page) => page.locator(".drop button", { hasText: /exemple/i }).click();
 const main = (page: Page) => page.locator("#tool .side .pill.main").last();
+/** Le CV se télécharge depuis la barre du haut, puis la fenêtre du choix de format. */
+const cvPdf = async (page: Page) => {
+  await page.locator("#dl").click();
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.locator("[data-a=pdf]").click()]);
+  return readFile(await file.path());
+};
+const infos = (page: Page) => page.locator("#cvrail [data-v=infos]").click();
 const download = async (page: Page) => {
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), main(page).click()]);
   return readFile(await file.path());
@@ -58,7 +65,7 @@ for (const tool of TOOLS) {
     if (!SPECIAL.includes(tool.id)) {
       if (await page.locator(".drop").count()) await example(page);
       await expect(page.locator(".busy")).toHaveCount(0, { timeout: 60_000 });
-      expect((await download(page)).length).toBeGreaterThan(1000);
+      expect((await (tool.id === "cv" ? cvPdf : download)(page)).length).toBeGreaterThan(1000);
     }
     // Sans serveur, la page demande quand même qui est connecté : ce n'est pas une erreur de l'outil.
     expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
@@ -99,15 +106,17 @@ test("PDF : dessiner une signature, la poser, la retrouver après rechargement",
 
 test("CV : pas d'import d'ancien CV ; le texte reste après rechargement et la création arrive dans le Labo", async ({ page }) => {
   await open(page, "cv");
-  await expect(page.getByRole("button", { name: /Importer/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Contenu" }).click();
+  // « Importer » n'accepte que des images : jamais un ancien CV.
+  await page.locator("#cvrail [data-v=importer]").click();
+  await expect(page.locator("#panel")).not.toContainText(/ancien CV|importer (un|votre) CV/i);
+  await infos(page);
   await page.getByLabel("Prénom et nom").fill("Lina Essai");
   await page.waitForTimeout(500);
   const kept = page.evaluate(() => new Promise((ok) => addEventListener("lab", ok, { once: true })).then(() => true));
-  expect((await download(page)).toString("latin1")).toMatch(/^%PDF/);
+  expect((await cvPdf(page)).toString("latin1")).toMatch(/^%PDF/);
   await kept;
   await page.reload();
-  await page.getByRole("button", { name: "Contenu" }).click();
+  await infos(page);
   await expect(page.getByLabel("Prénom et nom")).toHaveValue("Lina Essai");
   await page.goto("/fr/");
   await expect(page.locator("#slides button")).toHaveCount(1);
@@ -173,7 +182,7 @@ test("rien ne part en ligne sans un clic : « Enregistrer en ligne » demande d'
   const sent: string[] = [];
   page.on("request", (r) => { if (r.method() !== "GET" && r.url().includes("/api/")) sent.push(r.url()); });
   await open(page, "cv");
-  await page.getByRole("button", { name: "Contenu" }).click();
+  await infos(page);
   await page.getByLabel("Prénom et nom").fill("Inès Morel");
   await page.waitForTimeout(2500);
   expect(sent.filter((u) => !u.includes("/event"))).toEqual([]);
