@@ -2,7 +2,7 @@
 import { C, imgSrc, INDEX, nm, svg, tool, url } from './views.js';
 
 // slug anglais : [nom court fr, phrase fr, nom court en, phrase en]
-const INFO = {
+export const INFO = {
   'remove-background': ['Supprimer le fond', 'Un PNG transparent en quelques secondes.', 'Remove background', 'A transparent PNG in a few seconds.'],
   'enhance-photo': ['Améliorer', 'Lumière, couleurs et netteté, à la main ou en un clic.', 'Enhance', 'Light, color and sharpness, by hand or in one click.'],
   'blur-photo': ['Flouter une zone', 'Cachez une plaque, un visage ou une adresse.', 'Blur an area', 'Hide a license plate, a face or an address.'],

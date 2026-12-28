@@ -1,4 +1,4 @@
-import { btn, h, t, ibtn, I, fail, lab, live } from './core.js';
+import { btn, h, t, ibtn, I, fail, lab, live, relay } from './core.js';
 import { L } from './chrome.js';
 import { C, HOME, nm, tool } from './views.js';
 import { seen } from './search.js';
@@ -11,7 +11,7 @@ export async function open(k, id, remote) {
   const host = document.getElementById('tool'), name = nm(tool(k), L), root = h('div.tl'), box = h('div.t-on', { hidden: true });
   const words = host.querySelector('.t-head>div') || h('div', h('h1', name)), more = host.querySelector('.t-more');
   host.replaceChildren(...[h('div.w', h('div.t-head', ibtn(I.left, t('Retour', 'Back'), () => { location.href = HOME[L] + '#outils' }), words, box), notice(), root), more].filter(Boolean));
-  seen(k); const doc = id ? await lab.get(id).catch(() => null) : null; let stop;
+  seen(k); const doc = id ? await lab.get(id).catch(() => null) : null; let stop; relay.via = doc && doc.k !== k ? [...doc.via || [], doc.k] : [];
   try {
     const q = new URL(location.href), tpl = q.searchParams.get('modele'), run = (await APPS[at(k)]()).default[k], mount = async (doc, far) => { if (typeof stop === 'function') stop(); live.remote = !!far; live.read = null; root.replaceChildren(); stop = await run(root, { k, name, doc, tpl: far ? null : tpl }) };
     // Enregistrer et partager : le module n'est chargé qu'au premier clic, ou pour ouvrir un projet en ligne.
