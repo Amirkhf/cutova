@@ -28,6 +28,8 @@ export interface R2Bucket {
 }
 
 export interface EdgeEnv {
+  /** Programme d'envoi des messages du formulaire de contact (liaison de service, mailer/). */
+  MAILER?: { fetch(url: string, init: RequestInit): Promise<Response> };
   /** Contenu des projets en ligne (liaison R2 "FILES"). */
   FILES?: R2Bucket;
   /** Stripe : clé secrète, secret du webhook et tarif de l'abonnement. Secrets CF Pages. */

@@ -5,6 +5,7 @@ import '../seo/seo.css';
 import './chrome.css';
 import './pages.css';
 import { track } from '../core/analytics/analytics.ts';
+import { api } from '../core/cloud/api.ts';
 import { accountHtml, footerHtml, headerHtml } from './views.js';
 import { initChrome, L } from './chrome.js';
 
@@ -15,14 +16,15 @@ if (!document.getElementById('head')) {
 initChrome();
 const account = document.getElementById('account');
 if (account) import('../ui/cloud/account-page.ts').then(m => m.mountAccount(account));
-const copy = document.querySelector('.contact button');
-if (copy) {
-  const text = copy.textContent;
-  copy.hidden = false;
-  copy.onclick = async () => {
-    const mail = document.querySelector('.contact-mail');
-    try { await navigator.clipboard.writeText(mail.textContent); copy.textContent = copy.dataset.copied; setTimeout(() => { copy.textContent = text }, 2000) }
-    catch { getSelection().selectAllChildren(mail) } // copie refusée : l'adresse est sélectionnée
-  };
-}
+const contact = document.querySelector('.contact');
+if (contact) contact.onsubmit = async e => {
+  e.preventDefault();
+  const send = contact.querySelector('button'), status = contact.querySelector('.contact-status'), body = Object.fromEntries(new FormData(contact));
+  send.disabled = true; status.textContent = '';
+  try {
+    await api('/contact', { method: 'POST', body });
+    contact.reset(); status.textContent = contact.dataset.sent.replace('{email}', () => body.email);
+  } catch (error) { status.textContent = error.status === 429 ? contact.dataset.tooMany : contact.dataset.failed }
+  send.disabled = false;
+};
 track({ type: 'page_view' });

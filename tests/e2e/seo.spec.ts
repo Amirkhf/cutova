@@ -159,21 +159,28 @@ test("pages légales : complètes, liées depuis toutes les pages", async ({ pag
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
 
-for (const [home, contact, label, copied] of [["/fr/", "/fr/contact/", "Nous contacter", "Adresse copiée"], ["/", "/contact/", "Contact us", "Address copied"]] as const) {
-  test(`${label} : dans le menu, l'adresse s'écrit et se copie`, async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+for (const [home, contact, label, sent, failed] of [["/fr/", "/fr/contact/", "Nous contacter", "Message envoyé. Nous répondrons à lea@exemple.fr.", "Le message n'est pas parti"], ["/", "/contact/", "Contact us", "Message sent. We will reply to lea@exemple.fr.", "The message was not sent"]] as const) {
+  test(`${label} : en bas seulement, le formulaire envoie et ne perd rien en cas d'échec`, async ({ page }) => {
+    let status = 502, body: unknown;
+    await page.route("**/api/contact", (r) => { body = r.request().postDataJSON(); return r.fulfill({ status, json: status === 200 ? { status: "sent" } : { error: "not_sent" } }); });
     await page.goto(home);
-    await page.locator("#nav a", { hasText: label }).click();
+    await expect(page.locator(`header a[href="${contact}"]`)).toHaveCount(0);
+    await page.locator("footer a", { hasText: label }).click();
     await expect(page).toHaveURL(contact);
-    await expect(page.locator("h1")).toHaveText(label);
-    await expect(page.locator(".contact .btn-primary")).toHaveAttribute("href", "mailto:contact@cutova.app");
-    await page.locator(".contact button").click();
-    await expect(page.locator(".contact button")).toHaveText(copied);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("contact@cutova.app");
-    await page.setViewportSize({ width: 360, height: 780 });
-    await page.locator("#burger").click();
-    await expect(page.locator(`#megain a[href="${contact}"]`)).toBeVisible();
-    await expect(page.locator(`footer a[href="${contact}"]`)).toHaveCount(1);
+    const button = page.locator(".contact button"), message = page.locator("textarea");
+    await button.click(); // champs vides : le navigateur refuse
+    expect(body).toBeUndefined();
+    await page.locator("[name=email]").fill("lea@exemple.fr");
+    await page.locator("[name=subject]").fill("Question");
+    await message.fill("Bonjour");
+    await button.click();
+    await expect(page.locator(".contact-status")).toContainText(failed);
+    await expect(message).toHaveValue("Bonjour");
+    status = 200;
+    await button.click();
+    await expect(page.locator(".contact-status")).toHaveText(sent);
+    await expect(message).toHaveValue("");
+    expect(body).toEqual({ email: "lea@exemple.fr", subject: "Question", message: "Bonjour", website: "" });
   });
 }
 

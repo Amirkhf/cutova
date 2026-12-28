@@ -59,7 +59,7 @@ export const DEMO=[['resume-builder','CV Lina Benali.pdf','Resume Lina Benali.pd
 export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
-  <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}<a href="${PAGE[L]}">${tt(L,"Modèles","Templates")}</a><a href="${CONTACT[L]}">${tt(L,"Nous contacter","Contact us")}</a></nav>
+  <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}<a href="${PAGE[L]}">${tt(L,"Modèles","Templates")}</a></nav>
   <div class="end"><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
