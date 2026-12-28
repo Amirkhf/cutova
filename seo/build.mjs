@@ -209,7 +209,8 @@ async function main() {
       const related = tool.related.map((id) => front.tool(toolById(id).en.slug));
       const more = [...(tool.guides ?? []).map((id) => pages.find((p) => p.id === id).locales[locale]).filter(Boolean).map((g) => ({ path: g.path, label: g.h1 })), ...(gallery.hasTemplates(slug) ? [{ path: gallery.PAGE[n], label: gallery.HEAD[n].h1 }] : [])];
       const example = tool.example ? front.shotHtml(slug, n, tool.example[n]) : "";
-      const help = `${example}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol><h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div>${more.length ? linkListHtml(more, "links") : ""}<a class="all" href="${INDEX[locale]}">${s.all}</a>`;
+      const bullets = (title, items) => items ? `<h2>${title}</h2><ul class="tips">${items[n].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+      const help = `${example}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol>${bullets(s.uses, tool.uses)}${bullets(s.limits, tool.limits)}<h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div>${more.length ? linkListHtml(more, "links") : ""}<a class="all" href="${INDEX[locale]}">${s.all}</a>`;
       await publish({ paths: pathsOf((l) => toolPath(tool, l)), locale, skip: "#tool", bodyClass: "in-tool", image: front.imgSrc(slug, n),
         main: front.toolHtml(tool.h1[n], `${tool.lead[n]} ${/gratuit|free/i.test(tool.h1[n]) ? (n ? "No account." : "Sans compte.") : free}`, front.moreHtml(s.help, help)),
         title: `${text.title} | Cutova`, description,

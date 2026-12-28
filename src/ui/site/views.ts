@@ -10,7 +10,7 @@ const STR = {
     faqTitle: "Questions fréquentes",
     faq: [["Cutova est-il vraiment gratuit ?", "Oui, tous les outils sont gratuits, sans filigrane et sans compte."], ["Où vont mes fichiers ?", "Ils restent sur votre appareil : le travail se fait dans votre navigateur. Vos créations récentes y sont gardées aussi, et vous pouvez les effacer quand vous voulez."], ["Est-ce que Cutova marche sur téléphone ?", "Oui, dans un navigateur récent. Le montage vidéo et les gros fichiers passent mieux sur un ordinateur."]],
     indexTitle: "Tous les outils", indexDesc: "Photo, PDF, documents, design et vidéo : choisissez une tâche, elle s'ouvre tout de suite.",
-    help: "Aide", steps: "Comment faire", related: "Outils proches",
+    help: "Aide", steps: "Comment faire", uses: "Quand s'en servir", limits: "Bon à savoir", related: "Outils proches",
     safeQ: "Mes fichiers sont-ils envoyés sur un serveur ?", safeA: "Non, le travail se fait dans votre navigateur, sur votre appareil. L'outil est gratuit et sans filigrane.",
    
   },
@@ -19,7 +19,7 @@ const STR = {
     faqTitle: "Frequently asked questions",
     faq: [["Is Cutova really free?", "Yes, every tool is free, with no watermark and no account."], ["Where do my files go?", "They stay on your device: the work happens in your browser. Your recent creations are kept there too, and you can erase them whenever you like."], ["Does Cutova work on a phone?", "Yes, in a recent browser. Video editing and large files are easier on a computer."]],
     indexTitle: "All tools", indexDesc: "Photo, PDF, documents, design and video: pick a task and it opens right away.",
-    help: "Help", steps: "How it works", related: "Related tools",
+    help: "Help", steps: "How it works", uses: "When to use it", limits: "Good to know", related: "Related tools",
     safeQ: "Are my files uploaded to a server?", safeA: "No, the work happens in your browser, on your device. The tool is free and adds no watermark.",
    
   },

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TOOLS } from "../../src/catalog.ts";
 import { TOOLS as MENU } from "../../src/front/views.js";
+import { noVat } from "../../src/front/mentions.js";
 import { hasTemplates, HEAD } from "../../src/front/templates/page.js";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -54,5 +55,18 @@ describe("fiches des outils", () => {
     }
     expect(hasTemplates("resume-builder")).toBe(true);
     expect(hasTemplates("merge-pdf")).toBe(false);
+  });
+
+  it("usages et limites : les deux ensemble, dans les deux langues", () => {
+    for (const tool of TOOLS) {
+      expect(!!tool.uses, tool.id).toBe(!!tool.limits);
+      for (const both of [tool.uses, tool.limits]) if (both) expect(both[0].length, tool.id).toBe(both[1].length);
+    }
+  });
+
+  it("facture sans TVA : la mention suit la date de la facture", () => {
+    expect(noVat("2026-12-31")).toBe("TVA non applicable, art. 293 B du CGI.");
+    expect(noVat("2027-01-01")).toBe("TVA non applicable, art. L. 233-3 du CIBS.");
+    expect(noVat("")).toContain("293 B");
   });
 });
