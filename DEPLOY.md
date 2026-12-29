@@ -1,6 +1,8 @@
 # Déployer Cutova — ce que TU dois faire, dans l'ordre
 
-Le code est prêt et testé (rapport : `docs/QA.md`). Le site part sur **Cloudflare Pages** (gratuit) ; les
+**Mettre à jour le site :** double-cliquer sur `mettre-en-ligne.command` (ou `node scripts/deploy.mjs`). Le projet Pages reçoit les fichiers directement : un `git push` seul ne met rien en ligne.
+
+Le code est prêt et testé. Le site part sur **Cloudflare Pages** (gratuit) ; les
 modèles d'IA et les gros binaires WebAssembly sur **Cloudflare R2** (stockage, servi par un sous-domaine).
 Ce qui reste demande ton compte, ta carte, tes informations légales ou tes accès : voici tout, **dans
 l'ordre**. Coche au fur et à mesure. Remplace `exemple.com` par ton domaine.
@@ -164,13 +166,13 @@ plus.
 - [ ] Après déploiement, vérifier qu'un événement est compté :
 
   ```bash
-  curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" --data '{"type":"page_view","page":"/","lang":"en"}' https://exemple.com/api/event
+  curl -s -A "Mozilla/5.0 essai" -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" --data '{"type":"page_view","page":"/","lang":"en"}' https://exemple.com/api/event
   ```
 
   Attendu : `204`. Puis :
 
   ```bash
-  npx wrangler d1 execute cutova-stats --remote --command "SELECT day, type, count FROM daily_events ORDER BY day DESC LIMIT 5"
+  npx wrangler d1 execute cutova-stats --remote --command "SELECT day, type, count FROM visit_events ORDER BY day DESC LIMIT 5"
   ```
 
   Ne **jamais** lancer `npm run seed:demo` contre la base distante (le script refuse `--remote`).
@@ -217,11 +219,119 @@ vérifie lui-même le jeton Access (signature, audience, émetteur, dates). Sans
   - Sans connexion, l'API est refusée :
 
     ```bash
-    curl -s -o /dev/null -w "%{http_code}\n" https://cutova.pages.dev/api/stats?period=7
+    curl -s -A "Mozilla/5.0 essai" -o /dev/null -w "%{http_code}\n" https://cutova.pages.dev/api/stats?period=7
     ```
 
     Attendu : `403` (ou `302` vers la connexion Access si tu as protégé aussi `cutova.pages.dev`).
   - Une autre adresse e-mail que la tienne ne reçoit **pas** de code.
+
+## 5 quater. Authentification — Resend (facultatif)
+
+Les comptes par e-mail et mot de passe marchent sans cette clé : un oubli se règle alors avec le code de secours.
+Dès que `RESEND_API_KEY` existe, sans autre changement, la page de compte envoie aussi l'e-mail qui confirme l'adresse
+(valable 24 heures) et le lien pour choisir un nouveau mot de passe (valable 15 minutes, une seule fois).
+L'offre gratuite inclut **100 e-mails par jour**, suffisant pour le lancement.
+
+- [ ] Créer un compte sur **https://resend.com** (gratuit, sans carte bancaire).
+- [ ] Vérifier le domaine **`cutova.app`** : Resend → *Domains* → *Add Domain* → entrer `cutova.app`.
+      Resend affiche 3 enregistrements DNS à ajouter chez Cloudflare :
+  - 1 enregistrement **TXT** (clé DKIM, vérifie que tu possèdes le domaine)
+  - 1 enregistrement **MX** (optionnel pour la réception, pas nécessaire ici)
+  - 1 enregistrement **TXT SPF** (améliore la délivrabilité)
+  
+  Dans Cloudflare DNS, ajouter les enregistrements affichés par Resend, puis cliquer *Verify* dans Resend.
+  La vérification prend quelques minutes à quelques heures selon la propagation DNS.
+- [ ] Créer une **API Key** : Resend → *API Keys* → *Create API Key* → nom `cutova-prod` →
+      permissions *Sending access* → copier la clé (affichée une seule fois).
+- [ ] Ajouter comme secret Cloudflare Pages :
+
+  ```bash
+  npx wrangler pages secret put RESEND_API_KEY --project-name cutova
+  ```
+
+  (valeur : la clé Resend copiée, commence par `re_`)
+- [ ] Redéployer pour prendre en compte le secret.
+- [ ] Tester en production, sur `https://cutova.app/fr/compte/` :
+  - créer un compte, ouvrir l'e-mail reçu (regarder les indésirables la première fois) et confirmer l'adresse ;
+  - se déconnecter, *Mot de passe oublié*, ouvrir le lien et choisir un nouveau mot de passe.
+
+## 5 quinquies. Authentification — Google OAuth (optionnel)
+
+Google OAuth permet aux utilisateurs de se connecter en un clic avec leur compte Google.
+**Sans cette configuration, le bouton Google n'apparaît pas et le magic link fonctionne seul.**
+
+- [ ] Ouvrir **Google Cloud Console** : https://console.cloud.google.com
+- [ ] Créer un projet : *Nouveau projet* → nom `Cutova`.
+- [ ] Activer l'API **Google People API** : *API et services* → *Bibliothèque* → rechercher
+      `People API` → *Activer*.
+- [ ] Configurer l'écran de consentement OAuth : *API et services* → *Écran de consentement OAuth* →
+  - Type : **External** (pour les utilisateurs avec un compte Google standard)
+  - Nom de l'application : `Cutova`
+  - E-mail d'assistance : ton adresse
+  - Domaine autorisé : `cutova.app`
+  - Scopes : `email`, `profile`, `openid`
+  - Enregistrer.
+- [ ] Créer des identifiants OAuth 2.0 : *API et services* → *Identifiants* → *Créer des identifiants* →
+      *ID client OAuth 2.0* → Type : **Application Web** → nom `cutova-web` →
+      **URI de redirection autorisés** :
+  - `http://localhost:5173/api/auth/google/callback` (dev local)
+  - `https://cutova.app/api/auth/google/callback` (production)
+  - Cliquer *Créer* → copier **Client ID** et **Client Secret**.
+- [ ] Ajouter comme secrets Cloudflare Pages :
+
+  ```bash
+  npx wrangler pages secret put GOOGLE_CLIENT_ID --project-name cutova
+  ```
+
+  (valeur : le Client ID, se termine par `.apps.googleusercontent.com`)
+
+  ```bash
+  npx wrangler pages secret put GOOGLE_CLIENT_SECRET --project-name cutova
+  ```
+
+  (valeur : le Client Secret)
+- [ ] Redéployer et tester le flux Google :
+  - Ouvrir `https://cutova.app`, cliquer *Mon compte* → le bouton *Continuer avec Google* apparaît.
+  - Cliquer → sélectionner un compte Google → retour sur `cutova.app`, connecté.
+
+## 5 sexies. Base D1 — migrations auth
+
+Appliquer la migration `0003_auth.sql` (tables `users`, `sessions`, `magic_tokens`) :
+
+```bash
+npx wrangler d1 migrations apply cutova-stats --remote
+```
+
+Vérifier :
+
+```bash
+npx wrangler d1 execute cutova-stats --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+```
+
+Attendu : `daily_events`, `magic_tokens`, `sessions`, `users`, et les tables de `0004_projects.sql` (projets, partages, commentaires, abonnements).
+
+## 5 septies. Projets en ligne et partage (bucket privé R2)
+
+- [ ] Créer le bucket : `npx wrangler r2 bucket create cutova-projects`.
+- [ ] Vérifier dans Cloudflare que son **accès public est désactivé** : il contient les projets des gens.
+- [ ] La liaison `FILES` est déjà dans `wrangler.toml`.
+
+## 5 octies. Abonnement Cutova Plus (Stripe)
+
+**Avant de vendre** : il faut un statut qui permet d'encaisser (micro-entreprise par exemple), et faire relire les conditions de vente et la page de confidentialité.
+
+- [ ] Stripe → *Catalogue* → créer le produit « Cutova Plus » avec un prix mensuel. Copier l'identifiant `price_…`.
+- [ ] Stripe → *Développeurs* → *Webhooks* → adresse `https://cutova.app/api/billing/webhook`, événements `checkout.session.completed` et `customer.subscription.*`. Copier le secret `whsec_…`.
+- [ ] Stripe → *Portail client* → autoriser l'annulation.
+- [ ] Secrets, un par un : `npx wrangler pages secret put NOM --project-name cutova` avec `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `PLUS_PRICE_LABEL` (texte affiché, par exemple `4,99 € par mois`).
+- [ ] Commencer avec les clés de **test** de Stripe et la carte `4242 4242 4242 4242`.
+
+Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouverte ; tout le reste marche.
+
+## 5 nonies. IA pour les CV et recherche de photos
+
+- [ ] `AI_API_KEY` : clé de l'API Anthropic (console.anthropic.com). Fixer une **limite de dépense mensuelle** dans la console. `AI_MODEL` est facultatif.
+- [ ] `OPENVERSE_CLIENT_ID` et `OPENVERSE_CLIENT_SECRET` : facultatifs, ils augmentent le nombre de recherches de photos par jour (inscription gratuite sur api.openverse.org).
 
 ## 6. Vérifier en production
 
@@ -237,10 +347,10 @@ vérifie lui-même le jeton Access (signature, audience, émetteur, dates). Sans
       `[cutova] GPU limits: …` s'affiche.
 - [ ] Cliquer une image d'exemple → détourage, puis télécharger PNG / WebP / JPG et un ZIP. Onglet
       *Réseau* : seulement `exemple.com` et `models.exemple.com`.
-- [ ] Ouvrir `/fr/`, `/pt-br/`, `/es/`, `/id/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
+- [ ] Ouvrir `/fr/`, `/sitemap.xml` (index) et `/sitemap-fr.xml`, `/robots.txt`,
       `/llms.txt`, `/<clé IndexNow>.txt` : URL en `https://exemple.com`.
-- [ ] Lighthouse (Chrome → F12 → *Lighthouse*, mobile) sur `/`, `/es/`, `/white-background/` : ≥ 95
-      partout (en local : 97–100, `docs/review/lighthouse-n5.json`).
+- [ ] Lighthouse (Chrome → F12 → *Lighthouse*, mobile) sur `/`, `/fr/`, `/white-background/` : ≥ 95
+      partout (en local : 97–100).
 - [ ] **Matériel réel** (jamais testé jusqu'ici) : un ordinateur avec carte graphique récente (noter la
       ligne `GPU limits` et le moteur affiché), un iPhone (Safari) et un Android d'entrée de gamme. Noter
       les temps dans `context.md` > Mesures.
@@ -273,6 +383,6 @@ vérifie lui-même le jeton Access (signature, audience, émetteur, dates). Sans
 ## En local (rappel)
 
 - `node scripts/fetch-model.mjs` puis `npm run dev` : tout est servi par Vite, sans R2.
-- `npm run build && npx playwright test` : toute la suite (voir `docs/QA.md`) ;
+- `npm run build && npx playwright test` : toute la suite ;
   `npm run test:e2e:remote` : simule la production avec un « faux R2 » (relancer `npm run build` après).
-- `node scripts/build-showcase.mjs` : régénère les images de l'accueil avec notre modèle.
+- `node scripts/build-showcase.mjs` : régénère les images d'exemple avec notre modèle.

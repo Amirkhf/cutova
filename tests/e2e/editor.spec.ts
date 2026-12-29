@@ -11,21 +11,18 @@ import sharp from "sharp";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PHOTO = path.join(ROOT, "tests/images/fur-12162.jpg");
 const PHOTO_2 = path.join(ROOT, "tests/images/product-6346.jpg");
-const REVIEW = path.join(ROOT, "docs/review");
 const W = 2000;
 const H = 1332;
 
 test.setTimeout(600_000);
 
 async function reviewShot(page: Page, name: string): Promise<void> {
-  await mkdir(REVIEW, { recursive: true });
   await mkdir(path.join(ROOT, "tests/screenshots"), { recursive: true });
-  const png = await page.locator(".result-panel").screenshot({ path: path.join(ROOT, "tests/screenshots", `${name}.png`) });
-  await sharp(png).resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 72 }).toFile(path.join(REVIEW, `${name}.webp`));
+  await page.locator(".result-panel").screenshot({ path: path.join(ROOT, "tests/screenshots", `${name}.png`) });
 }
 
 async function processPhoto(page: Page, files: string[] = [PHOTO]): Promise<void> {
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
   await page.setInputFiles('.upload-card input[type="file"]', files);
   await expect(page.locator(".result-panel")).toHaveAttribute("data-state", "done", { timeout: 300_000 });
 }

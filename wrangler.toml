@@ -11,6 +11,16 @@ database_name = "cutova-stats"
 database_id = "eb0493e3-97ee-4f61-8863-78e539c7bd2e"
 migrations_dir = "migrations"
 
+# Contenu des projets en ligne. À créer une fois : `npx wrangler r2 bucket create cutova-projects` (accès public DÉSACTIVÉ).
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "cutova-projects"
+
+# Envoi des messages du formulaire de contact : programme `mailer/`, à mettre en ligne avant le site.
+[[services]]
+binding = "MAILER"
+service = "cutova-mailer"
+
 # Variables publiques (pas des secrets). Avec ce fichier, Cloudflare Pages le prend comme source de vérité.
 [vars]
 NODE_VERSION = "22"

@@ -120,8 +120,8 @@ export interface EnhanceSuggestion {
 }
 
 /**
- * Amélioration auto : vise une luminance moyenne ~128 et un écart-type sain,
- * sans cramer les hautes lumières. Valeurs dans l'échelle de l'éditeur (-100..100).
+ * Amélioration auto : éclaircit une photo sombre, redonne du contraste et des couleurs.
+ * Une photo déjà claire (portrait sur fond blanc) n'est jamais assombrie. Valeurs dans l'échelle de l'éditeur (-100..100).
  */
 export function autoEnhance(data: Uint8ClampedArray): EnhanceSuggestion {
   let n = 0,
@@ -146,12 +146,12 @@ export function autoEnhance(data: Uint8ClampedArray): EnhanceSuggestion {
   const mean = sum / n;
   const std = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+  // applyAdjustments : contraste ±100 → facteur 0,1..1,9 autour de 128, après une luminosité de ±80 niveaux.
+  const contrast = clamp(((60 / Math.max(12, std) - 1) / 0.9) * 100, 6, 40);
   return {
-    // applyAdjustments : luminosité ±100 → ±80 niveaux.
-    brightness: clamp(((128 - mean) / 80) * 100, -35, 45),
-    // contraste ±100 → facteur 0,1..1,9 ; on vise un écart-type ~55.
-    contrast: clamp(((55 / Math.max(12, std) - 1) / 0.9) * 100, -20, 45),
-    saturation: clamp((0.32 - satSum / n) * 90, -10, 35),
+    brightness: clamp((128 - 10 / (1 + contrast * 0.009) - mean) / 0.8, 0, 75),
+    contrast,
+    saturation: clamp((0.32 - satSum / n) * 90, 6, 35),
     sharpness: 30,
   };
 }

@@ -56,7 +56,7 @@ test("le modèle commence à se télécharger avant toute interaction utilisateu
     }
   });
 
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
 
   // Le preload doit déclencher la requête ONNX sans qu'on ne touche rien.
   // On attend max 10 s : même sur un réseau lent, le fetch démarre bien avant ça.
@@ -75,7 +75,7 @@ test("le modèle commence à se télécharger avant toute interaction utilisateu
 
 test("le warm-up se déclenche après le chargement du modèle (moteur GPU uniquement)", async ({ page }) => {
   const logs = watchCutova(page);
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
 
   // On déclenche une inférence pour s'assurer que le modèle se charge et que le warm-up peut s'enchaîner.
   await page.getByRole("button", { name: "Example image 1" }).click();
@@ -99,7 +99,7 @@ test("le warm-up se déclenche après le chargement du modèle (moteur GPU uniqu
 // ---------------------------------------------------------------------------
 
 test("inference WASM (headless) : temps < 120 s, panel en état done", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
   const t0 = Date.now();
   await page.getByRole("button", { name: "Example image 1" }).click();
   const panel = page.locator(".result-panel");
@@ -123,7 +123,7 @@ test("deuxième inférence (après rechargement avec cache OPFS) : même moteur,
   const page = await context.newPage();
 
   async function runOne(imageLabel: string): Promise<{ engine: string; elapsed: number; total: number }> {
-    await page.goto("/");
+    await page.goto("/classic/tools/remove-background/");
     const panel = page.locator(".result-panel");
     const t0 = Date.now();
     await page.getByRole("button", { name: imageLabel }).click();

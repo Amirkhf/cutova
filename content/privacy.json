@@ -1,36 +1,73 @@
 {
   "id": "privacy",
   "type": "legal",
-  "$comment": "Politique de confidentialité factuelle : pas de compte, pas de base de données, pas de back-end, pas de traceur. Tous les champs sont remplis (voir context.md > Décisions).",
+  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-27.",
   "locales": {
     "en": {
       "path": "/privacy/",
       "title": "Privacy policy | Cutova",
-      "description": "Cutova processes your images entirely in your browser: no upload, no account, no tracking cookies.",
+      "description": "Your files are processed in your browser. A project is uploaded only if you save it online or share it. The account is optional.",
       "h1": "Privacy policy",
       "intro": [
-        "Short version: your images never leave your device. We have no accounts, no tracking cookies and no data about you. We only count, anonymously, how the tool is used (for example how many cutouts were made today), so we can improve it."
+        "Your photos, videos and PDFs are processed in your browser, on your device. A project reaches our servers only if you save it online or share it. An account is optional."
       ],
       "sections": [
         {
-          "h2": "Your images",
+          "h2": "Your files",
           "paragraphs": [
-            "Background removal runs inside your browser with an AI model downloaded to your device. Images are never sent to our servers or to anyone else, and we cannot see them. The website is built so that it cannot send image data to another site (strict Content Security Policy)."
+            "Background removal, photo editing, PDFs and video editing happen in your browser. These files are not sent to our servers and we cannot see them. The AI models for photo editing are downloaded to your device and work there."
+          ]
+        },
+        {
+          "h2": "Account (optional)",
+          "paragraphs": [
+            "You can use Cutova without an account. If you choose to create one, you provide an email address and a password, or you can sign in with your Google account when that option is shown.",
+            "Account data stored: email address, display name (optional), date of account creation. Your password never leaves your browser: we store only a protected fingerprint, from which it cannot be read, and the fingerprint of your recovery code. Failed sign-in attempts (email address, time and a fingerprint of the network address) are used for 15 minutes to block password guessing, then removed at the next sign-in attempt.",
+            "If sign-in links by email are enabled, sending is handled by Resend (resend.com), a transactional email provider. Only the recipient address and the login link are transmitted; no images or other personal data are involved.",
+            "If you sign in with Google, we receive your email address and name from Google's OAuth service. We only use the email to identify your account; no Google profile picture is stored or displayed.",
+            "To delete your account, go to My account → Delete my account. All account data is permanently removed within 30 days. You can download your data at any time from the same page."
+          ]
+        },
+        {
+          "h2": "Projects saved online",
+          "paragraphs": [
+            "If you click “Save online” or “Share”, the project (text, the images inside it, project name) is stored with our host Cloudflare, in private storage, with its last 20 versions. It stays there until you delete it or delete your account.",
+            "You choose who can read, comment or edit. People who open the link see your display name, and you see theirs when they comment or edit. You can stop sharing at any time."
+          ]
+        },
+        {
+          "h2": "Paying for Cutova Plus",
+          "paragraphs": [
+            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe customer ID, the subscription status and its end date."
+          ]
+        },
+        {
+          "h2": "Tailoring a resume with AI",
+          "paragraphs": [
+            "This only runs when you click it. The text of the job ad and the content of your resume are then sent to our AI provider, Anthropic. Your name, contact details and photo are not sent. We do not keep these texts on our servers, only the number of uses this month."
+          ]
+        },
+        {
+          "h2": "Photo search and microphone",
+          "paragraphs": [
+            "When you search for a photo online, your search words go through our server and then to Openverse, without your IP address or account.",
+            "The microphone in the video editor turns on only when you click “Record my voice” and your browser asks you. The recording stays on your device."
           ]
         },
         {
           "h2": "What is stored on your device",
           "list": [
             "The AI model files, kept in your browser's storage (Origin Private File System) so they do not download again. You can delete them by clearing this site's data in your browser.",
-            "A few preferences (recent background colors, favorite export format and sizes), kept in your browser's local storage. They are never sent anywhere."
+            "A few preferences (language, recent background colors, favorite export format and sizes), kept in your browser's local storage. They are never sent anywhere.",
+            "If you are signed in: a session cookie named __Host-session (HttpOnly, Secure, SameSite=Lax, 30-day expiry). It identifies your session on our server and is not used for advertising or tracking."
           ]
         },
         {
           "h2": "Anonymous usage statistics",
           "paragraphs": [
-            "To know whether Cutova works well and which features are useful, the page sends a few anonymous events to our own server (same website, no third party): a page view, a finished or failed cutout, a switch to the slower engine, a download, a tool used, a ZIP export.",
-            "Each event contains only: the event type, the page path, the interface language, the engine and AI model used, the tool, the export format, a time range (for example \"2–5 s\") and an image size range (for example \"1–4 megapixels\"). Never the image, its name, a cookie, an identifier, your IP address, your full browser details or the page you came from.",
-            "Events are added to daily totals in a database (Cloudflare D1): we only store numbers such as \"120 PNG downloads on 1 November\", never one line per visitor. Your IP address is used only for a few seconds, in memory, to block abuse, and is never saved.",
+            "To know whether Cutova works well and which features are useful, the page sends a few anonymous events to our own server (same website, no third party): a page view, the time spent on a page, a finished or failed cutout, a switch to the slower engine, a download, a tool used, a ZIP export.",
+            "Each event contains only: the event type, the page path, the page of our site you came from, the number of seconds spent on the page, the interface language, the engine and AI model used, the tool, the export format, the kind of site or app you came from (for example \"Google\" or \"TikTok\"), a time range (for example \"2–5 s\") and an image size range (for example \"1–4 megapixels\"). Never the image, its name, an identifier, your IP address, your full browser details or the address of another site you came from.",
+            "Events are added to daily totals in a database (Cloudflare D1): we only store numbers such as \"120 PNG downloads on 1 November\", never one line per visitor. While a request is handled, your IP address and network and your browser type are used in memory only, to block abuse and leave out robots; they are never saved with these statistics.",
             "If your browser sends \"Do Not Track\" or \"Global Privacy Control\", nothing is sent at all."
           ]
         },
@@ -44,20 +81,20 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "Cutova sets no advertising or tracking cookies. No consent banner is needed for this reason."
+            "Cutova sets no advertising or tracking cookies. If you are signed in, one session cookie is set (__Host-session) solely to maintain your login — it expires after 30 days or when you sign out. No consent banner is required for this functional cookie."
           ]
         },
         {
           "h2": "Your rights and contact",
           "paragraphs": [
-            "You can ask any question about your data or exercise your rights (access, erasure, objection) by writing to: contact@cutova.app. You can also contact your data protection authority (in France: the CNIL).",
+            "You can download or delete all your account data directly from the My account page. For any other question or to exercise your rights (access, erasure, objection) you can also write to: contact@cutova.app. The contact form sends your email address and your message to our mailbox only to answer you; the website keeps no copy. You can contact your data protection authority (in France: the CNIL).",
             "Data controller: Amir Khelifi (contact@cutova.app)"
           ]
         },
         {
           "h2": "Changes",
           "paragraphs": [
-            "If this policy changes, this page will be updated with a new date. Last update: 2026-11-06."
+            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-28."
           ]
         }
       ]
@@ -65,31 +102,68 @@
     "fr": {
       "path": "/fr/confidentialite/",
       "title": "Politique de confidentialité | Cutova",
-      "description": "Cutova traite vos images entièrement dans votre navigateur : pas d'envoi, pas de compte, pas de cookie de suivi.",
+      "description": "Vos fichiers sont traités dans votre navigateur. Un projet n'est envoyé que si vous l'enregistrez en ligne ou le partagez. Compte facultatif.",
       "h1": "Politique de confidentialité",
       "intro": [
-        "En bref : vos images ne quittent jamais votre appareil. Nous n'avons ni compte, ni cookie de suivi, ni donnée sur vous. Nous comptons seulement, de façon anonyme, comment l'outil est utilisé (par exemple combien de détourages ont été faits aujourd'hui), pour l'améliorer."
+        "Vos photos, vidéos et PDF sont traités dans votre navigateur, sur votre appareil. Un projet n'arrive sur nos serveurs que si vous l'enregistrez en ligne ou si vous le partagez. Le compte est facultatif."
       ],
       "sections": [
         {
-          "h2": "Vos images",
+          "h2": "Vos fichiers",
           "paragraphs": [
-            "Le détourage s'exécute dans votre navigateur, avec un modèle d'IA téléchargé sur votre appareil. Les images ne sont jamais envoyées à nos serveurs ni à personne, et nous ne pouvons pas les voir. Le site est construit pour ne pas pouvoir envoyer de données d'image vers un autre site (politique de sécurité du contenu stricte)."
+            "Le détourage, la retouche, les PDF et le montage vidéo se font dans votre navigateur. Ces fichiers ne sont pas envoyés à nos serveurs et nous ne pouvons pas les voir. Les modèles d'IA de retouche sont téléchargés sur votre appareil et travaillent chez vous."
+          ]
+        },
+        {
+          "h2": "Compte (optionnel)",
+          "paragraphs": [
+            "Vous pouvez utiliser Cutova sans compte. Si vous choisissez d'en créer un, vous donnez une adresse e-mail et un mot de passe, ou vous vous connectez avec votre compte Google quand ce choix est affiché.",
+            "Données du compte stockées : adresse e-mail, nom d'affichage (optionnel), date de création du compte. Votre mot de passe ne quitte jamais votre navigateur : nous gardons seulement une empreinte protégée, qui ne permet pas de le lire, et l'empreinte de votre code de secours. Les essais de connexion ratés (adresse e-mail, heure et empreinte de l'adresse réseau) servent pendant 15 minutes à bloquer les tentatives de deviner un mot de passe, puis sont effacés à la tentative de connexion suivante.",
+            "Si les liens de connexion par e-mail sont activés, l'envoi est assuré par Resend (resend.com), un prestataire d'e-mails transactionnels. Seuls l'adresse du destinataire et le lien de connexion lui sont transmis ; aucune image ni autre donnée personnelle n'est concernée.",
+            "Si vous vous connectez avec Google, nous recevons votre adresse e-mail et votre nom via le service OAuth de Google. Nous utilisons uniquement l'e-mail pour identifier votre compte ; aucune photo de profil Google n'est stockée ni affichée.",
+            "Pour supprimer votre compte, rendez-vous dans Mon compte → Supprimer mon compte. Toutes les données du compte sont définitivement supprimées sous 30 jours. Vous pouvez télécharger vos données à tout moment depuis la même page."
+          ]
+        },
+        {
+          "h2": "Projets enregistrés en ligne",
+          "paragraphs": [
+            "Si vous cliquez sur « Enregistrer en ligne » ou « Partager », le projet (textes, images qu'il contient, nom du projet) est stocké chez notre hébergeur Cloudflare, dans un espace privé, avec ses 20 dernières versions. Il y reste jusqu'à ce que vous le supprimiez ou que vous supprimiez votre compte.",
+            "Vous choisissez qui peut lire, commenter ou modifier. Les personnes qui ouvrent le lien voient votre nom d'affichage, et vous voyez le leur quand elles commentent ou modifient. Vous pouvez arrêter un partage à tout moment."
+          ]
+        },
+        {
+          "h2": "Paiement de Cutova Plus",
+          "paragraphs": [
+            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement l'identifiant client Stripe, l'état de l'abonnement et sa date de fin."
+          ]
+        },
+        {
+          "h2": "Adapter un CV avec l'IA",
+          "paragraphs": [
+            "Cette fonction ne se lance que si vous cliquez dessus. Le texte de l'annonce et le contenu de votre CV sont alors envoyés à notre prestataire d'IA, Anthropic. Votre nom, vos coordonnées et votre photo ne sont pas envoyés. Nous ne gardons pas ces textes sur nos serveurs, seulement le nombre d'utilisations du mois."
+          ]
+        },
+        {
+          "h2": "Recherche de photos et micro",
+          "paragraphs": [
+            "Quand vous cherchez une photo en ligne, les mots cherchés passent par notre serveur puis par Openverse, sans votre adresse IP ni votre compte.",
+            "Le micro du montage vidéo s'active seulement quand vous cliquez sur « Enregistrer ma voix » et que votre navigateur vous donne le choix. L'enregistrement reste sur votre appareil."
           ]
         },
         {
           "h2": "Ce qui est stocké sur votre appareil",
           "list": [
             "Les fichiers du modèle d'IA, gardés dans le stockage de votre navigateur (Origin Private File System) pour ne pas être retéléchargés. Vous pouvez les supprimer en effaçant les données de ce site dans votre navigateur.",
-            "Quelques préférences (couleurs de fond récentes, format et tailles d'export favoris), gardées dans le stockage local de votre navigateur. Elles ne sont jamais envoyées nulle part."
+            "Quelques préférences (langue, couleurs de fond récentes, format et tailles d'export favoris), gardées dans le stockage local de votre navigateur. Elles ne sont jamais envoyées nulle part.",
+            "Si vous êtes connecté : un cookie de session nommé __Host-session (HttpOnly, Secure, SameSite=Lax, durée 30 jours). Il identifie votre session sur notre serveur et n'est pas utilisé à des fins publicitaires ou de suivi."
           ]
         },
         {
           "h2": "Statistiques d'utilisation anonymes",
           "paragraphs": [
-            "Pour savoir si Cutova fonctionne bien et quelles fonctions sont utiles, la page envoie quelques événements anonymes à notre propre serveur (même site, aucun tiers) : une page vue, un détourage réussi ou échoué, un passage au moteur plus lent, un téléchargement, un outil utilisé, un export ZIP.",
-            "Chaque événement ne contient que : le type d'événement, le chemin de la page, la langue de l'interface, le moteur et le modèle d'IA utilisés, l'outil, le format d'export, une tranche de temps (par exemple « 2–5 s ») et une tranche de taille d'image (par exemple « 1–4 mégapixels »). Jamais l'image, son nom, un cookie, un identifiant, votre adresse IP, le détail de votre navigateur ni la page d'où vous venez.",
-            "Les événements sont additionnés en totaux par jour dans une base de données (Cloudflare D1) : nous ne gardons que des nombres comme « 120 téléchargements PNG le 1er novembre », jamais une ligne par visiteur. Votre adresse IP sert seulement quelques secondes, en mémoire, à bloquer les abus, et n'est jamais enregistrée.",
+            "Pour savoir si Cutova fonctionne bien et quelles fonctions sont utiles, la page envoie quelques événements anonymes à notre propre serveur (même site, aucun tiers) : une page vue, le temps passé sur une page, un détourage réussi ou échoué, un passage au moteur plus lent, un téléchargement, un outil utilisé, un export ZIP.",
+            "Chaque événement ne contient que : le type d'événement, le chemin de la page, la page de notre site d'où vous venez, le nombre de secondes passées sur la page, la langue de l'interface, le moteur et le modèle d'IA utilisés, l'outil, le format d'export, le type de site ou d'application d'où vous venez (par exemple « Google » ou « TikTok »), une tranche de temps (par exemple « 2–5 s ») et une tranche de taille d'image (par exemple « 1–4 mégapixels »). Jamais l'image, son nom, un identifiant, votre adresse IP, le détail de votre navigateur ni l'adresse d'un autre site d'où vous venez.",
+            "Les événements sont additionnés en totaux par jour dans une base de données (Cloudflare D1) : nous ne gardons que des nombres comme « 120 téléchargements PNG le 1er novembre », jamais une ligne par visiteur. Pendant le traitement d'une requête, votre adresse IP, votre réseau et le type de votre navigateur servent en mémoire seulement, à bloquer les abus et à écarter les robots ; ils ne sont jamais enregistrés avec ces statistiques.",
             "Si votre navigateur envoie « Do Not Track » ou « Global Privacy Control », rien n'est envoyé du tout."
           ]
         },
@@ -103,197 +177,20 @@
         {
           "h2": "Cookies",
           "paragraphs": [
-            "Cutova ne dépose aucun cookie publicitaire ni de suivi. C'est pourquoi aucun bandeau de consentement n'est nécessaire."
+            "Cutova ne dépose aucun cookie publicitaire ni de suivi. Si vous êtes connecté, un cookie de session est déposé (__Host-session) uniquement pour maintenir votre connexion — il expire après 30 jours ou lorsque vous vous déconnectez. Aucun bandeau de consentement n'est requis pour ce cookie fonctionnel."
           ]
         },
         {
           "h2": "Vos droits et contact",
           "paragraphs": [
-            "Vous pouvez poser toute question sur vos données ou exercer vos droits (accès, effacement, opposition) en écrivant à : contact@cutova.app. Vous pouvez aussi saisir la CNIL.",
+            "Vous pouvez télécharger ou supprimer toutes vos données de compte directement depuis la page Mon compte. Pour toute autre question ou pour exercer vos droits (accès, effacement, opposition), vous pouvez aussi écrire à : contact@cutova.app. Le formulaire de contact envoie votre adresse e-mail et votre message à notre boîte mail, uniquement pour vous répondre ; le site n'en garde pas de copie. Vous pouvez aussi saisir la CNIL.",
             "Responsable du traitement : Amir Khelifi (contact@cutova.app)"
           ]
         },
         {
           "h2": "Modifications",
           "paragraphs": [
-            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-11-06."
-          ]
-        }
-      ]
-    },
-    "pt-br": {
-      "path": "/pt-br/privacidade/",
-      "title": "Política de privacidade | Cutova",
-      "description": "O Cutova processa suas imagens inteiramente no seu navegador: sem upload, sem cadastro, sem cookies de rastreamento.",
-      "h1": "Política de privacidade",
-      "intro": [
-        "Resumindo: suas imagens nunca saem do seu aparelho. Não temos contas, nem cookies de rastreamento, nem dados sobre você. Só contamos, de forma anônima, como a ferramenta é usada (por exemplo, quantos recortes foram feitos hoje), para melhorá-la."
-      ],
-      "sections": [
-        {
-          "h2": "Suas imagens",
-          "paragraphs": [
-            "A remoção de fundo roda dentro do seu navegador, com um modelo de IA baixado no seu aparelho. As imagens nunca são enviadas para os nossos servidores nem para ninguém, e não conseguimos vê-las. O site é construído de forma que não consegue enviar dados de imagem para outro site (Content Security Policy rígida)."
-          ]
-        },
-        {
-          "h2": "O que fica guardado no seu aparelho",
-          "list": [
-            "Os arquivos do modelo de IA, guardados no armazenamento do navegador (Origin Private File System) para não serem baixados de novo. Você pode apagá-los limpando os dados deste site no navegador.",
-            "Algumas preferências (cores de fundo recentes, formato e tamanhos de exportação favoritos), guardadas no armazenamento local do navegador. Elas nunca são enviadas para lugar nenhum."
-          ]
-        },
-        {
-          "h2": "Estatísticas de uso anônimas",
-          "paragraphs": [
-            "Para saber se o Cutova funciona bem e quais recursos são úteis, a página envia alguns eventos anônimos para o nosso próprio servidor (mesmo site, sem terceiros): uma página vista, um recorte concluído ou com falha, uma troca para o mecanismo mais lento, um download, uma ferramenta usada, uma exportação em ZIP.",
-            "Cada evento contém apenas: o tipo de evento, o caminho da página, o idioma da interface, o mecanismo e o modelo de IA usados, a ferramenta, o formato de exportação, uma faixa de tempo (por exemplo \"2–5 s\") e uma faixa de tamanho de imagem (por exemplo \"1–4 megapixels\"). Nunca a imagem, o nome dela, um cookie, um identificador, o seu endereço IP, os detalhes completos do seu navegador ou a página de onde você veio.",
-            "Os eventos são somados em totais diários em um banco de dados (Cloudflare D1): só guardamos números como \"120 downloads em PNG em 1º de novembro\", nunca uma linha por visitante. O seu endereço IP é usado só por alguns segundos, na memória, para bloquear abusos, e nunca é gravado.",
-            "Se o seu navegador envia \"Do Not Track\" ou \"Global Privacy Control\", nada é enviado."
-          ]
-        },
-        {
-          "h2": "O que o nosso provedor de hospedagem vê",
-          "paragraphs": [
-            "Como em qualquer site, o nosso provedor (Cloudflare) trata os dados técnicos necessários para entregar páginas e arquivos, como o endereço IP e o tipo de navegador, e pode manter registros de segurança por pouco tempo. Não usamos esses dados para publicidade nem para criação de perfis.",
-            "Prazo de conservação dos registros de hospedagem: definido pela Cloudflare em sua própria política de privacidade: https://www.cloudflare.com/privacypolicy/. Nenhuma ferramenta de análise de terceiros é usada."
-          ]
-        },
-        {
-          "h2": "Cookies",
-          "paragraphs": [
-            "O Cutova não usa cookies de publicidade nem de rastreamento. Por isso, nenhum aviso de consentimento é necessário."
-          ]
-        },
-        {
-          "h2": "Seus direitos e contato",
-          "paragraphs": [
-            "Você pode tirar dúvidas sobre seus dados ou exercer seus direitos (acesso, eliminação, oposição), conforme a LGPD e o RGPD, escrevendo para: contact@cutova.app. Você também pode procurar a autoridade de proteção de dados (no Brasil, a ANPD).",
-            "Controlador dos dados: Amir Khelifi (contact@cutova.app)"
-          ]
-        },
-        {
-          "h2": "Alterações",
-          "paragraphs": [
-            "Se esta política mudar, esta página será atualizada com uma nova data. Última atualização: 2026-11-06."
-          ]
-        }
-      ]
-    },
-    "es": {
-      "path": "/es/privacidad/",
-      "title": "Política de privacidad | Cutova",
-      "description": "Cutova procesa tus imágenes por completo en tu navegador: sin subir nada, sin cuenta, sin cookies de seguimiento.",
-      "h1": "Política de privacidad",
-      "intro": [
-        "En resumen: tus imágenes nunca salen de tu dispositivo. No tenemos cuentas, ni cookies de seguimiento, ni datos sobre ti. Solo contamos, de forma anónima, cómo se usa la herramienta (por ejemplo, cuántos recortes se han hecho hoy), para mejorarla."
-      ],
-      "sections": [
-        {
-          "h2": "Tus imágenes",
-          "paragraphs": [
-            "La eliminación del fondo se ejecuta dentro de tu navegador, con un modelo de IA descargado en tu dispositivo. Las imágenes nunca se envían a nuestros servidores ni a nadie, y no podemos verlas. La web está construida para que no pueda enviar datos de imagen a otro sitio (Content Security Policy estricta)."
-          ]
-        },
-        {
-          "h2": "Qué se guarda en tu dispositivo",
-          "list": [
-            "Los archivos del modelo de IA, guardados en el almacenamiento de tu navegador (Origin Private File System) para no volver a descargarlos. Puedes borrarlos eliminando los datos de este sitio en tu navegador.",
-            "Algunas preferencias (colores de fondo recientes, formato y tamaños de exportación favoritos), guardadas en el almacenamiento local de tu navegador. Nunca se envían a ninguna parte."
-          ]
-        },
-        {
-          "h2": "Estadísticas de uso anónimas",
-          "paragraphs": [
-            "Para saber si Cutova funciona bien y qué funciones son útiles, la página envía algunos eventos anónimos a nuestro propio servidor (la misma web, sin terceros): una página vista, un recorte terminado o fallido, un cambio al motor más lento, una descarga, una herramienta usada, una exportación en ZIP.",
-            "Cada evento contiene solo: el tipo de evento, la ruta de la página, el idioma de la interfaz, el motor y el modelo de IA usados, la herramienta, el formato de exportación, un intervalo de tiempo (por ejemplo «2–5 s») y un intervalo de tamaño de imagen (por ejemplo «1–4 megapíxeles»). Nunca la imagen, su nombre, una cookie, un identificador, tu dirección IP, los datos completos de tu navegador ni la página de la que vienes.",
-            "Los eventos se suman en totales diarios en una base de datos (Cloudflare D1): solo guardamos números como «120 descargas en PNG el 1 de noviembre», nunca una fila por visitante. Tu dirección IP se usa solo unos segundos, en memoria, para bloquear abusos, y nunca se guarda.",
-            "Si tu navegador envía «Do Not Track» o «Global Privacy Control», no se envía nada."
-          ]
-        },
-        {
-          "h2": "Qué ve nuestro proveedor de alojamiento",
-          "paragraphs": [
-            "Como en cualquier web, nuestro proveedor (Cloudflare) trata los datos técnicos necesarios para servir páginas y archivos, como la dirección IP y el tipo de navegador, y puede conservar registros de seguridad durante poco tiempo. No usamos estos datos para publicidad ni para elaborar perfiles.",
-            "Plazo de conservación de los registros de alojamiento: definido por Cloudflare en su propia política de privacidad: https://www.cloudflare.com/privacypolicy/. No se usa ninguna herramienta de analítica de terceros."
-          ]
-        },
-        {
-          "h2": "Cookies",
-          "paragraphs": [
-            "Cutova no instala cookies publicitarias ni de seguimiento. Por eso no hace falta ningún aviso de consentimiento."
-          ]
-        },
-        {
-          "h2": "Tus derechos y contacto",
-          "paragraphs": [
-            "Puedes hacer cualquier pregunta sobre tus datos o ejercer tus derechos (acceso, supresión, oposición) escribiendo a: contact@cutova.app. También puedes acudir a tu autoridad de protección de datos (en España, la AEPD).",
-            "Responsable del tratamiento: Amir Khelifi (contact@cutova.app)"
-          ]
-        },
-        {
-          "h2": "Cambios",
-          "paragraphs": [
-            "Si esta política cambia, esta página se actualizará con una nueva fecha. Última actualización: 2026-11-06."
-          ]
-        }
-      ]
-    },
-    "id": {
-      "path": "/id/privasi/",
-      "title": "Kebijakan privasi | Cutova",
-      "description": "Cutova memproses gambar Anda sepenuhnya di browser: tanpa upload, tanpa akun, tanpa cookie pelacak.",
-      "h1": "Kebijakan privasi",
-      "intro": [
-        "Singkatnya: gambar Anda tidak pernah keluar dari perangkat. Kami tidak punya akun, cookie pelacak, atau data tentang Anda. Kami hanya menghitung secara anonim bagaimana alat ini dipakai (misalnya berapa gambar yang diproses hari ini), untuk memperbaikinya."
-      ],
-      "sections": [
-        {
-          "h2": "Gambar Anda",
-          "paragraphs": [
-            "Penghapusan background berjalan di dalam browser Anda, dengan model AI yang diunduh ke perangkat Anda. Gambar tidak pernah dikirim ke server kami atau ke siapa pun, dan kami tidak bisa melihatnya. Situs ini dibuat sehingga tidak bisa mengirim data gambar ke situs lain (Content Security Policy yang ketat)."
-          ]
-        },
-        {
-          "h2": "Yang disimpan di perangkat Anda",
-          "list": [
-            "File model AI, disimpan di penyimpanan browser (Origin Private File System) agar tidak diunduh ulang. Anda bisa menghapusnya dengan menghapus data situs ini di browser.",
-            "Beberapa preferensi (warna background terakhir, format dan ukuran ekspor favorit), disimpan di penyimpanan lokal browser. Preferensi ini tidak pernah dikirim ke mana pun."
-          ]
-        },
-        {
-          "h2": "Statistik penggunaan anonim",
-          "paragraphs": [
-            "Untuk mengetahui apakah Cutova bekerja dengan baik dan fitur mana yang berguna, halaman mengirim beberapa peristiwa anonim ke server kami sendiri (situs yang sama, tanpa pihak ketiga): halaman dilihat, gambar berhasil atau gagal diproses, peralihan ke mesin yang lebih lambat, unduhan, alat yang dipakai, ekspor ZIP.",
-            "Setiap peristiwa hanya berisi: jenis peristiwa, jalur halaman, bahasa antarmuka, mesin dan model AI yang dipakai, alat, format ekspor, rentang waktu (misalnya \"2–5 dtk\") dan rentang ukuran gambar (misalnya \"1–4 megapiksel\"). Tidak pernah gambar, nama file, cookie, pengenal, alamat IP Anda, detail lengkap browser Anda, atau halaman asal Anda.",
-            "Peristiwa dijumlahkan menjadi total harian di sebuah database (Cloudflare D1): kami hanya menyimpan angka seperti \"120 unduhan PNG pada 1 November\", tidak pernah satu baris per pengunjung. Alamat IP Anda hanya dipakai beberapa detik, di memori, untuk mencegah penyalahgunaan, dan tidak pernah disimpan.",
-            "Jika browser Anda mengirim \"Do Not Track\" atau \"Global Privacy Control\", tidak ada yang dikirim sama sekali."
-          ]
-        },
-        {
-          "h2": "Yang dilihat penyedia hosting kami",
-          "paragraphs": [
-            "Seperti situs web lain, penyedia hosting kami (Cloudflare) memproses data teknis yang diperlukan untuk mengirim halaman dan file, seperti alamat IP dan jenis browser, dan bisa menyimpan log keamanan dalam waktu singkat. Kami tidak memakai data ini untuk iklan atau pembuatan profil.",
-            "Masa simpan log hosting: ditentukan oleh Cloudflare dalam kebijakan privasinya sendiri: https://www.cloudflare.com/privacypolicy/. Tidak ada alat analitik pihak ketiga yang dipakai."
-          ]
-        },
-        {
-          "h2": "Cookie",
-          "paragraphs": [
-            "Cutova tidak memasang cookie iklan atau pelacak. Karena itu, tidak perlu banner persetujuan."
-          ]
-        },
-        {
-          "h2": "Hak Anda dan kontak",
-          "paragraphs": [
-            "Anda bisa bertanya apa pun tentang data Anda atau menggunakan hak Anda (akses, penghapusan, keberatan) dengan menulis ke: contact@cutova.app. Anda juga bisa menghubungi otoritas pelindungan data di negara Anda.",
-            "Pengendali data: Amir Khelifi (contact@cutova.app)"
-          ]
-        },
-        {
-          "h2": "Perubahan",
-          "paragraphs": [
-            "Jika kebijakan ini berubah, halaman ini akan diperbarui dengan tanggal baru. Pembaruan terakhir: 2026-11-06."
+            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-28."
           ]
         }
       ]

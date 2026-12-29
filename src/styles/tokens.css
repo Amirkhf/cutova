@@ -1,26 +1,68 @@
 /*
  * Design tokens — Cutova.
- * Mode clair pour tout le monde (décision : site blanc, même si le système est en mode sombre).
- * Le mode sombre reste disponible seulement via [data-theme="dark"] (non utilisé pour l'instant).
- * [data-theme="light"] force toujours le mode clair, même si le système est en sombre.
+ * public/theme.js pose data-theme="dark" ou "light" sur <html> : clair, sauf choix fait dans « Mon compte ».
+ * Les feuilles (CV, rapport, lettre, facture, design, PDF) gardent les couleurs claires : l'export lit leurs couleurs.
  */
 
 :root {
+  color-scheme: light;
   /* Couleurs — mode clair */
-  --color-bg: #fafaf7;
-  --color-surface: #ffffff;
-  --color-text: #14161a;
-  --color-text-secondary: #5c6068;
-  --color-accent: #5b4bff;
-  --color-accent-hover: #4a3de0;
+  --color-bg: #fefefb;
+  --color-soft: #f4f5e6;
+  --color-surface: #fefefb;
+  --color-text: #131113;
+  --color-text-secondary: #565e50;
+  --color-accent: #5f6b51;
+  --color-accent-hover: #131113;
   --color-accent-ink: #ffffff;
+  /* Fond des boutons : le texte dessus est toujours blanc. */
+  --color-fill: #131113;
+  --color-fill-hover: #3a413f;
   --color-success: #0f6e56;
   --color-error: #b3261e;
-  --color-border-strong: #8e8a82;
-  --color-border-subtle: #e3e0d8;
-  --color-checker-a: #edebe4;
+  --color-border-strong: #7f8673;
+  --color-border-subtle: #dcdfc6;
+  --color-checker-a: #e7eacb;
+  --color-checker-b: #fefefb;
+  --color-focus-ring: var(--color-accent);
+  --color-tile: #e7eacb;
+  --color-tint: #e7eacb;
+  --color-tint-ink: #131113;
+  --color-warn: #fff4df;
+  --color-warn-ink: #8a4a00;
+  --color-ok-soft: #e2f5ec;
+}
+
+/* Feuilles à exporter : toujours claires, avec leurs propres couleurs. */
+.cv, .dc, .letter, .inv, .dz-page, .pdf-page {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-soft: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-text: #131a33;
+  --color-text-secondary: #535d78;
+  --color-accent: #2546eb;
+  --color-accent-hover: #1935c4;
+  --color-accent-ink: #ffffff;
+  /* Fond des boutons : le texte dessus est toujours blanc. */
+  --color-fill: #2546eb;
+  --color-fill-hover: #1935c4;
+  --color-success: #0f6e56;
+  --color-error: #b3261e;
+  --color-border-strong: #7f889f;
+  --color-border-subtle: #dfe4ee;
+  --color-checker-a: #e6eaf2;
   --color-checker-b: #ffffff;
   --color-focus-ring: var(--color-accent);
+  --color-tile: #eef2ff;
+  --color-tint: #e9eeff;
+  --color-tint-ink: #1935c4;
+  --color-warn: #fff4df;
+  --color-warn-ink: #8a4a00;
+  --color-ok-soft: #e2f5ec;
+}
+
+:root {
 
   /* Espacements — base 4px */
   --space-1: 4px;
@@ -44,15 +86,15 @@
 
   /* Ombres (légères) */
   --shadow-sm: 0 1px 2px rgba(20, 22, 26, 0.06);
-  --shadow-md: 0 4px 12px rgba(20, 22, 26, 0.08);
-  --shadow-lg: 0 12px 32px rgba(20, 22, 26, 0.1);
+  --shadow-md: 0 6px 20px rgba(19, 26, 51, 0.09);
+  --shadow-lg: 0 18px 48px rgba(19, 26, 51, 0.16);
 
   /* Typographie */
-  --font-heading: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
-  --weight-heading: 500;
+  --font-heading: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-body: "Schibsted Grotesk", system-ui, sans-serif;
+  --weight-heading: 800;
   --weight-body-regular: 400;
-  --weight-body-medium: 500;
+  --weight-body-medium: 700;
 
   --text-xs: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
   --text-sm: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
@@ -85,19 +127,32 @@
 
 /* Mode sombre — forcé explicitement */
 :root[data-theme="dark"] {
-  --color-bg: #111214;
-  --color-surface: #1a1b1e;
-  --color-text: #f2f2f0;
-  --color-text-secondary: #9a9c9f;
-  --color-accent: #8a7dff;
-  --color-accent-hover: #7567ff;
-  --color-accent-ink: #111214;
-  --color-success: #2fbe9a;
-  --color-error: #ff6b5e;
-  --color-border-strong: #6b6d73;
-  --color-border-subtle: #26282c;
-  --color-checker-a: #1a1b1e;
-  --color-checker-b: #2a2c31;
+  color-scheme: dark;
+  --color-bg: #131113;
+  --color-soft: #232827;
+  --color-surface: #1b1d1c;
+  --color-text: #fefefb;
+  --color-text-secondary: #b4bba6;
+  --color-accent: #e7eacb;
+  --color-accent-hover: #fefefb;
+  --color-accent-ink: #ffffff;
+  --color-fill: #5f6b51;
+  --color-fill-hover: #4c5641;
+  --color-success: #5fd3a8;
+  --color-error: #ff9a90;
+  --color-border-strong: #7f8673;
+  --color-border-subtle: #3a413f;
+  --color-checker-a: #2c3230;
+  --color-checker-b: #232827;
+  --color-tile: #232827;
+  --color-tint: #3a413f;
+  --color-tint-ink: #ffffff;
+  --color-warn: #3b2f18;
+  --color-warn-ink: #ffd08a;
+  --color-ok-soft: #173a31;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

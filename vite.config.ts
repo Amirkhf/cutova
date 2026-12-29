@@ -6,7 +6,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { aggregate, PERIODS, type Period } from "./edge/stats.ts";
 import { generateDemoRows } from "./edge/demo.ts";
-import { loadContent, navScriptTag } from "./seo/nav.mjs";
 import { DEV_STYLE_NONCE, MODEL_CACHE_CONTROL, originOf, securityHeaders } from "./security-headers.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -24,8 +23,8 @@ const DEV_SECURITY_HEADERS = securityHeaders(MODEL_ORIGIN, { devServer: true });
 const ORT_VERSION = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { dependencies: Record<string, string> }).dependencies["onnxruntime-web"];
 
 function securityHeadersMiddleware(headers: Record<string, string>): Connect.NextHandleFunction {
-  return (_req, res, next) => {
-    for (const [name, value] of Object.entries(headers)) {
+  return (req, res, next) => {
+    for (const [name, value] of Object.entries({ ...headers, "Permissions-Policy": securityHeaders(null, { path: req.url?.split("?")[0] })["Permissions-Policy"] })) {
       res.setHeader(name, value);
     }
     next();
@@ -93,7 +92,7 @@ function devApiMiddleware(): Connect.NextHandleFunction {
       return res.end('{"error":"period"}');
     }
     res.setHeader("X-Cutova-Demo", "1");
-    res.end(JSON.stringify({ ...aggregate(rows, period as Period, Date.now()), demo: true }));
+    res.end(JSON.stringify({ ...aggregate(rows, period as Period, Date.now(), rows[0]!.day), demo: true }));
   };
 }
 
@@ -118,29 +117,22 @@ function securityHeadersPlugin(): Plugin {
   };
 }
 
-/** Dev uniquement : données des menus (Outils, langues) dans index.html ; au build, seo/build.mjs les injecte. */
-function devNavPlugin(): Plugin {
-  return {
-    name: "cutova-dev-nav",
-    apply: "serve",
-    transformIndexHtml: (html) => html.replace("</head>", `  ${navScriptTag(loadContent(path.join(ROOT, "content")))}\n  </head>`),
-  };
-}
-
 export default defineConfig(({ command }) => ({
-  plugins: [securityHeadersPlugin(), devNavPlugin()],
+  plugins: [securityHeadersPlugin()],
   // Dev uniquement : nonce posé par Vite sur les <style>/<script> qu'il injecte (jamais au build).
   html: command === "serve" ? { cspNonce: DEV_STYLE_NONCE } : undefined,
   define: {
     __ORT_VERSION__: JSON.stringify(ORT_VERSION),
   },
   build: {
+    // Aucun fichier intégré en « data: » : la CSP les bloque (petites polices des PDF).
+    assetsInlineLimit: 0,
     // Manifeste lu par seo/build.mjs pour retrouver le CSS haché des pages statiques.
     manifest: true,
     rollupOptions: {
       input: {
         main: "index.html",
-        seo: "src/seo/seo-page.ts",
+        pages: "src/front/pages.js",
         stats: "stats/index.html",
       },
     },

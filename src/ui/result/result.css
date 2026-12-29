@@ -22,19 +22,6 @@
   color: var(--color-text-secondary);
 }
 
-.result-viewer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .result-viewer {
-    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-  }
-}
-
 /* Curseur avant/après générique (src/ui/result/compare-slider.ts) */
 .compare-frame {
   position: relative;
@@ -93,7 +80,7 @@
   bottom: 0;
   left: var(--split);
   width: 2px;
-  background: var(--color-accent);
+  background: var(--color-fill);
   box-shadow: var(--shadow-sm);
 }
 
@@ -131,62 +118,7 @@
 }
 
 /* Réglages */
-.result-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
 
-.result-fieldset {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  margin: 0;
-}
-
-.result-fieldset legend {
-  padding: 0 var(--space-1);
-  font-weight: var(--weight-body-medium);
-  font-size: var(--text-sm);
-}
-
-.result-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.result-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.result-option input {
-  accent-color: var(--color-accent);
-  width: 18px;
-  height: 18px;
-}
-
-.result-color {
-  width: 44px;
-  height: 44px;
-  padding: 2px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.result-color:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.result-note,
 .result-size {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -216,31 +148,6 @@
 .compare-frame--editing .compare-divider,
 .compare-frame--editing .compare-badge {
   display: none;
-}
-
-.result-brush-size {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.result-brush-size input {
-  flex: 1;
-  accent-color: var(--color-accent);
-  min-height: 44px;
-}
-
-.result-touchup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.result-touchup-actions button {
-  min-height: 44px;
 }
 
 .result-width {

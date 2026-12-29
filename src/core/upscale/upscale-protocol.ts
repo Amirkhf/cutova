@@ -10,6 +10,8 @@ export interface UpscaleRunRequest {
   type: "run";
   requestId: number;
   bitmap: ImageBitmap;
+  /** Au-delà, l'image est réduite avant le calcul. Par défaut : MAX_UPSCALE_INPUT_PIXELS. */
+  maxPixels?: number;
 }
 
 export type UpscaleMainToWorker = UpscaleLoadRequest | UpscaleRunRequest;

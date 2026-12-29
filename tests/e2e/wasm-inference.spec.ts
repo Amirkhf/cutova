@@ -15,9 +15,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const SHOTS = path.join(ROOT, "tests/screenshots");
 /**
  * Photos réelles (tests/images/SOURCES.md) : cheveux, poils, objet — choisies parmi celles où le
- * modèle WASM (ormbg) atteint IoU ≥ 0,95 dans le banc Node (docs/review/bench-wasm-20-photos.jsonl).
- * Ce test vérifie donc que le navigateur reproduit le banc, pas la qualité moyenne du modèle
- * (IoU moyen sur les 20 photos : voir context.md > Décisions).
+ * modèle WASM (ormbg) atteint IoU ≥ 0,95. Ce test ne mesure donc pas la qualité moyenne du modèle.
  */
 const PHOTOS = ["hair-157920", "fur-12162", "product-6346"];
 const MIN_IOU = 0.9;
@@ -65,7 +63,7 @@ async function iouVsReference(png: Buffer, photo: string): Promise<number> {
 }
 
 test("WASM : clic sur un exemple → vrai masque (ni vide, ni plein) affiché dans l'aperçu", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
   await page.getByRole("button", { name: "Example image 1" }).click();
   const { engine } = await waitForResult(page, 1);
   expect(engine).toBe("wasm");
@@ -78,7 +76,7 @@ test("WASM : clic sur un exemple → vrai masque (ni vide, ni plein) affiché da
 test("WASM : 3 vraies photos → masques proches de la référence, PNG transparents + mesures", async ({ page }) => {
   await mkdir(SHOTS, { recursive: true });
   const t0 = Date.now();
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
   const measures: Record<string, unknown>[] = [];
   for (const [i, photo] of PHOTOS.entries()) {
     const started = Date.now();

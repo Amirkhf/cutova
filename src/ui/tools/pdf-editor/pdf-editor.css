@@ -1,0 +1,12 @@
+.pdf-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; padding: 0; list-style: none; }
+.pdf-card { display: grid; gap: 8px; align-content: end; justify-items: center; }
+.pdf-card .ed-row-actions { justify-content: center; gap: 4px; }
+.pdf-card .ed-small { padding: 0 11px; }
+.pdf-thumb { padding: 6px; border: 0; background: var(--color-surface); box-shadow: var(--shadow-sm), 0 0 0 1px var(--color-border-subtle); cursor: pointer; }
+.pdf-thumb:hover { outline: 3px solid var(--color-accent); }
+.pdf-thumb canvas { max-height: 240px; }
+.pdf-page { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; background: #fff; box-shadow: var(--shadow-md); }
+.pdf-mark { position: absolute; margin: 0; border: 0; padding: 0; background: none; line-height: normal; text-align: left; white-space: pre; cursor: move; touch-action: none; outline: 2px dashed transparent; outline-offset: 4px; }
+.pdf-mark:is(:hover, :focus-visible, [aria-pressed="true"]) { outline-color: var(--color-accent); border-radius: 0; }
+.pdf-mark img { width: 100%; pointer-events: none; }
+.pdf-pad { width: 100%; border: 2px solid var(--color-border-strong); border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; }

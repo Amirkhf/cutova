@@ -1,0 +1,47 @@
+/** Balisage des archives, et textes des pages : fonctions pures, utilisées par seo/build.mjs et par src/app.ts. */
+import { ACCOUNT, GROUPS, HOME, INDEX, STUDIO, type GroupId, type Lang, type Tool } from "../../catalog.ts";
+import { dropdownHtml, MENU_ICON } from "../menu/dropdown.ts";
+
+export const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const STR = {
+  fr: {
+    nav: "Principale", account: "Mon compte", projects: "Mes projets", accountDesc: "Vos projets enregistrés, vos partages et votre formule.", all: "Tous les outils", menu: "Menu", home: "Accueil",
+    faqTitle: "Questions fréquentes",
+    faq: [["Cutova est-il vraiment gratuit ?", "Oui, tous les outils sont gratuits, sans filigrane et sans compte."], ["Où vont mes fichiers ?", "Ils restent sur votre appareil : le travail se fait dans votre navigateur. Vos créations récentes y sont gardées aussi, et vous pouvez les effacer quand vous voulez."], ["Est-ce que Cutova marche sur téléphone ?", "Oui, dans un navigateur récent. Le montage vidéo et les gros fichiers passent mieux sur un ordinateur."]],
+    indexTitle: "Tous les outils", indexDesc: "Photo, PDF, documents, design et vidéo : choisissez une tâche, elle s'ouvre tout de suite.",
+    help: "Aide", steps: "Comment faire", uses: "Quand s'en servir", limits: "Bon à savoir", related: "Outils proches",
+    safeQ: "Mes fichiers sont-ils envoyés sur un serveur ?", safeA: "Non, le travail se fait dans votre navigateur, sur votre appareil. L'outil est gratuit et sans filigrane.",
+   
+  },
+  en: {
+    nav: "Main", account: "My account", projects: "My projects", accountDesc: "Your saved projects, your shares and your plan.", all: "All tools", menu: "Menu", home: "Home",
+    faqTitle: "Frequently asked questions",
+    faq: [["Is Cutova really free?", "Yes, every tool is free, with no watermark and no account."], ["Where do my files go?", "They stay on your device: the work happens in your browser. Your recent creations are kept there too, and you can erase them whenever you like."], ["Does Cutova work on a phone?", "Yes, in a recent browser. Video editing and large files are easier on a computer."]],
+    indexTitle: "All tools", indexDesc: "Photo, PDF, documents, design and video: pick a task and it opens right away.",
+    help: "Help", steps: "How it works", uses: "When to use it", limits: "Good to know", related: "Related tools",
+    safeQ: "Are my files uploaded to a server?", safeA: "No, the work happens in your browser, on your device. The tool is free and adds no watermark.",
+   
+  },
+} as const;
+export const siteText = (lang: Lang) => STR[lang];
+
+const LOGO = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M0 6a6 6 0 0 1 6-6h20L0 26Z" fill="currentColor"/><path d="M26 4v16a6 6 0 0 1-6 6H4Z" fill="#8f9b7e"/></svg>`;
+const GROUP_IDS = Object.keys(GROUPS) as GroupId[];
+
+export function headerHtml(lang: Lang, current?: GroupId): string {
+  const s = STR[lang];
+  const links = GROUP_IDS.map((id) => ({ href: `${INDEX[lang]}#${id}`, label: GROUPS[id][lang][0], id }));
+  return `<header class="site-header"><a class="site-logo" href="${HOME[lang]}">${LOGO}<span>cutova</span></a>
+<nav class="site-nav" aria-label="${s.nav}"><ul>${links.map((l) => `<li><a class="g-${l.id}" href="${l.href}"${l.id === current ? ' aria-current="true"' : ""}>${l.label}</a></li>`).join("")}</ul></nav>
+<a class="site-all" href="${INDEX[lang]}">${s.all}</a><a class="site-all site-projects" href="${ACCOUNT[lang]}#projets">${s.projects}</a><a class="site-account" href="${ACCOUNT[lang]}">${s.account}</a>
+${dropdownHtml({ id: "dd-menu", variant: "dd-nav", buttonText: s.menu, buttonLabel: s.menu, mobileIcon: MENU_ICON, groups: [{ links: [...links, { href: INDEX[lang], label: s.all }, { href: `${ACCOUNT[lang]}#projets`, label: s.projects }, { href: ACCOUNT[lang], label: s.account }] }] })}</header>`;
+}
+
+/** Page d'un ancien éditeur (/classic/…) : titre et zone de l'application, rien d'autre. */
+export function toolPageHtml(tool: Tool, lang: Lang): string {
+  const x = tool[lang];
+  return `<main id="main" class="tool g-${tool.group}${STUDIO.includes(tool.app) ? " tool--studio" : ""}"><div class="tool-head"><h1>${esc(x.name)}</h1></div><div id="app" class="tool-app"></div></main>`;
+}
+
+export const toolFaq = (tool: Tool, lang: Lang): [string, string][] => [...tool[lang].faq, [STR[lang].safeQ, STR[lang].safeA]];

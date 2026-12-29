@@ -32,7 +32,7 @@ export interface DropdownOptions {
   /** Icône affichée à la place du texte sur mobile (menu « hamburger »). */
   mobileIcon?: string;
   groups: DropdownGroup[];
-  /** Classe supplémentaire sur la racine (ex. "dd-nav", "dd-lang"). */
+  /** Classe supplémentaire sur la racine (ex. "dd-nav"). */
   variant?: string;
 }
 
@@ -40,7 +40,6 @@ const esc = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export const CHEVRON_ICON = `<svg class="dd-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
-export const GLOBE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20"/></svg>`;
 export const MENU_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
 
 /** Balisage HTML du menu (chaîne) : utilisable côté Node (pages statiques) comme côté navigateur. */

@@ -173,6 +173,15 @@ class InferenceEngine {
     return this.readyPromise;
   }
 
+  /** Arrêt demandé par la personne : le calcul en cours est abandonné, le prochain appel repart d'un worker neuf. */
+  stop(): void {
+    const error = new DOMException("", "AbortError");
+    this.rejectReady?.(error);
+    for (const { reject } of this.pending.values()) reject(error);
+    this.pending.clear();
+    this.discardWorker();
+  }
+
   onProgress(listener: ProgressListener): () => void {
     this.progressListeners.add(listener);
     return () => this.progressListeners.delete(listener);

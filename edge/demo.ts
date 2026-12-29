@@ -13,13 +13,15 @@ function rng(seed: number): () => number {
   };
 }
 
-const PAGES = ["/", "/fr/", "/remove-bg-alternative/", "/how-to/make-transparent-png/", "/fr/alternative-remove-bg/", "/for/ecommerce/", "/es/", "/pt-br/"];
-const LANGS = ["en", "fr", "es", "pt-br", "id"];
+const PAGES = ["/", "/fr/", "/fr/outils/creer-cv/", "/fr/outils/supprimer-fond-image/", "/tools/remove-background/", "/fr/modeles/"];
+const LANGS = ["en", "fr", "fr", "fr", "en", "fr"];
 const TOOLS = ["background", "background_photo", "shadow", "outline", "adjust", "erase", "crop", "format_preset", "undo"];
 const FORMATS = ["png", "webp", "jpg"];
 const TIMES = ["lt1s", "1-2s", "2-5s", "5-10s", "gt10s"];
 
-const empty = { page: "", lang: "", source: "direct", engine: "", model: "", tool: "", format: "", time_bucket: "", size_bucket: "" };
+const ARRIVALS = [["tiktok", 0.3], ["google", 0.22], ["direct", 0.2], ["instagram", 0.18], ["x", 0.1]] as const;
+
+const empty = { page: "", from_page: "", lang: "", source: "", seconds: 0, engine: "", model: "", tool: "", format: "", time_bucket: "", size_bucket: "" };
 
 export function generateDemoRows(days = 120, now = Date.now(), seed = 42): Row[] {
   const random = rng(seed);
@@ -31,7 +33,12 @@ export function generateDemoRows(days = 120, now = Date.now(), seed = 42): Row[]
     const weekend = [0, 6].includes(new Date(today - d * 86_400_000).getUTCDay()) ? 0.7 : 1;
     const base = Math.round((180 + random() * 90) * growth * weekend);
     for (const [i, page] of PAGES.entries()) {
-      rows.push({ ...empty, day, type: "page_view", page, lang: LANGS[i % LANGS.length]!, count: Math.round((base / (i + 1.4)) * (0.8 + random() * 0.4)) });
+      const views = Math.round((base / (i + 1.4)) * (0.8 + random() * 0.4));
+      const lang = LANGS[i]!;
+      const inside = i < 2 ? 0 : Math.round(views * 0.6);
+      for (const [source, share] of ARRIVALS) rows.push({ ...empty, day, type: "page_view", page, lang, source, count: Math.round((views - inside) * share) });
+      rows.push({ ...empty, day, type: "page_view", page, lang, source: "internal", from_page: lang === "fr" ? "/fr/" : "/", count: inside });
+      rows.push({ ...empty, day, type: "page_time", page, lang, seconds: Math.round(views * (25 + i * 30) * (0.8 + random() * 0.4)), count: views });
     }
     const cutouts = Math.round(base * 0.55);
     for (const engine of ["webgpu", "wasm"]) {
@@ -44,7 +51,7 @@ export function generateDemoRows(days = 120, now = Date.now(), seed = 42): Row[]
     rows.push({ ...empty, day, type: "cutout_failed", lang: "en", engine: "wasm", model: "ormbg", size_bucket: "gt24mp", count: Math.round(cutouts * (0.01 + random() * 0.02)) });
     rows.push({ ...empty, day, type: "engine_fallback", lang: "en", engine: "webgpu", model: "birefnet-lite", count: Math.round(random() * 4) });
     for (const [f, format] of FORMATS.entries()) {
-      rows.push({ ...empty, day, type: "download", lang: "en", format, size_bucket: "1-4mp", count: Math.round(cutouts * [0.5, 0.15, 0.2][f]! * (0.8 + random() * 0.4)) });
+      rows.push({ ...empty, day, type: "download", page: PAGES[2 + f]!, lang: LANGS[2 + f]!, format, size_bucket: "1-4mp", count: Math.round(cutouts * [0.5, 0.15, 0.2][f]! * (0.8 + random() * 0.4)) });
     }
     for (const [t, tool] of TOOLS.entries()) {
       rows.push({ ...empty, day, type: "tool_used", lang: "en", tool, count: Math.round((cutouts * 0.4) / (t + 1)) });

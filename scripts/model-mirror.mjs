@@ -84,7 +84,7 @@ if (command === "r2-commands") {
     if (req.method === "HEAD") return res.end();
     createReadStream(entry.file).pipe(res);
   }).listen(port, "127.0.0.1", () => console.log(`[mirror] faux R2 sur http://127.0.0.1:${port}/`));
-} else {
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   console.error("Usage : node scripts/model-mirror.mjs r2-commands --bucket <nom> | serve --port <port>");
   process.exit(1);
 }

@@ -26,6 +26,7 @@ export function contentSecurityPolicy(modelOrigin = null, { devServer = false } 
     `connect-src 'self'${extra}`,
     "img-src 'self' blob: data:",
     devServer ? `style-src 'self' 'nonce-${DEV_STYLE_NONCE}'` : "style-src 'self'",
+    "media-src 'self' blob:",
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -34,6 +35,10 @@ export function contentSecurityPolicy(modelOrigin = null, { devServer = false } 
   ].join("; ");
 }
 
+/** Seules pages qui peuvent demander le micro et la caméra (montage vidéo). Le navigateur demande quand même l'accord de la personne. */
+export const MICROPHONE_PAGES = ["/tools/video-editor/", "/fr/outils/montage-video/", "/classic/tools/video-editor/", "/classic/fr/outils/montage-video/"];
+const permissions = (capture = "()") => `camera=${capture}, microphone=${capture}, geolocation=(), payment=(), usb=()`;
+
 /** En-têtes appliqués à toutes les réponses du site. */
 export function securityHeaders(modelOrigin = null, options = {}) {
   return {
@@ -41,9 +46,10 @@ export function securityHeaders(modelOrigin = null, options = {}) {
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Embedder-Policy": "require-corp",
     "Content-Security-Policy": contentSecurityPolicy(modelOrigin, options),
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Permissions-Policy": permissions(MICROPHONE_PAGES.includes(options.path) ? "(self)" : "()"),
   };
 }
 
@@ -67,6 +73,7 @@ export function cloudflareHeadersFile(modelOrigin = null) {
 /*
 ${lines(securityHeaders(modelOrigin))}
 
+${MICROPHONE_PAGES.map((page) => `${page}\n  ! Permissions-Policy\n  Permissions-Policy: ${permissions("(self)")}\n`).join("\n")}
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

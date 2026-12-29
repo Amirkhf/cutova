@@ -3,17 +3,23 @@ import AxeBuilder from "@axe-core/playwright";
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { HOME, INDEX, TOOLS, toolById, toolPath } from "../../src/catalog.ts";
+import { FAMILY, PAGE } from "../../src/front/templates/page-url.js";
 
 /** Pages statiques générées par seo/build.mjs (après `npm run build`), lues depuis content/. */
 const CONTENT = path.resolve(import.meta.dirname, "../../content");
 const SITE = JSON.parse(readFileSync(path.join(CONTENT, "site.json"), "utf8")) as { locales: Record<string, { hreflang: string; home: string }> };
 const LOCALES = Object.keys(SITE.locales);
-const PAGES = readdirSync(CONTENT)
+const BG = toolById("remove-bg");
+const PAGES = [
+  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], PAGE[lang === "en" ? 1 : 0]!, ...Object.values(FAMILY).map((p) => p[lang === "en" ? 1 : 0]!), ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: 2 }))),
+  ...readdirSync(CONTENT)
   .filter((f) => f.endsWith(".json") && f !== "site.json")
   .flatMap((f) => {
     const doc = JSON.parse(readFileSync(path.join(CONTENT, f), "utf8")) as { type?: string; locales: Record<string, { path: string }> };
-    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: doc.type === "legal", count: Object.keys(doc.locales).length }));
-  });
+    return Object.entries(doc.locales).map(([lang, page]) => ({ path: page.path, lang, hreflang: SITE.locales[lang]!.hreflang, legal: ["legal", "contact"].includes(doc.type ?? ""), index: false, count: Object.keys(doc.locales).length }));
+  }),
+];
 
 async function hreflangs(page: Page): Promise<Record<string, string>> {
   return page.$$eval('link[rel="alternate"][hreflang]', (links) =>
@@ -21,7 +27,10 @@ async function hreflangs(page: Page): Promise<Record<string, string>> {
   );
 }
 
-for (const { path, lang, hreflang, legal, count } of PAGES) {
+// « / » mène au français tant que l'anglais n'est pas choisi : ici on contrôle l'accueil anglais lui-même.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("cutova-langue", "en")));
+
+for (const { path, lang, hreflang, legal, index, count } of PAGES) {
   test(`SEO ${path} : langue, titre, description, canonical, hreflang réciproques, JSON-LD, h1`, async ({ page, request }) => {
     const external: string[] = [];
     page.on("request", (r) => {
@@ -37,7 +46,8 @@ for (const { path, lang, hreflang, legal, count } of PAGES) {
     expect(description!.length).toBeLessThanOrEqual(200);
     const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
     expect(new URL(canonical!).pathname).toBe(path);
-    await expect(page.locator("h1")).toHaveCount(1);
+    // Compté dans la page publiée : l'éditeur de rapport ajoute ensuite les titres du document.
+    expect((await response!.text()).match(/<h1[ >]/g)).toHaveLength(1);
 
     // hreflang : la page se cite elle-même, et chaque alternative renvoie vers elle (réciprocité).
     const alts = await hreflangs(page);
@@ -54,8 +64,8 @@ for (const { path, lang, hreflang, legal, count } of PAGES) {
     const blocks = await page.$$eval('script[type="application/ld+json"]', (els) => els.map((e) => e.textContent ?? ""));
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => JSON.parse(block)).not.toThrow();
-    // FAQ sur toutes les pages sauf légales (fil d'Ariane pour celles-ci).
-    expect(blocks.some((b) => b.includes(legal ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
+    // FAQ sur toutes les pages sauf légales et contact (fil d'Ariane pour celles-ci).
+    expect(blocks.some((b) => b.includes(index ? '"WebApplication"' : legal ? '"BreadcrumbList"' : '"FAQPage"'))).toBe(true);
 
     expect(external).toEqual([]);
   });
@@ -97,122 +107,109 @@ test("fichiers racine : robots.txt (robots IA autorisés), sitemap.xml (toutes l
   expect(await llms.text()).toMatch(/^# Cutova\n\n> /);
 });
 
-test("pages guides : aucune violation axe (5 langues)", async ({ page }) => {
-  for (const url of ["/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/", "/pt-br/", "/es/guias/quitar-fondo-de-una-foto/", "/id/untuk/toko-online/"]) {
+test("pages guides : aucune violation axe (2 langues)", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const url of ["/", "/tools/", "/fr/outils/signer-pdf/", "/fr/compte/", "/remove-bg-alternative/", "/fr/tutoriels/creer-png-transparent/", "/fr/", "/for/ecommerce/", "/fr/confidentialite/"]) {
     await page.goto(url);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => `${url}: ${v.id}`)).toEqual([]);
   }
 });
 
-test("accueil /fr/ : l'application démarre en français et le sélecteur mène à /", async ({ page }) => {
-  await page.goto("/fr/");
-  await expect(page.getByRole("button", { name: "Choisir une image" })).toBeVisible();
-  await page.getByRole("button", { name: /^Langue/ }).click();
-  await page.locator("#dd-lang-panel").getByRole("link", { name: "English" }).click();
-  await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByRole("button", { name: "Choose an image" })).toBeVisible();
+test("anciennes adresses de l'application : elles mènent à la page de l'outil", async ({ page }) => {
+  await page.goto("/fr/?editor=cv");
+  await page.waitForURL((url) => url.pathname === "/fr/outils/creer-cv/");
+  await page.goto("/?bg=white");
+  await page.waitForURL((url) => url.pathname === toolPath(BG, "en") && url.search === "?bg=white");
 });
 
-test("accueil : galerie à onglets (clic, flèches), images chargées, pied de page et liens vers les usages", async ({ page }) => {
-  await page.goto("/");
-  const tabs = page.locator(".gallery-tabs [role=tab]");
-  await expect(tabs).toHaveCount(5);
-  await page.getByRole("tab", { name: "Cars" }).click();
-  await expect(page.locator("#gallery-panel-cars")).toBeVisible();
-  await expect(page.locator("#gallery-panel-people")).toBeHidden();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Graphics" })).toBeFocused();
-  await expect(page.locator("#gallery-panel-graphics")).toBeVisible();
-  const imgs = page.locator("#gallery-panel-graphics img");
-  await expect(imgs).toHaveCount(4);
-  for (const img of await imgs.all()) {
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  }
-  for (const href of ["/for/ecommerce/", "/legal/", "/privacy/", "/terms/"]) {
-    await expect(page.locator(`footer a[href="${href}"]`).first()).toBeVisible();
-  }
-  await expect(page.locator('#uses a[href="/for/photographers/"]')).toBeVisible();
+test("liens : l'aide des outils, la liste et les guides se rejoignent sans JavaScript", async ({ request }) => {
+  const tool = await (await request.get(toolPath(BG, "en"))).text();
+  expect(tool).toContain('href="/tools/"');
+  expect(tool).toContain("<details");
+  const index = await (await request.get("/tools/")).text();
+  for (const t of TOOLS) expect(index).toContain(`href="${toolPath(t, "en")}"`);
+  expect(index).toContain('href="/for/ecommerce/"');
+  const home = await (await request.get("/")).text();
+  for (const t of TOOLS) expect(home).toContain(`href="${toolPath(t, "en")}"`);
+});
+
+test("archives des anciens éditeurs : ouvertes, mais hors des moteurs et du plan du site", async ({ request }) => {
+  const old = await (await request.get("/classic/fr/outils/creer-cv/")).text();
+  expect(old).toContain('content="noindex,nofollow"');
+  expect(await (await request.get("/sitemap-fr.xml")).text()).not.toContain("/classic/");
 });
 
 test("exemples et démo : vraies photos optimisées (≤ 150 Ko) avec leurs sources", async ({ page, request }) => {
-  await page.goto("/");
+  await page.goto("/classic/tools/remove-background/");
   const thumbs = page.locator(".upload-example img");
   await expect(thumbs).toHaveCount(4);
   for (const t of await thumbs.all()) await expect.poll(() => t.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  for (const file of ["/examples/person.webp", "/examples/car.webp", "/showcase/demo-before.webp", "/showcase/demo-after.webp"]) {
+  for (const file of ["/examples/person.webp", "/examples/car.webp", "/showcase/products-cutout.webp"]) {
     const res = await request.get(file);
     expect(res.status()).toBe(200);
     expect((await res.body()).length).toBeLessThanOrEqual(150 * 1024);
   }
   expect((await request.get("/examples/SOURCES.md")).status()).toBe(200);
-  await expect(page.locator(".home-demo img").first()).toHaveAttribute("src", "/showcase/demo-before.webp");
 });
 
-test("pages légales : champs à compléter visibles, liées depuis toutes les pages", async ({ page }) => {
+test("pages légales : complètes, liées depuis toutes les pages", async ({ page }) => {
   for (const url of ["/legal/", "/fr/mentions-legales/", "/privacy/", "/fr/conditions/"]) {
     await page.goto(url);
-    await expect(page.locator("main")).toContainText("[À COMPLÉTER]");
+    await expect(page.locator("main")).not.toContainText("[À COMPLÉTER]");
   }
   await page.goto("/how-to/make-transparent-png/");
   await expect(page.locator('footer a[href="/privacy/"]')).toBeVisible();
 });
 
-test("accueils pt-br, es, id : l'application démarre dans la langue de la page", async ({ page }) => {
-  for (const [url, label] of [["/pt-br/", "Escolher uma imagem"], ["/es/", "Elegir una imagen"], ["/id/", "Pilih gambar"]] as const) {
-    await page.goto(url);
-    await expect(page.getByRole("button", { name: label })).toBeVisible();
-  }
-  await page.getByRole("button", { name: /^Bahasa/ }).click();
-  await page.locator("#dd-lang-panel").getByRole("link", { name: "Español" }).click();
-  await page.waitForURL((u) => u.pathname === "/es/");
-});
+for (const [home, contact, label, sent, failed] of [["/fr/", "/fr/contact/", "Nous contacter", "Message envoyé. Nous répondrons à lea@exemple.fr.", "Le message n'est pas parti"], ["/", "/contact/", "Contact us", "Message sent. We will reply to lea@exemple.fr.", "The message was not sent"]] as const) {
+  test(`${label} : en bas seulement, le formulaire envoie et ne perd rien en cas d'échec`, async ({ page }) => {
+    let status = 502, body: unknown;
+    await page.route("**/api/contact", (r) => { body = r.request().postDataJSON(); return r.fulfill({ status, json: status === 200 ? { status: "sent" } : { error: "not_sent" } }); });
+    await page.goto(home);
+    await expect(page.locator(`header a[href="${contact}"]`)).toHaveCount(0);
+    await page.locator("footer a", { hasText: label }).click();
+    await expect(page).toHaveURL(contact);
+    const button = page.locator(".contact button"), message = page.locator("textarea");
+    await button.click(); // champs vides : le navigateur refuse
+    expect(body).toBeUndefined();
+    await page.locator("[name=email]").fill("lea@exemple.fr");
+    await page.locator("[name=subject]").fill("Question");
+    await message.fill("Bonjour");
+    await button.click();
+    await expect(page.locator(".contact-status")).toContainText(failed);
+    await expect(message).toHaveValue("Bonjour");
+    status = 200;
+    await button.click();
+    await expect(page.locator(".contact-status")).toHaveText(sent);
+    await expect(message).toHaveValue("");
+    expect(body).toEqual({ email: "lea@exemple.fr", subject: "Question", message: "Bonjour", website: "" });
+  });
+}
 
-test("menu langue (pages statiques) : 5 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
-  await page.goto("/es/para/fotografos/");
-  const trigger = page.locator(".seo-header #dd-lang .dd-trigger, .seo-header .dd-lang .dd-trigger").first();
-  await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  await trigger.click();
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  const links = page.locator("#dd-lang-panel a.dd-item");
-  await expect(links).toHaveText(["English", "Français", "Português (Brasil)", "Español", "Bahasa Indonesia"]);
-  await expect(links.nth(2)).toHaveAttribute("lang", "pt-BR");
-  await expect(page.locator('#dd-lang-panel a[aria-current="page"]')).toHaveAttribute("href", "/es/para/fotografos/");
-  await links.filter({ hasText: "Bahasa Indonesia" }).click();
-  await page.waitForURL((u) => u.pathname === "/id/untuk/fotografer/");
-  await expect(page.locator(".seo-footer-lang-list a")).toHaveCount(5);
-});
-
-test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, panneau dans l'écran à 360 px", async ({ page }) => {
+test("menus : clavier (flèches, Échap), clic en dehors, panneau dans l'écran à 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/fr/tutoriels/creer-png-transparent/", "/fr/"]) {
+  for (const url of ["/classic/tools/remove-background/", "/classic/fr/outils/supprimer-fond-image/"]) {
     await page.goto(url);
     // Aucun débordement horizontal à 360 px (le bouton d'appel de l'en-tête est masqué sur mobile).
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
-    const lang = page.locator(".dd-lang .dd-trigger");
-    await lang.focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(lang).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator("#dd-lang-panel a.dd-item").first()).toBeFocused();
-    await page.keyboard.press("ArrowDown");
-    await expect(page.locator("#dd-lang-panel a.dd-item").nth(1)).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("ArrowUp");
-    await expect(page.locator("#dd-lang-panel a.dd-item").last()).toBeFocused();
-    const box = (await page.locator("#dd-lang-panel").boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(360);
-    await page.keyboard.press("Escape");
-    await expect(lang).toHaveAttribute("aria-expanded", "false");
-    await expect(lang).toBeFocused();
-    // Menu Outils (bouton « menu » sur mobile) : ouvre, ferme l'autre, se ferme au clic en dehors.
     const tools = page.locator(".dd-nav .dd-trigger");
-    await lang.click();
+    await tools.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(tools).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#dd-menu-panel a.dd-item").first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("#dd-menu-panel a.dd-item").nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.locator("#dd-menu-panel a.dd-item").last()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(tools).toHaveAttribute("aria-expanded", "false");
+    await expect(tools).toBeFocused();
+    // Le menu se ferme aussi au clic en dehors.
     await tools.click();
     await expect(tools).toHaveAttribute("aria-expanded", "true");
-    await expect(lang).toHaveAttribute("aria-expanded", "false");
-    const toolsBox = (await page.locator("#dd-tools-panel").boundingBox())!;
+    const toolsBox = (await page.locator(".dd-nav .dd-panel").boundingBox())!;
     expect(toolsBox.x).toBeGreaterThanOrEqual(0);
     expect(toolsBox.x + toolsBox.width).toBeLessThanOrEqual(360);
     await page.mouse.click(5, 700);
@@ -220,21 +217,15 @@ test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, pannea
   }
 });
 
-test("menu Outils : pages outils et guides, liens qui marchent (5 langues)", async ({ page, request }) => {
-  for (const url of ["/", "/fr/", "/pt-br/", "/es/", "/id/", "/for/ecommerce/", "/es/guias/crear-png-transparente/"]) {
-    await page.goto(url);
-    await page.locator(".dd-nav .dd-trigger").click();
-    const links = page.locator("#dd-tools-panel a.dd-item");
-    await expect(links).toHaveCount(6);
-    await expect(page.locator("#dd-tools-panel .dd-group-title")).toHaveCount(2);
-    for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")!))) {
-      expect((await request.get(href)).status(), href).toBe(200);
-    }
+test("langues retirées : chaque ancienne adresse mène à une page publiée", async ({ request }) => {
+  const published = PAGES.map((p) => p.path);
+  const rules = readFileSync(path.resolve(import.meta.dirname, "../../seo/redirects.txt"), "utf8").trim().split("\n").map((line) => line.split(" "));
+  for (const [from, to, code] of rules) {
+    expect(published, from).toContain(to);
+    expect(code, from).toBe("301");
   }
-  await page.goto("/");
-  await page.locator(".dd-nav .dd-trigger").click();
-  await page.locator("#dd-tools-panel").getByRole("link", { name: "White background" }).click();
-  await page.waitForURL((u) => u.pathname === "/white-background/");
+  for (const lang of ["pt-br", "id", "es"]) expect(rules.map(([from]) => from)).toContain(`/${lang}/*`);
+  expect(await (await request.get("/_redirects")).text()).toContain("/es/fondo-blanco/ /white-background/ 301");
 });
 
 test("toutes les pages du sitemap : style du design system appliqué, en-tête visible, aucun CSS/JS en 404", async ({ page, request }) => {
@@ -254,7 +245,7 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
   for (const url of urls) {
     await page.goto(url);
     const style = await page.evaluate(() => {
-      const header = document.querySelector<HTMLElement>(".seo-header, .home-header");
+      const header = document.querySelector<HTMLElement>("#head .bar, .site-header");
       const cs = header ? getComputedStyle(header) : null;
       const rect = header?.getBoundingClientRect();
       return {
@@ -262,11 +253,11 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
         bg: getComputedStyle(document.body).backgroundColor,
         headerDisplay: cs?.display,
         headerHeight: rect?.height ?? 0,
-        footerList: document.querySelector(".seo-footer-links") ? getComputedStyle(document.querySelector(".seo-footer-links")!).listStyleType : "none",
+        footerList: document.querySelector(".seo-footer-legal") ? getComputedStyle(document.querySelector(".seo-footer-legal")!).listStyleType : "none",
       };
     });
-    expect(style.font, url).toContain("Inter Variable");
-    expect(style.bg, url).toBe("rgb(250, 250, 247)");
+    expect(style.font, url).toContain("Schibsted Grotesk");
+    expect(style.bg, url).toBe("rgb(254, 254, 251)");
     expect(style.headerDisplay, url).toBe("flex");
     expect(style.headerHeight, url).toBeGreaterThan(40);
     expect(style.footerList, url).toBe("none");
@@ -274,14 +265,15 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
   expect(failed).toEqual([]);
 });
 
-test("site blanc pour tout le monde : même si le système est en mode sombre", async ({ browser }) => {
-  const context = await browser.newContext({ colorScheme: "dark" });
+test("mode sombre choisi : appliqué à toutes les sortes de pages", async ({ browser }) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => { localStorage.setItem("cutova-mode", "dark"); localStorage.setItem("cutova-langue", "en"); });
   const page = await context.newPage();
-  for (const url of ["/", "/es/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
+  for (const url of ["/", "/classic/tools/remove-background/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
     await page.goto(url);
     const { bg, color } = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, color: getComputedStyle(document.body).color }));
-    expect(bg, url).toBe("rgb(250, 250, 247)");
-    expect(color, url).toBe("rgb(20, 22, 26)");
+    expect(bg, url).toBe("rgb(19, 17, 19)");
+    expect(color, url).toBe("rgb(254, 254, 251)");
   }
   await context.close();
 });

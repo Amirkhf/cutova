@@ -6,7 +6,7 @@ import sharp from "sharp";
  * page s'affiche sans mise en forme (bug vu sur un vrai Mac). Vérification : aucune violation CSP,
  * et la capture du serveur de dev = la capture du build (preview), au pixel près ou presque.
  */
-const DEV = "http://localhost:5174/";
+const DEV = "http://localhost:5174/classic/tools/remove-background/";
 
 async function shot(page: import("@playwright/test").Page, url: string): Promise<Buffer> {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -29,7 +29,7 @@ test("serveur de dev : styles appliqués (CSP par nonce) et rendu identique au b
   expect(csp).not.toContain("unsafe-inline");
 
   const previewPage = await browser.newPage();
-  const preview = await shot(previewPage, "/");
+  const preview = await shot(previewPage, "/classic/tools/remove-background/");
   await previewPage.close();
 
   const a = await sharp(dev).removeAlpha().raw().toBuffer();

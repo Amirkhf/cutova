@@ -22,6 +22,13 @@ import { createCompareSlider } from "../result/compare-slider.ts";
 import { upscaleClient } from "../../core/upscale/upscale-client.ts";
 import type { UpscaleTileEvent } from "../../core/upscale/upscale-client.ts";
 
+import type { MountOptions } from "../../app.ts";
+import { tr } from "../../i18n/tr.ts";
+import { dropZone, editorBar, filePicker, h } from "../dom.ts";
+import "../editor/editor.css";
+import "../result/result.css";
+import "./tools.css";
+
 type ToolId = "logo" | "signature" | "id" | "compress" | "blur" | "text" | "enhance" | "upscale";
 
 const STR = {
@@ -43,7 +50,7 @@ const STR = {
     offsetX: "Décaler ↔",
     offsetY: "Décaler ↕",
     idFormat: "Format",
-    idNote: "Formats pratiques pour CV et réseaux. Ce n'est pas une photo d'identité officielle : vérifiez les règles de l'organisme. Pour un fond uni derrière la personne, détourez d'abord la photo ci-dessus puis choisissez un fond blanc.",
+    idNote: "Formats pratiques pour CV et réseaux. Ce n'est pas une photo d'identité officielle : vérifiez les règles de l'organisme. Pour un fond uni derrière la personne, utilisez d'abord l'outil « Supprimer le fond », puis choisissez un fond blanc.",
     maxWidth: "Largeur max (px, 0 = originale)",
     targetKb: "Poids cible max (Ko, 0 = aucun)",
     original: (kb: number, w: number, h: number) => `Original : ${kb} Ko — ${w} × ${h} px`,
@@ -107,7 +114,7 @@ const STR = {
     offsetX: "Shift ↔",
     offsetY: "Shift ↕",
     idFormat: "Format",
-    idNote: "Handy sizes for CVs and social profiles. This is not an official ID photo: check the organisation's rules. For a plain background behind the person, remove the background above first, then pick white.",
+    idNote: "Handy sizes for CVs and social profiles. This is not an official ID photo: check the organisation's rules. For a plain background behind the person, use the “Remove background” tool first, then pick white.",
     maxWidth: "Max width (px, 0 = original)",
     targetKb: "Target max size (KB, 0 = none)",
     original: (kb: number, w: number, h: number) => `Original: ${kb} KB — ${w} × ${h} px`,
@@ -156,7 +163,8 @@ const STR = {
 };
 
 // Upscale en premier pour la découvrabilité (fonctionnalité IA mise en avant).
-const TOOL_IDS: ToolId[] = ["upscale", "logo", "signature", "id", "compress", "blur", "text", "enhance"];
+
+/** Côté maximum de l'aperçu ; l'export reste en pleine résolution. */
 const PREVIEW_MAX = 1200;
 
 interface Zone {
@@ -172,25 +180,9 @@ export interface ToolsHandle {
   selectTool: (id: string) => void;
 }
 
-export function renderTools(locale: string, options?: { sidebarMode?: boolean; initialTool?: string }): ToolsHandle {
-  const t = locale === "fr" ? STR.fr : STR.en;
-  const section = document.createElement("section");
-  section.className = "tools-section";
-  section.setAttribute("aria-labelledby", "tools-title");
-  const title = document.createElement("h2");
-  title.id = "tools-title";
-  title.className = "tools-title";
-  title.textContent = t.title;
-  const subtitle = document.createElement("p");
-  subtitle.className = "tools-subtitle";
-  subtitle.textContent = t.subtitle;
-  const grid = document.createElement("div");
-  grid.className = "tools-grid";
-  const panel = document.createElement("div");
-  panel.className = "tools-panel";
-  panel.hidden = true;
-  section.append(title, subtitle, grid, panel);
-
+/** Page d'un outil image : un seul outil, choisi par l'adresse. */
+export function mount({ lang, mode, file }: MountOptions): HTMLElement {
+  const t = STR[lang];
   let tool: ToolId = "logo";
   let bitmap: ImageBitmap | null = null;
   let fileName = "image";
@@ -216,7 +208,7 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     text: "",
     badge: "-20 %",
     textColor: "#ffffff",
-    badgeColor: "#5b4bff",
+    badgeColor: "#2546eb",
     textSize: 50,
     textPos: "bottom",
     brightness: 0,
@@ -232,44 +224,11 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
   // Snapshot de l'original capturé avant le transfert du bitmap au worker (Transferable).
   let originalForCompare: OffscreenCanvas | null = null;
 
-  const cardButtons = new Map<ToolId, HTMLButtonElement>();
-  for (const id of TOOL_IDS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = id === "upscale" ? "tools-card tools-card--featured" : "tools-card";
-    b.dataset.tool = id;
-    b.setAttribute("aria-pressed", "false");
-    if (id === "upscale") {
-      const nameRow = document.createElement("span");
-      nameRow.className = "tools-card-name-row";
-      const name = document.createElement("strong");
-      name.textContent = t.tools[id][0];
-      const badge = document.createElement("span");
-      badge.className = "tools-card-badge";
-      badge.textContent = "IA";
-      nameRow.append(name, badge);
-      const desc = document.createElement("span");
-      desc.textContent = t.tools[id][1];
-      b.append(nameRow, desc);
-    } else {
-      const name = document.createElement("strong");
-      name.textContent = t.tools[id][0];
-      const desc = document.createElement("span");
-      desc.textContent = t.tools[id][1];
-      b.append(name, desc);
-    }
-    b.addEventListener("click", () => selectTool(id, true));
-    grid.append(b);
-    cardButtons.set(id, b);
-  }
-
   // --- Panneau ---
-  const panelTitle = document.createElement("h3");
-  panelTitle.className = "tools-panel-title";
   const status = document.createElement("p");
-  status.className = "tools-status";
+  status.className = "ed-note";
   status.setAttribute("role", "alert");
-  const chooseButton = button(t.choose, "btn btn-primary");
+  const chooseButton = button(t.choose, "btn btn-secondary");
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = "image/png,image/jpeg,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif";
@@ -313,11 +272,6 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
 
   const sheetButton = button(t.sheet, "btn btn-secondary tools-sheet");
   sheetButton.hidden = true;
-  const actions = document.createElement("div");
-  actions.className = "tools-actions";
-  actions.append(chooseButton, upscaleButton, downloadButton, sheetButton);
-  panel.append(panelTitle, status, stage, controls, info, actions, fileInput);
-
   function setStatus(text: string, isError = false): void {
     status.textContent = text;
     status.classList.toggle("tools-status--error", isError);
@@ -451,7 +405,7 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     const unit = Math.min(W, H) / 1000;
     if (s.badge.trim()) {
       const fontPx = Math.max(18, (s.textSize / 50) * 64 * unit * 2);
-      ctx.font = `700 ${fontPx}px "Bricolage Grotesque Variable", sans-serif`;
+      ctx.font = `800 ${fontPx}px "Schibsted Grotesk", sans-serif`;
       const tw = ctx.measureText(s.badge.trim()).width;
       const padX = fontPx * 0.55;
       const bh = fontPx * 1.55;
@@ -469,12 +423,13 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     }
     if (s.text.trim()) {
       const fontPx = Math.max(16, (s.textSize / 50) * 52 * unit * 2);
-      ctx.font = `700 ${fontPx}px "Bricolage Grotesque Variable", sans-serif`;
+      ctx.font = `800 ${fontPx}px "Schibsted Grotesk", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = s.textPos === "bottom" ? "bottom" : "top";
       const y = s.textPos === "bottom" ? H - 28 * unit * 2 : 28 * unit * 2;
-      ctx.lineWidth = Math.max(2, fontPx / 8);
-      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = fontPx / 5;
+      ctx.strokeStyle = "#131a33";
       ctx.strokeText(s.text.trim(), W / 2, y);
       ctx.fillStyle = s.textColor;
       ctx.fillText(s.text.trim(), W / 2, y);
@@ -499,8 +454,8 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     canvas.height = preview.height;
     canvas.getContext("2d")!.drawImage(preview, 0, 0);
     stage.classList.toggle("checkerboard", tool === "logo" || tool === "signature");
-    section.dataset.tool = tool;
-    section.dataset.outWidth = String(tool === "id" ? (ID_FORMATS.find((f) => f.id === s.idFormat)?.width ?? 0) : bitmap.width);
+    stage.dataset.tool = tool;
+    stage.dataset.outWidth = String(tool === "id" ? (ID_FORMATS.find((f) => f.id === s.idFormat)?.width ?? 0) : bitmap.width);
     info.textContent = t.original(Math.max(1, Math.round(fileSize / 1024)), bitmap.width, bitmap.height);
   }
 
@@ -515,7 +470,7 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
 
   function refreshUpscaleStage(): void {
     stage.classList.remove("checkerboard");
-    section.dataset.tool = "upscale";
+    stage.dataset.tool = "upscale";
 
     if (upscaledData) {
       // Show compare slider
@@ -608,7 +563,7 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
         if (upscaleAbort) return;
         upscaledData = { data: result.data, width: result.width, height: result.height };
         setStatus(t.upscaleDone(result.width, result.height, result.elapsedMs));
-        section.dataset.upscaleEngine = result.engine;
+        stage.dataset.upscaleEngine = result.engine;
         downloadButton.disabled = false;
         downloadButton.hidden = false;
         refresh();
@@ -785,30 +740,12 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     }
   }
 
-  function selectTool(id: ToolId, scroll: boolean): void {
-    // Clean up compare slider when leaving upscale
-    if (tool === "upscale" && id !== "upscale") {
-      upscaleAbort = true;
-      isUpscaling = false;
-      originalForCompare = null;
-      compareContainer.hidden = true;
-      compareContainer.replaceChildren();
-      canvas.hidden = false;
-    }
+  function selectTool(id: ToolId): void {
     tool = id;
-    for (const [tid, b] of cardButtons) b.setAttribute("aria-pressed", String(tid === id));
-    panel.hidden = false;
-    panelTitle.textContent = t.tools[id][0];
-    if (id === "logo" || id === "signature") s.format = "png";
-    if (id === "id" || id === "blur" || id === "text" || id === "enhance") s.format = "jpg";
-    if (id === "upscale") {
-      s.format = "png";
-      status.textContent = "";
-      refreshUpscaleUI();
-    }
+    s.format = id === "logo" || id === "signature" || id === "upscale" ? "png" : "jpg";
+    if (id === "upscale") refreshUpscaleUI();
     buildControls();
     refresh();
-    if (scroll) panel.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   // --- Zones de flou au doigt / à la souris ---
@@ -852,7 +789,7 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     zoneOverlay.hidden = true;
     if (zone.w > 0.01 && zone.h > 0.01) {
       zones.push(zone);
-      section.dataset.zones = String(zones.length);
+      stage.dataset.zones = String(zones.length);
       refresh();
     }
   };
@@ -926,7 +863,7 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     if (tool !== "upscale") {
       info.textContent = t.result(Math.max(1, Math.round(out.blob.size / 1024)), out.width, out.height);
     }
-    section.dataset.lastExportKb = String(Math.round(out.blob.size / 1024));
+    stage.dataset.lastExportKb = String(Math.round(out.blob.size / 1024));
   });
 
   sheetButton.addEventListener("click", async () => {
@@ -946,26 +883,14 @@ export function renderTools(locale: string, options?: { sidebarMode?: boolean; i
     info.textContent = t.result(Math.max(1, Math.round(blob.size / 1024)), sheet.width, sheet.height);
   });
 
-  const sidebarMode = options?.sidebarMode ?? false;
-  const initialTool = options?.initialTool;
-
-  if (sidebarMode) {
-    // En mode sidebar : cacher la grille + titres (la sidebar fait la navigation).
-    section.className = "tools-section tools-section--sidebar";
-    title.hidden = true;
-    subtitle.hidden = true;
-    grid.hidden = true;
-    if (initialTool && TOOL_IDS.includes(initialTool as ToolId)) {
-      selectTool(initialTool as ToolId, false);
-    }
-  } else if (initialTool && TOOL_IDS.includes(initialTool as ToolId)) {
-    requestAnimationFrame(() => selectTool(initialTool as ToolId, true));
-  }
-
-  return {
-    element: section,
-    selectTool: (id: string) => {
-      if (TOOL_IDS.includes(id as ToolId)) selectTool(id as ToolId, false);
-    },
-  };
+  selectTool(mode as ToolId);
+  const open = (next: File) => { root.classList.remove("ed--empty"); empty.remove(); void loadFile(next); };
+  const accept = "image/*,.heic,.heif";
+  const empty = dropZone(tr("Déposez votre image ici", "Drop your image here"), tr("JPG, PNG, WebP ou AVIF. Elle reste sur votre appareil.", "JPG, PNG, WebP or AVIF. It stays on your device."), filePicker(t.choose, accept, ([next]) => open(next), { main: true }));
+  const root: HTMLElement = h("div.ed.ed--empty", {
+    ondragover: (e: DragEvent) => e.preventDefault(),
+    ondrop: (e: DragEvent) => { e.preventDefault(); const next = e.dataTransfer?.files[0]; if (next) open(next); },
+  }, editorBar(status, chooseButton, sheetButton, upscaleButton, downloadButton), h("div.ed-body", {}, h("div.ed-panel", {}, controls, info), h("div.ed-view.tools-view", {}, empty, stage)), fileInput);
+  if (file) open(file);
+  return root;
 }

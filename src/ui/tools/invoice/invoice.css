@@ -1,0 +1,17 @@
+.inv { display: flex; flex-direction: column; width: 794px; padding: 56px 60px; background: #fff; color: #222; font: 400 14px/1.5 "Schibsted Grotesk", sans-serif; overflow-wrap: anywhere; transform-origin: 0 0; }
+.inv p { margin: 0; line-height: 1.5; }
+.inv-top { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.inv-top > :last-child { text-align: right; }
+.inv-title { color: var(--cv); font-size: 34px; font-weight: 700; line-height: 1.1; }
+.inv-strong { font-weight: 700; font-size: 16px; }
+.inv img { width: 110px; margin-bottom: 12px; }
+.inv-client { margin: 34px 0 30px 337px; padding: 16px 20px; background: #f4f6fb; }
+.inv-line { display: grid; grid-template-columns: 1fr 70px 100px 60px 110px; gap: 10px; padding: 11px 12px; border-bottom: 1px solid #d9deea; }
+.inv-line > :not(:first-child) { text-align: right; }
+.inv--notax .inv-line { grid-template-columns: 1fr 70px 110px 120px; }
+.inv-line.inv-head { border: 0; background: var(--cv); color: #fff; font-weight: 700; }
+.inv-totals { margin: 18px 0 0 auto; width: 300px; }
+.inv-totals div { display: flex; justify-content: space-between; padding: 6px 12px; }
+.inv-totals .inv-due { margin-top: 6px; padding: 12px; background: var(--cv); color: #fff; font-size: 17px; font-weight: 700; }
+.inv-notes { padding-top: 34px; color: #444; }
+.inv-notes p + p { padding-top: 4px; }
