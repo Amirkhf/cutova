@@ -3,6 +3,7 @@
 import { api, me } from '../../core/cloud/api.ts';
 import { needPlus, signIn } from '../../ui/cloud/account.ts';
 import { fail, h, lang, t } from '../core.js';
+import '../online.css';
 import './pack.css';
 
 const euros = c => (c / 100).toLocaleString(lang() ? 'en-GB' : 'fr-FR', { style: 'currency', currency: 'EUR' });

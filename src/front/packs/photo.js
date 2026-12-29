@@ -3,7 +3,6 @@ import { me } from '../../core/cloud/api.ts';
 import { btn, canvas, crop, debounce, fail, fit, flat, h, I, ibtn, icon, save, seg, select, t, text, toast, toBlob, work, zip } from '../core.js';
 import { askAi, mark, packCard } from './pack.js';
 import { DECORS, measure, ready, render } from './photo-decors.js';
-import '../online.css'; // couleurs des fenêtres « Se connecter » et « Pass », sinon transparentes ici
 import './photo.css';
 
 const names = () => ({ studio: t('Studio blanc', 'White studio'), sauge: t('Vert sauge', 'Sage green'), soleil: t('Soleil', 'Sunlight'), parquet: t('Parquet', 'Wood floor'), ville: t('Soir en ville', 'City evening') });

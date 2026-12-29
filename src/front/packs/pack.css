@@ -3,3 +3,4 @@
 .pk-body{display:grid;gap:12px}.pk-body:empty{display:none}#tool .pk .pill{width:100%;justify-content:center}
 /* texte montré seulement au début */
 .pk-ad{padding:14px;border-radius:14px;background:var(--menu);white-space:pre-line}.pk-fade{position:relative;max-height:110px;overflow:hidden}.pk-fade::after{content:"";position:absolute;inset:40px 0 0;background:linear-gradient(transparent,var(--menu) 75%)}
+#tool .pk .pill{min-height:46px;padding-block:9px}

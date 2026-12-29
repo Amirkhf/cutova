@@ -5,7 +5,6 @@ import { nm, tool as toolOf, url as toolUrl } from '../views.js';
 import { access, mark, packCard, unlock } from './pack.js';
 import { lignes } from './fete-textes.js';
 import { lire, pieces } from './fete-pieces.js';
-import '../online.css'; // couleurs des fenêtres du compte et du Pass
 import './fete.css';
 const { h, t, I, btn, ibtn, work, text, toBlob, save, zip, busy, canvas, fail, lib, toast } = C;
 const CLE = 'cutova-fete', PLATS = [['entree', t('Entrée', 'Starter')], ['plat', t('Plat', 'Main')], ['dessert', t('Dessert', 'Dessert')]], MO = { kind: 'up', each: 5 };
