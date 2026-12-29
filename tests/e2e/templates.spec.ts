@@ -112,3 +112,16 @@ test("CV : écrire sur la page, changer de modèle, déplacer, télécharger", a
   await expect(page.locator(".el")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test("page « Modèles de CV » : sections, puis le modèle choisi s'ouvre dans l'éditeur, avec l'aide", async ({ page }) => {
+  await page.goto("/fr/modeles/cv/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Modèles de CV gratuits");
+  await expect(page.locator(".fam section a")).toHaveCount(46);
+  await page.getByRole("link", { name: /Premier emploi/ }).click();
+  await expect(page.locator('#tool[data-ready="resume-builder"]')).toBeVisible();
+  await expect(page.locator("#sheet")).toContainText("Lina Benali");
+  await page.getByRole("button", { name: "Aide", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Aide" }).getByRole("link", { name: "Modèles de CV gratuits" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Aide" })).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 /** Page « Tous les modèles » : HTML complet (seo/build.mjs et développement). gallery.js branche la recherche et les filtres. */
 import { esc, INDEX, svg, tool, url } from '../views.js';
 import { LIST, STYLES, thumb, TYPES } from './list.js';
+import { FAMILY } from './page-url.js';
 export { PAGE } from './page-url.js';
 const tt = (L, fr, en) => L ? en : fr;
 /** Lien vers l'outil, avec le modèle à poser. */
@@ -34,4 +35,4 @@ ${chips('styles', tt(L, 'Style', 'Style'), tt(L, 'Tous', 'All'), Object.entries(
 <p class="g-n" id="n" role="status">${count(LIST.length, L)}</p>
 <div class="g-grid" id="grid">${MIXED.map((m, i) => card(m, L, i)).join('')}</div>
 <div class="g-none" id="none" hidden><p>${tt(L, 'Aucun modèle ne correspond.', 'No template matches.')}</p><button type="button" class="pill" id="reset">${tt(L, 'Tout afficher', 'Show all')}</button></div>
-<p class="g-more"><a href="${INDEX[L]}">${tt(L, 'Voir tous les outils', 'See all tools')}</a></p>${extra}</main>`;
+<p class="g-more">${Object.entries(FAMILY).map(([k, p]) => `<a href="${p[L]}">${tt(L, `Modèles ${{ cv: 'de CV', carte: 'de cartes de visite' }[k]}`, `${TYPES[k].n[1]} templates`)}</a> `).join('')}<a href="${INDEX[L]}">${tt(L, 'Voir tous les outils', 'See all tools')}</a></p>${extra}</main>`;
