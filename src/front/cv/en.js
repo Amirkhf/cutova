@@ -116,29 +116,14 @@ Un profil de deux phrases|A two-sentence profile
 Des dates sur chaque expérience|Dates on every job
 Au moins quatre compétences|At least four skills
 Tout tient sur une page|Everything fits on one page
-Collez une offre d’emploi, l’IA adapte votre CV.|Paste a job ad, AI tailors your resume.
-Avant|Before
-Après|After
-Suivi de 300 clients particuliers|Looked after 300 private clients
-Suivi d’un|Managed a
-portefeuille|portfolio
-de 300 clients particuliers|of 300 private clients
-Débloquer avec Cutova Plus|Unlock with Cutova Plus
-Les fautes corrigées avant l’envoi|Mistakes fixed before you send it
-Les bons mots-clés au bon endroit|The right keywords in the right place
-Vous validez chaque changement|You approve every change
-L’IA n’invente jamais une expérience|AI never invents a job
 Collez l’offre d’emploi|Paste the job ad
 Le texte de l’annonce|The text of the ad
-Adapter mon CV|Tailor my resume
-Votre nom, vos coordonnées et votre photo ne sont pas envoyés à l’IA.|Your name, contact details and photo are not sent to the AI.
 Votre CV est-il prêt ?|Is your resume ready?
 L’IA lit l’offre et votre CV|AI is reading the ad and your resume
 Votre CV est adapté à l’offre.|Your resume is tailored to the ad.
 Titre|Title
 Vous savez faire ?|Can you do this?
 Ces mots sont dans l’offre, pas dans votre CV. Ajoutez seulement ce qui est vrai.|These words are in the ad, not in your resume. Only add what is true.
-Essayer une autre offre|Try another ad
 Nouveau CV|New resume
 Ils sont gardés sur cet appareil.|They are kept on this device.
 Vos CV seront gardés ici, sur cet appareil.|Your resumes will be kept here, on this device.

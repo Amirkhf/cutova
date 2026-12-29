@@ -1,0 +1,9 @@
+/* packs dans l'éditeur de documents : la carte reprend les boutons du site, que l'éditeur remet à zéro */
+#tool #cved{
+.pks{display:grid;gap:16px;margin-bottom:22px}.pks .note{margin:0}.pks .f{margin:0}.pks .cta.full,.pks .alt.full{justify-content:center;margin:0}
+.pk .pill{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:0 14px;border-radius:14px;background:var(--btn);color:var(--onbtn);font-weight:650;text-align:center;line-height:1.2}.pk .pill:hover{opacity:.86}.pk .pill:disabled{opacity:.45}
+.pk h3{font-size:20px;line-height:1.2;letter-spacing:-.03em}.pk-ad b{display:block;margin-bottom:6px}.pk-li{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pk-li li{display:flex;gap:9px}.pk-li .u{width:18px;height:18px;margin-top:2px;color:var(--soft)}
+.pkb{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:18px}.pkb>.note{line-height:1.4}.pkb .alt{justify-self:start}.pkb .alt.full{justify-self:stretch}.pk-tx{margin:0;line-height:1.5;font-weight:450;white-space:pre-line;overflow-wrap:anywhere}.pks mark{background:#ffe39a}
+.pkb details{border-color:var(--line)}.pkb details:last-child{border:0}.pkb summary{min-height:44px;padding:10px 0;gap:10px;font-weight:600;line-height:1.35}.pkb summary .u{width:18px;height:18px}.pkb details ul{margin:0;padding-left:20px;display:grid;gap:6px;font-weight:450}
+.pk-l{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;text-align:left}.pk-l:hover{background:var(--menu)}.pk-l[aria-current=true]{border-color:var(--ink);background:var(--menu)}.pk-l span{flex:1}.pk-l b,.pk-l small{display:block}.pk-l small{color:var(--soft);font-size:14px}
+}
