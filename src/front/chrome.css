@@ -86,3 +86,4 @@ svg.pass{flex:none;width:22px;height:17px}
 @media(max-width:1340px){#find span{display:none}#find{width:44px;padding:0;justify-content:center;border-radius:50%}}@media(max-width:1280px){#prix b{display:none}}@media(max-width:1200px){#head #prix{padding:0 8px}}@media(max-width:560px){#prix span{display:none}#head #prix{width:40px;padding:0;justify-content:center}}@media(max-width:400px){#head:not(.in-tool *) .logo{font-size:0;gap:0}}
 .m-prix{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-weight:700;font-size:19px;letter-spacing:-.02em;border-top:1px solid var(--line)}.m-prix span{font-weight:500;font-size:16px;color:var(--soft)}
 .m-prix em{display:flex;align-items:center;gap:10px;font-style:normal}
+@media(min-width:981px) and (max-width:1120px){.end .cta{display:none}}

@@ -55,7 +55,7 @@ test.beforeEach(({ page }) => {
   posts = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && /Content.Security|Refused/.test(m.text())) errors.push(m.text()); });
-  page.on("request", (r) => { if (r.method() !== "GET" && !r.url().endsWith("/api/event") && !r.url().startsWith("blob:")) posts.push(r.url()); });
+  page.on("request", (r) => { if (!["GET", "HEAD"].includes(r.method()) && !r.url().endsWith("/api/event") && !r.url().startsWith("blob:")) posts.push(r.url()); });
 });
 test.afterEach(() => { expect(errors).toEqual([]); expect(posts).toEqual([]); });
 

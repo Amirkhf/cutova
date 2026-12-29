@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { HOME, INDEX, TOOLS, toolById, toolPath } from "../../src/catalog.ts";
 import { PAGE } from "../../src/front/templates/page-url.js";
-import { PRICING } from "../../src/front/views.js";
+import { ASSISTANT, PRICING } from "../../src/front/views.js";
 
 /** Pages statiques générées par seo/build.mjs (après `npm run build`), lues depuis content/. */
 const CONTENT = path.resolve(import.meta.dirname, "../../content");
@@ -13,7 +13,7 @@ const SITE = JSON.parse(readFileSync(path.join(CONTENT, "site.json"), "utf8")) a
 const LOCALES = Object.keys(SITE.locales);
 const BG = toolById("remove-bg");
 const PAGES = [
-  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], PAGE[lang === "en" ? 1 : 0]!, PRICING[lang === "en" ? 1 : 0]!, ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: 2 }))),
+  ...(["en", "fr"] as const).flatMap((lang) => [HOME[lang], INDEX[lang], PAGE[lang === "en" ? 1 : 0]!, PRICING[lang === "en" ? 1 : 0]!, ASSISTANT[lang === "en" ? 1 : 0]!, ...TOOLS.map((t) => toolPath(t, lang))].map((p) => ({ path: p, lang, hreflang: lang as string, legal: false, index: p === HOME[lang], count: 2 }))),
   ...readdirSync(CONTENT)
   .filter((f) => f.endsWith(".json") && f !== "site.json")
   .flatMap((f) => {

@@ -132,6 +132,8 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   const code = await page.locator(".cl-code").textContent();
   await page.getByRole("button", { name: "Continuer" }).click();
+  // Le Pass est présenté une fois, à la création.
+  await page.getByRole("button", { name: "Plus tard" }).click();
   await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -209,6 +211,8 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("heading", { name: "Une dernière chose" })).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
+  // Le Pass est présenté une fois, à la création.
+  await page.getByRole("button", { name: "Plus tard" }).click();
   await page.getByRole("button", { name: "Profil et connexion" }).click();
   await expect(page.getByText("à confirmer")).toBeVisible();
   const me = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).id as string);
