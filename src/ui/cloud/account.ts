@@ -1,4 +1,5 @@
 import { api, me, type Account, type ApiError } from "../../core/cloud/api.ts";
+import { euros as prix, PLANS } from "../../core/cloud/prix.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
@@ -195,7 +196,7 @@ export async function signIn(reason: string): Promise<boolean> {
 }
 
 export const PLUS_LIST = [
-  tr("Tous les packs : annonce, fête, CV, vidéo, courrier et PDF", "Every pack: listing, party, resume, video, letter and PDF"),
+  tr("La suite faite pour vous : annonce, fête, candidature, vidéo, courrier et dossier PDF", "The rest done for you: listing, party, job application, video, letters and PDF dossier"),
   tr("Modifier les projets que l'on partage avec vous", "Edit the projects people share with you"),
   tr("5 Go pour vos projets au lieu de 100 Mo", "5 GB for your projects instead of 100 MB"),
 ];
@@ -208,12 +209,12 @@ export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365
   if (tab) tab.location.href = url; else location.assign(url);
 }
 
-const euros = (cents: number): string => (cents / 100).toLocaleString(isFrench ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" });
+const euros = (cents: number): string => prix(cents, !isFrench);
 /** Choix du Pass. `paid` : appelé dès que le paiement est arrivé ; la page de paiement s'ouvre alors dans un autre onglet. */
 export function plusBox(account: Account | null, paid?: () => void): HTMLElement {
   const note = h("p.cl-note", { role: "status" });
   const list = h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x)));
-  if (!account?.canPay) return h("div.cl-plus", {}, list, h("p.cl-note", {}, tr("Le Pass Cutova ouvre bientôt. Les outils, eux, restent gratuits.", "The Cutova Pass opens soon. The tools themselves stay free.")));
+  if (!account?.canPay) return h("div.cl-plus", {}, list, h("p.cl-note", {}, tr(`${euros(PLANS["30"].cents)} pour 30 jours ou ${euros(PLANS["365"].cents)} pour un an, payés une seule fois. Le paiement ouvre bientôt. Les outils, eux, restent gratuits.`, `${euros(PLANS["30"].cents)} for 30 days or ${euros(PLANS["365"].cents)} for a year, paid once. Payment opens soon. The tools themselves stay free.`)));
   let plan: "30" | "365" = "30";
   const say = () => { buy.textContent = `${tr("Payer", "Pay")} ${euros(account.prices[plan])}`; choices.forEach(([id, b]) => b.setAttribute("aria-pressed", String(id === plan))); };
   const choice = (id: "30" | "365", name: string, small: string) => [id, h("button.cl-pass", { type: "button", onclick: () => { plan = id; say(); } }, h("span", {}, h("b", {}, name), h("small", {}, small)), h("strong", {}, euros(account.prices[id])))] as const;

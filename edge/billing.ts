@@ -1,5 +1,6 @@
-/** Cutova Plus : paiement par Stripe. Le droit d'accès ne vient que du serveur, jamais d'une valeur envoyée par le navigateur. */
+/** Pass Cutova : paiement par Stripe. Le droit d'accès ne vient que du serveur, jamais d'une valeur envoyée par le navigateur. */
 import { first, HttpError, json, readBody, readJson, run, signedIn, siteUrl, type Ctx } from "./http.ts";
+import { PLANS } from "../src/core/cloud/prix.ts";
 import { RateLimiter } from "./ratelimit.ts";
 import type { D1Database, EdgeEnv, PagesContext } from "./types.ts";
 
@@ -15,8 +16,8 @@ export async function plusUntil(db: D1Database, userId: string, now: number): Pr
   const end = Math.max(pass?.until ?? 0, sub && ACTIVE.includes(sub.status) ? sub.period_end : 0);
   return end > now ? end : 0;
 }
-/** Durées en vente. Seul le serveur fixe le prix, en centimes ; l'écran les reçoit par /api/auth/me. */
-export const PLANS = { "30": { days: 30, cents: 499 }, "365": { days: 365, cents: 2990 } } as const;
+/** Durées en vente. Le prix payé est toujours celui du serveur, jamais une valeur envoyée. */
+export { PLANS };
 export const canPay = (env: EdgeEnv): boolean => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 
 async function stripe<T>(env: EdgeEnv, path: string, form?: Record<string, string>, method = form ? "POST" : "GET"): Promise<T> {

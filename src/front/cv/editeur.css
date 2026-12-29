@@ -177,3 +177,4 @@ body:has(#cved,#dsed){overflow:hidden}body:has(#cved,#dsed) .cl-banner{position:
 .f select{width:100%;height:46px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}}
 /* lettre : champs entre crochets à compléter (trous, editeur.js) */
 ::highlight(trou){background-color:#ffe39a;color:#131113}
+#modal .suite{margin-top:16px;padding:16px;border:2px solid var(--ink);border-radius:18px}#modal .suite h3{margin:0 0 8px;font-size:18px;letter-spacing:-.03em}#modal .suite .chk{margin:0 0 12px}#modal .suite .cta{margin:0}#modal .suite .note{margin:0 0 12px}

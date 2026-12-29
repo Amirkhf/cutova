@@ -51,7 +51,7 @@ test("offert : range, signale, corrige, puis rend un seul PDF complet", async ({
   await page.getByLabel("Place de tarte.pdf").selectOption({ label: "RIB" });
   await expect(slot(page, "RIB")).toContainText("tarte.pdf");
 
-  await page.getByRole("button", { name: "Récupérer mon pack, il est offert" }).click();
+  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
   await page.getByLabel("Votre nom").fill("Camille Exemple");
   await expect(page.getByRole("button", { name: "Copier la liste des pièces manquantes" })).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Télécharger mon dossier" }).click()]);

@@ -8,7 +8,7 @@ import { lire, pieces } from './fete-pieces.js';
 import './fete.css';
 const { h, t, I, btn, ibtn, work, text, toBlob, save, zip, busy, canvas, fail, lib, toast } = C;
 const CLE = 'cutova-fete', PLATS = [['entree', t('Entrée', 'Starter')], ['plat', t('Plat', 'Main')], ['dessert', t('Dessert', 'Dessert')]], MO = { kind: 'up', each: 5 };
-const RAISON = t('Votre invitation reste gratuite. Le Pass ouvre toute la fête assortie, et tous les autres packs.', 'Your invitation stays free. The Pass opens the whole matching party set, and every other pack.');
+const RAISON = t('Votre invitation reste gratuite. Le Pass ouvre toute la fête assortie, et tout le reste.', 'Your invitation stays free. The Pass opens the whole matching party set, and everything else.');
 
 /** `lu()` rend { page, W, H } de l'invitation ; `shot` dessine une page. Rend { el, maj } : `maj` après chaque changement de l'invitation. */
 export async function fete({ stage, lu, shot }) {
@@ -69,7 +69,7 @@ export async function fete({ stage, lu, shot }) {
       bas.replaceChildren(...(fini ? [
         ...(j.length > 1 ? [btn(t(`Page ${n + 1} sur ${j.length}`, `Page ${n + 1} of ${j.length}`), () => { n = (n + 1) % j.length; montrer().catch(fail) }, '.alt')] : []),
         ...(p.film ? [travail(t('Vidéo MP4', 'MP4 video'), async b => save(await toVideo(await pagesDe(p), p.W, p.H, MO, b), fichier('.mp4'))), travail('GIF', async b => save(await toGif(await pagesDe(p), p.W, p.H, MO, b), fichier('.gif')), '.alt')] : [...(p.pdf || []).map((f, i) => travail(`PDF ${f[0]}`, async () => save(await pdf(await net(p), f), fichier('.pdf')), i ? '.alt' : '')), travail(j.length > 1 ? t('PNG de cette page', 'PNG of this page') : 'PNG', async () => save(await toBlob(await shot((await pagesDe(p))[n], p.W, p.H, p.mm ? 2 : 1)), fichier('.png')), p.pdf ? '.alt' : ''), btn(t('Modifier', 'Edit'), () => garde(() => modifier(p, n)).catch(fail), '.alt')])
-      ] : [btn(t('Ouvrir le pack', 'Open the pack'), () => garde(async () => { }).catch(fail).then(() => { if (d.isConnected) montrer().catch(fail) }))]));
+      ] : [btn(t('Récupérer cette pièce et les autres', 'Get this piece and the others'), () => garde(async () => { }).catch(fail).then(() => { if (d.isConnected) montrer().catch(fail) }))]));
     }
     // un message posé sur la page serait caché par la fenêtre : il la suit
     guet.observe(document.body, { childList: true }); document.body.append(d); d.showModal(); montrer().catch(fail);
@@ -83,5 +83,8 @@ export async function fete({ stage, lu, shot }) {
       const u = `${toolUrl(toolOf(p.tool), C.lang())}?open=${encodeURIComponent(id)}`; w ? w.location.replace(u) : location.assign(u);
     } catch (e) { w?.close(); throw e }
   }
-  await dessiner(); return { el, maj: redo };
+  await dessiner();
+  /** Trois pièces en petit, pour la proposition posée sur l'éditeur. */
+  const vues = () => P.slice(0, 3).map(p => { const c = canvas(p.vue.width, p.vue.height); c.getContext('2d').drawImage(p.vue, 0, 0); return c });
+  return { el, maj: redo, vues };
 }

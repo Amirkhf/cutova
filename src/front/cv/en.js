@@ -116,6 +116,7 @@ Un profil de deux phrases|A two-sentence profile
 Des dates sur chaque expérience|Dates on every job
 Au moins quatre compétences|At least four skills
 Tout tient sur une page|Everything fits on one page
+Candidature|Application
 Collez l’offre d’emploi|Paste the job ad
 Le texte de l’annonce|The text of the ad
 Votre CV est-il prêt ?|Is your resume ready?

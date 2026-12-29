@@ -1,5 +1,6 @@
 /** Balisage du site, repris de la maquette « Cutova (1).zip ». Fonctions pures : lues par seo/build.mjs (HTML complet des pages) et par le navigateur. L : 0 = français, 1 = anglais. */
-export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], PRICING=['/fr/tarifs/','/pricing/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+import { euros, PLANS } from '../core/cloud/prix.ts';
 import { PAGE, TOTAL } from './templates/page-url.js';
 const tt=(L,fr,en)=>L?en:fr;
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -54,7 +55,7 @@ export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
   <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}</nav>
-  <div class="end"><button id="find" aria-expanded="false" aria-controls="mega" title="${tt(L,"Chercher un outil","Search tools")} (Ctrl K)">${FIND}<span>${tt(L,"Chercher","Search")}</span></button><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
+  <div class="end"><a id="prix" href="${PRICING[L]}">${tt(L,"Tarifs","Pricing")}</a><button id="find" aria-expanded="false" aria-controls="mega" title="${tt(L,"Chercher un outil","Search tools")} (Ctrl K)">${FIND}<span>${tt(L,"Chercher","Search")}</span></button><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
 </header>
@@ -74,6 +75,8 @@ export const homeHtml=L=>`<main id="top">
 </section>
 
 <section id="outils" class="w" aria-label="${tt(L,"Tous les outils","All tools")}">${cats(L)}<a class="cat all" href="${PAGE[L]}"><i>${svg('<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/><rect x="3" y="17" width="8" height="4" rx="1.500"/>')}</i>${tt(L,"Tous les modèles","All templates")}<b>${TOTAL}</b></a></section>
+
+<section class="ho-p w"><div><h2>${tt(L,"Vous en faites un. Cutova fait le reste.","You make one. Cutova makes the rest.")}</h2><p>${tt(L,`Les outils sont gratuits. Le Pass Cutova prépare la suite à votre place : ${euros(PLANS['30'].cents,false)} pour 30 jours, payé une seule fois, sans abonnement.`,`The tools are free. The Cutova Pass does the rest for you: ${euros(PLANS['30'].cents,true)} for 30 days, paid once, no subscription.`)}</p><a class="pill" href="${PRICING[L]}">${tt(L,"Voir les tarifs","See pricing")}</a></div><span aria-hidden="true">${['cv','fete','photo'].map(x=>`<img src="/app/tarifs/${x}.webp" width="1092" height="720" alt="" loading="lazy" decoding="async">`).join('')}</span></section>
 
 <section id="lab" class="off" aria-label="${tt(L,"Labo","Lab")}"><div class="w">
  <div class="top"><a id="acc" href="${ACCOUNT[L]}">${tt(L,"Mon compte","My account")}</a><button id="out">${tt(L,"Se déconnecter","Log out")}</button></div>

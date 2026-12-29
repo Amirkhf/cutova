@@ -9,7 +9,7 @@ import { attente, neufId, ouvrirLettre, ranger } from './lettres.js';
 const CLE = 'pk-courrier', TROU = /\[([^\]\n]{2,60})\]/g;
 const NOMS = () => [[t('La lettre', 'The letter'), t('À envoyer maintenant', 'Send it now')], [t('La relance', 'The reminder'), t('Sans réponse après 15 jours', 'No answer after 15 days')], [t('Le dernier rappel', 'The final notice'), t('Toujours sans réponse', 'Still no answer')]];
 export default function packCourrier(E) {
-  const el = h('div.pks'); let mot = '', debut = null, r = null, attend = 0, refus = false, champs = [];
+  const el = h('div.pks'); let mot = '', debut = null, r = null, attend = 0, refus = false, champs = [], lu = false;
   const pied = () => h('p.note', t('Ces lettres vous aident à écrire. Ce n’est pas un conseil juridique.', 'These letters help you write. This is not legal advice.'));
   async function lancer() {
     mot = mot.trim(); if (mot.length < 15) { E.toast(t('Racontez votre problème en une phrase.', 'Describe your problem in one sentence.')); return el.querySelector('textarea')?.focus() }
@@ -39,7 +39,7 @@ export default function packCourrier(E) {
     if (r.ids.includes(E.S.id) && !C.live.remote) { E.S.d = change(E.S.d); E.chg() }
     await relire(); dessiner(); E.toast(t('Vos trois lettres sont à jour.', 'Your three letters are up to date.'));
   }
-  const autre = () => h('button.alt.full', { type: 'button', onclick: () => { r = debut = null; mot = ''; C.kv.del(CLE); dessiner() } }, t('Écrire pour un autre problème', 'Write about another problem'));
+  const autre = () => h('button.alt.full', { type: 'button', onclick: () => { r = debut = null; mot = ''; lu = false; C.kv.del(CLE); dessiner() } }, t('Écrire pour un autre problème', 'Write about another problem'));
   function dessiner() {
     if (attend) return el.replaceChildren(attente(t('Écriture de votre courrier', 'Writing your letter')));
     if (r) return el.replaceChildren(...[
@@ -48,7 +48,7 @@ export default function packCourrier(E) {
       r.unsure?.length ? h('p.note', `${t('À vérifier, absent de votre texte :', 'Check, not in your text:')} ${r.unsure.join(', ')}`) : null,
       r.preuves.length ? h('section.pkb', h('h3', t('À joindre à votre lettre', 'To attach to your letter')), h('ul.pk-li', ...r.preuves.map(p => h('li', { html: ui('check') }, h('span', p)))), h('p.note', t('Envoyez des copies et gardez les originaux.', 'Send copies and keep the originals.'))) : null,
       r.law ? h('p.note', t('L’IA avait cité une règle de droit. Nous l’avons retirée, faute de pouvoir la vérifier.', 'The AI had quoted a legal rule. We removed it, as we cannot check it.')) : null, pied(), autre()].filter(Boolean));
-    if (debut) return el.replaceChildren(packCard({ pack: 'courrier', title: t('Votre lettre est commencée', 'Your letter has begun'), text: t('Voici le début. Le pack écrit la suite, et les courriers d’après.', 'This is the beginning. The pack writes the rest, and the letters that follow.'), have: 0, total: 4,
+    if (debut) return el.replaceChildren(packCard({ pack: 'courrier', title: t('Votre lettre est commencée', 'Your letter has begun'), text: t('Voici le début. Cutova écrit la suite, et les courriers d’après.', 'This is the beginning. Cutova writes the rest, and the letters that follow.'), have: 0, total: 4,
       body: [h('div.pk-ad', h('b', debut.objet), h('div.pk-fade', debut.debut + '\n\n')), h('ul.pk-li', ...[t('La lettre entière, prête à compléter', 'The full letter, ready to fill in'), t('La relance, 15 jours après', 'The reminder, 15 days later'), t('Le dernier rappel', 'The final notice'), t('La liste des preuves à joindre', 'The list of documents to attach')].map(x => h('li', { html: ui('plus') }, x)))],
       reason: t('Le Pass ouvre vos trois lettres.', 'The Pass opens your three letters.'), onOpen: lancer }), pied(), autre());
     const zone = h('textarea', { rows: 5, maxLength: 1500, value: mot, placeholder: t('Ma salle de sport refuse de me rembourser.', 'My gym refuses to refund me.'), oninput: e => { mot = e.target.value } });
@@ -56,7 +56,9 @@ export default function packCourrier(E) {
       refus ? h('p.ort', { role: 'alert' }, t('Nous n’écrivons pas de lettre qui menace ou fait pression. Racontez plutôt ce qui s’est passé et ce que vous demandez.', 'We do not write letters that threaten or pressure someone. Tell us what happened and what you are asking for instead.')) : null,
       h('button.cta.full', { type: 'button', onclick: () => lancer().catch(C.fail) }, h('span', { html: ui('wand-sparkles') }), t('Écrire mon courrier', 'Write my letter')), h('p.note', t('Ce texte est envoyé à une IA. Votre nom et votre adresse se remplissent ensuite, sur votre appareil.', 'This text is sent to an AI. You fill in your name and address afterwards, on your device.')), pied()].filter(Boolean));
   }
-  el.montrer = () => { if (r && !attend) for (const [i, b] of [...el.querySelectorAll('.pk-l')].entries()) b.setAttribute('aria-current', String(E.S.id === r.ids[i])) };
-  dessiner(); C.kv.get(CLE).then(async x => { if (!x?.ids || r || attend || mot) return; r = x; if ((await lettres()).length < 3) { r = null; return } await relire(); dessiner() });
+  /** Le texte déjà écrit sur la page sert de point de départ, une fois que l'on sait qu'aucune série n'est en cours. */
+  const reprendre = () => { if (lu && !mot && !r && !debut && !attend && !el.contains(document.activeElement)) { mot = E.brouillon(); if (mot) dessiner() } };
+  el.montrer = () => { reprendre(); if (r && !attend) for (const [i, b] of [...el.querySelectorAll('.pk-l')].entries()) b.setAttribute('aria-current', String(E.S.id === r.ids[i])) };
+  dessiner(); C.kv.get(CLE).then(async x => { lu = true; if (!x?.ids || r || attend || mot) return reprendre(); r = x; if ((await lettres()).length < 3) { r = null; return reprendre() } await relire(); dessiner() });
   return el;
 }

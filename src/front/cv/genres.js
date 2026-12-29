@@ -54,8 +54,8 @@ function lettreDef(S, k, { at, m, l }) {
 }
 const lettre = {
   modeles: modeles(LETTRE), base: base(LETTRE), police: ['name'], une: true, cle: 'lettre', pack: 'courrier', rail: ['modeles', 'infos', 'elements', 'texte', 'importer', 'connect', 'outils', 'mescv'],
-  mots: [[/^Outils$/, 'Courrier'], [/Mes infos/, 'Ma lettre'], [/Mes CV/, 'Mes lettres'], [/Nouveau CV/, 'Nouvelle lettre'], [/Vos CV seront gardés/, 'Vos lettres seront gardées'], [/Ils sont gardés/, 'Elles sont gardées'], [/CV en ligne, celui/, 'lettre en ligne, celle'], [/\bdu CV/, 'de la lettre'], [/\ble (CV|lettre)/, 'la lettre'], [/([Vv])otre CV/, '$1otre lettre']],
-  words: [[/^Tools$/, 'Complaint'], [/My details/, 'My letter'], [/resumes/, 'letters'], [/Resume/, 'Letter'], [/resume/, 'letter']],
+  mots: [[/^Candidature$/, 'Réclamation'], [/Mes infos/, 'Ma lettre'], [/Mes CV/, 'Mes lettres'], [/Nouveau CV/, 'Nouvelle lettre'], [/Vos CV seront gardés/, 'Vos lettres seront gardées'], [/Ils sont gardés/, 'Elles sont gardées'], [/CV en ligne, celui/, 'lettre en ligne, celle'], [/\bdu CV/, 'de la lettre'], [/\ble (CV|lettre)/, 'la lettre'], [/([Vv])otre CV/, '$1otre lettre']],
+  words: [[/^Application$/, 'Complaint'], [/My details/, 'My letter'], [/resumes/, 'letters'], [/Resume/, 'Letter'], [/resume/, 'letter']],
   titres: { to: 'Destinataire', when: 'Lieu et date', subj: 'Objet', body: 'Texte' }, blocs: { sign: 'sign', email: '@ct', phone: '@ct', city: '@ct', name: '@name', title: '@ti' }, fixe: ['body', 'sign'], ajout: ['to', 'body'], coupe: ['to', 'body'], listes: { to: 0, body: 1 },
   image: { nom: ['Signature', 'Signature'], bouton: ['Importer ma signature', 'Import my signature'], async faire(c) { const { inkFrom } = await import('../photo.js'); return C.fit(inkFrom(c, { th: 40 }), 600).toDataURL('image/png') } },
   depuis(st) {

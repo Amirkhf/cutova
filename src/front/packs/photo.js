@@ -1,18 +1,18 @@
 /** Pack Photo : l'objet détouré dans cinq décors, et le texte de l'annonce. Tout se dessine sur l'appareil ; seule l'annonce passe par l'IA, après un clic. */
 import { me } from '../../core/cloud/api.ts';
 import { btn, canvas, crop, debounce, fail, fit, flat, h, I, ibtn, icon, save, seg, select, t, text, toast, toBlob, work, zip } from '../core.js';
-import { askAi, mark, packCard } from './pack.js';
-import { DECORS, measure, ready, render } from './photo-decors.js';
+import { askAi, mark, nudge, packCard } from './pack.js';
+import { DECORS, measure, personne, ready, render } from './photo-decors.js';
 import './photo.css';
 
 const names = () => ({ studio: t('Studio blanc', 'White studio'), sauge: t('Vert sauge', 'Sage green'), soleil: t('Soleil', 'Sunlight'), parquet: t('Parquet', 'Wood floor'), ville: t('Soir en ville', 'City evening') });
 const SIZES = { v: [1600, 2000], l: [2000, 1500] };
 const show = (c, s) => { c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); s.width = 0 };
 
-/** o : { root, side, stage, name, photo, cut }. `photo` : la toile de départ. `cut()` rend l'objet détouré, retouches comprises, à la taille de la photo. Rend { refresh } : à appeler quand l'objet a pu changer. */
+/** o : { root, side, stage, name, photo, cut }. `photo` : la toile de départ. `cut()` rend l'objet détouré, retouches comprises, à la taille de la photo. Rend { refresh, show } : `refresh` quand l'objet a pu changer, `show` après le premier téléchargement gratuit. */
 export function photoPack({ root, side, stage, name, photo, cut }) {
-  const N = names(), thumbs = DECORS.map(() => canvas(320, 400)), text0 = () => t('Votre objet est déjà dans 5 décors. Touchez-les pour les voir en grand.', 'Your item is already in 5 scenes. Tap one to see it larger.');
-  let last, m, peek, ad, ai = true, page;
+  const N = names(), thumbs = DECORS.map(() => canvas(320, 400)), text0 = () => t('Le voici dans 5 décors. Touchez-les pour les voir en grand.', 'Here it is in 5 scenes. Tap one to see it larger.');
+  let last, m, peek, ad, ai = true, page, vu = false, force = false;
 
   /* carte */
   const grid = h('div.ph-th', thumbs.map((c, i) => h('button', { type: 'button', 'aria-label': t('Voir en grand : ', 'See larger: ') + N[DECORS[i]], onclick: () => big(i).catch(fail) }, c)));
@@ -20,18 +20,20 @@ export function photoPack({ root, side, stage, name, photo, cut }) {
   const card = packCard({ pack: 'photo', title: '', text: '', have: 0, total: 5, reason: t('Vos 5 photos en pleine qualité et le texte de votre annonce.', 'Your 5 photos in full quality and the text of your listing.'), onOpen: open }); card.hidden = true;
   const draw = () => {
     const seen = ad || peek;
-    card.set({ have: seen ? 6 : 5, total: ai ? 6 : 5, title: seen ? t('Votre annonce est prête', 'Your listing is ready') : t('Et si vous le vendiez ?', 'Why not sell it?'), text: seen ? t('5 photos, le titre et la description.', '5 photos, the title and the description.') : text0(),
+    card.set({ have: seen ? 6 : 5, total: ai ? 6 : 5, title: seen ? t('Votre annonce est prête', 'Your listing is ready') : t('C’est un objet à vendre ?', 'Is it something to sell?'), text: seen ? t('5 photos, le titre et la description.', '5 photos, the title and the description.') : text0(),
       body: [grid, seen ? h('div.pk-ad', h('b', seen.titre), h('div.pk-fade', (seen.debut ?? seen.description) + (seen.debut ? '…' : ''))) : ai && [work(t('Écrire aussi mon annonce', 'Write my listing too'), write, '.alt'), said()]].flat() });
   };
   // repère sous la photo : la carte est plus bas, après les réglages
-  const pile = [0, 2, 4].map(i => canvas(80, 100)), hint = h('button.ph-go', { type: 'button', hidden: true, onclick: () => card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }) }, h('span', pile), t('À vendre ? Voyez-le dans 5 décors.', 'Selling it? See it in 5 scenes.'), h('i', { html: icon(I.d) }));
-  side.append(card); stage.append(hint); draw(); me().then(a => { if (a?.ai === false) { ai = false; draw() } });
+  const pile = [0, 2, 4].map(i => canvas(80, 100)), hint = h('button.ph-go', { type: 'button', hidden: true, onclick: () => card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }) }, h('span', pile), t('À vendre ? Voyez-le dans 5 décors, avec son annonce.', 'Selling it? See it in 5 scenes, with its listing.'), h('i', { html: icon(I.d) }));
+  // un portrait n'est pas à vendre : une simple ligne, à toucher si l'on s'est trompé
+  const doubt = btn(t('C’est un objet à vendre ?', 'Is it something to sell?'), () => { force = true; doubt.hidden = true; last = null; refresh().catch(fail) }, '.alt.ph-q'); doubt.hidden = true;
+  side.append(card, doubt); stage.append(hint); draw(); me().then(a => { if (a?.ai === false) { ai = false; draw() } });
 
   const refresh = async () => {
-    const c = cut(); if (c === last) return; last = c; m = measure(c, photo); card.hidden = hint.hidden = !m; if (!m) return;
+    if (!vu) return; const c = cut(); if (c === last) return; last = c; m = measure(c, photo); const non = !!m && !force && personne(m.cut); doubt.hidden = !non; card.hidden = hint.hidden = !m || non; if (!m || non) return;
     for (let i = 0; i < DECORS.length; i++) { const s = await render(m, DECORS[i], 320, 400); if (c !== last) return; show(thumbs[i], s); if (i % 2 === 0) pile[i / 2].getContext('2d').drawImage(thumbs[i], 0, 0, 80, 100) }
-    await page?.paint();
-  }, later = debounce(() => refresh().catch(e => { last = null; console.warn('pack', e) }), 400); later();
+    await page?.paint(); if (!page) nudge({ id: 'photo', pack: 'photo', title: t('C’est un objet à vendre ?', 'Is it something to sell?'), text: ai ? t('Le voici dans 5 décors, avec le titre et la description de l’annonce.', 'Here it is in 5 scenes, with a title and description for the listing.') : text0(), pics: pile.map(p => { const c = canvas(80, 100); c.getContext('2d').drawImage(p, 0, 0); return c }), go: t('Voir les 5 décors', 'See the 5 scenes'), act: () => hint.click() });
+  }, later = debounce(() => refresh().catch(e => { last = null; console.warn('pack', e) }), 400);
 
   /** Un décor en grand, avec la marque « Aperçu ». */
   async function big(i) {
@@ -55,11 +57,11 @@ export function photoPack({ root, side, stage, name, photo, cut }) {
     const all = work(t('Télécharger les 5 photos', 'Download all 5 photos'), async () => { const l = []; for (let i = 0; i < DECORS.length; i++) l.push([file(i), await jpg(i)]); await save(await zip(l), `${name} ${t('5 photos', '5 photos')}.zip`) }, '.wide');
     const ask = work(t('Écrire mon annonce', 'Write my listing'), write, '.wide'), right = h('div'), head = h('h2');
     const words = () => { head.textContent = ad ? t('Votre annonce, prête à relire', 'Your listing, ready to check') : t('Vos 5 photos sont prêtes', 'Your 5 photos are ready'); right.replaceChildren(...ad ? editor(ad) : ai ? [h('h3', t('Le texte', 'The text')), ask, said()] : []) };
-    const el = h('section.ph', { tabIndex: -1, 'aria-label': t('Votre pack', 'Your pack') }, head,
+    const el = h('section.ph', { tabIndex: -1, 'aria-label': t('Vos photos et votre annonce', 'Your photos and listing') }, head,
       h('div', seg(t('Format des photos', 'Photo format'), [['v', 'Vinted (4:5)'], ['l', 'Leboncoin (4:3)']], shape, v => { shape = v; paint().catch(fail) }), h('div.ph-im', views.map((c, i) => { c.setAttribute('role', 'img'); c.setAttribute('aria-label', N[DECORS[i]]); return h('figure', c, h('figcaption', N[DECORS[i]], ibtn(I.down, t('Télécharger : ', 'Download: ') + N[DECORS[i]], () => jpg(i).then(b => save(b, file(i))).catch(fail)))) })), all), right);
     words(); return { el, paint, words, ask };
   }
-  return { refresh: later };
+  return { refresh: later, show() { if (!vu) { vu = true; later() } } };
 }
 
 /** Titre et description à relire. Ce que la photo ne dit pas (taille, état, marque ou matière incertaine) est demandé, jamais deviné. */

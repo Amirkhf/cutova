@@ -2,18 +2,20 @@
 import './chrome.css';
 import './tools.css';
 import './home.css';
+import './tarifs.css';
 import './templates/gallery.css';
 import { track } from '../core/analytics/analytics.ts';
-import { footerHtml, headerHtml, homeHtml, INDEX, indexHtml, LEGACY, TOOLS, url } from './views.js';
+import { footerHtml, headerHtml, homeHtml, INDEX, indexHtml, LEGACY, PRICING, TOOLS, url } from './views.js';
 import { initChrome, L } from './chrome.js';
 import { PAGE } from './templates/page-url.js';
 
-const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], models = location.pathname === PAGE[L], home = !k && !index && !models;
+const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], prices = location.pathname === PRICING[L], models = location.pathname === PAGE[L], home = !k && !index && !models && !prices;
 if (!document.getElementById('head')) {
   const { templatesHtml } = models ? await import('./templates/page.js') : {};
-  const other = k ? url(TOOLS.find(t => t[3] === k), 1 - L) : index ? INDEX[1 - L] : models ? PAGE[1 - L] : undefined;
+  const { pricingHtml } = prices ? await import('./tarifs.js') : {};
+  const other = prices ? PRICING[1 - L] : k ? url(TOOLS.find(t => t[3] === k), 1 - L) : index ? INDEX[1 - L] : models ? PAGE[1 - L] : undefined;
   document.documentElement.lang = L ? 'en' : 'fr';
-  document.body.innerHTML = headerHtml(L, { home, other }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : models ? templatesHtml(L) : homeHtml(L)) + footerHtml(L);
+  document.body.innerHTML = headerHtml(L, { home, other }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : models ? templatesHtml(L) : prices ? pricingHtml(L) : homeHtml(L)) + footerHtml(L);
   document.body.classList.toggle('in-tool', !!k);
 }
 const chrome = initChrome();

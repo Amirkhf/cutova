@@ -20,6 +20,7 @@ import { ACCOUNT, classicPath, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } 
 import { headerHtml as siteHeader, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
 import * as front from "../src/front/views.js";
 import * as gallery from "../src/front/templates/page.js";
+import * as tarifs from "../src/front/tarifs.js";
 import {
   absoluteUrl,
   breadcrumbLd,
@@ -197,6 +198,8 @@ async function main() {
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }, faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
     await publish({ paths: { fr: gallery.PAGE[0], en: gallery.PAGE[1] }, locale, main: gallery.templatesHtml(n, front.moreHtml(s.faqTitle, questions(gallery.FAQ[n]))), title: gallery.HEAD[n].title, description: gallery.HEAD[n].desc, image: `/app/img/${n ? "en/" : ""}poster-maker.webp`,
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: gallery.HEAD[n].h1, url: url(gallery.PAGE[n]) }]), { "@context": "https://schema.org", "@type": "CollectionPage", name: gallery.HEAD[n].h1, description: gallery.HEAD[n].desc, url: url(gallery.PAGE[n]), inLanguage: locale }, faqPageLd(gallery.FAQ[n].map(([q, a]) => ({ q, a })))] });
+    await publish({ paths: { fr: front.PRICING[0], en: front.PRICING[1] }, locale, main: tarifs.pricingHtml(n, front.moreHtml(s.faqTitle, questions(tarifs.FAQ[n])).replace('<details', '<details open')), title: tarifs.HEAD[n].title, description: tarifs.HEAD[n].description,
+      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: tarifs.HEAD[n].h1, url: url(front.PRICING[n]) }]), faqPageLd(tarifs.FAQ[n].map(([q, a]) => ({ q, a })))] });
     // Page personnelle : hors des moteurs de recherche et du plan du site.
     await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const tool of TOOLS) {

@@ -36,9 +36,9 @@
           ]
         },
         {
-          "h2": "Paying for Cutova Plus",
+          "h2": "Paying for the Cutova Pass",
           "paragraphs": [
-            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe payment and customer IDs, the length of your Pass and its end date, and which pack you opened for free."
+            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe payment and customer IDs, the length of your Pass and its end date, and which Pass feature you tried for free."
           ]
         },
         {
@@ -132,9 +132,9 @@
           ]
         },
         {
-          "h2": "Paiement de Cutova Plus",
+          "h2": "Paiement du Pass Cutova",
           "paragraphs": [
-            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement les identifiants du paiement et du client Stripe, la durée de votre Pass et sa date de fin, et le pack que vous avez ouvert gratuitement."
+            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement les identifiants du paiement et du client Stripe, la durée de votre Pass et sa date de fin, et la fonction du Pass que vous avez essayée gratuitement."
           ]
         },
         {

@@ -1,4 +1,4 @@
-/** Packs Cutova Plus : qui peut ouvrir quoi. Le premier pack de chaque compte est offert, entier, pendant 24 heures. */
+/** Packs du Pass Cutova : qui peut ouvrir quoi. Le premier pack de chaque compte est offert, entier, pendant 24 heures. */
 import { first, HttpError, json, readJson, run, signedIn, type Ctx, type UserCtx } from "./http.ts";
 import type { D1Database } from "./types.ts";
 

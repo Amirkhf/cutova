@@ -1,5 +1,6 @@
 /** Contenu du menu de l'en-tête : une carte par famille d'outils, avec un nom court, une vignette et une phrase d'aperçu. */
-import { C, imgSrc, INDEX, nm, svg, tool, url } from './views.js';
+import { euros, PLANS } from '../core/cloud/prix.ts';
+import { C, imgSrc, INDEX, nm, PRICING, svg, tool, url } from './views.js';
 
 // slug anglais : [nom court fr, phrase fr, nom court en, phrase en]
 export const INFO = {
@@ -67,4 +68,4 @@ export const card = (k, L) => {
   return `<div class="w"><div class="m-card"><div class="menu">${groups(c, L).replace(`data-s="${s}"`, `data-s="${s}" class="cur"`)}<div class="m-pre" aria-hidden="true">${preview(s, L)}</div></div><a class="m-all" href="${INDEX[L]}#${IDS[k]}">${L ? `See all ${n} ${name} tools` : `Voir les ${n} outils ${name}`}${svg('<path d="M4 12h15M13 6l6 6-6 6"/>')}</a></div></div>`;
 };
 /** Téléphone : toutes les familles, à déplier. */
-export const list = L => `<div class="w">${C.map(c => `<details name="m"><summary>${thumb(best(c), L)}${c.n[L]}${svg('<path d="m9 5 7 7-7 7"/>')}</summary>${groups(c, L)}</details>`).join('')}</div>`;
+export const list = L => `<div class="w">${C.map(c => `<details name="m"><summary>${thumb(best(c), L)}${c.n[L]}${svg('<path d="m9 5 7 7-7 7"/>')}</summary>${groups(c, L)}</details>`).join('')}<a class="m-prix" href="${PRICING[L]}">${L ? 'Pricing' : 'Tarifs'}<span>${L ? 'Free, or the Pass at ' : 'Gratuit, ou Pass à '}${euros(PLANS['30'].cents, !!L)}</span></a></div>`;

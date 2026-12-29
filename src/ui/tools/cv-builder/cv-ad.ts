@@ -74,7 +74,7 @@ export function adPanel(t: Tools): Node[] {
       const { code } = error as ApiError;
       go.disabled = false;
       note.textContent = "";
-      if (code === "plan_required") { void needPlus(tr("La réécriture par IA fait partie de Cutova Plus.", "The AI rewrite is part of Cutova Plus.")); return; }
+      if (code === "plan_required") { void needPlus(tr("La réécriture par IA fait partie du Pass Cutova.", "The AI rewrite is part of the Cutova Pass.")); return; }
       note.textContent = code === "ai_not_configured" || code === "no_server" ? tr("La réécriture par IA n'est pas encore ouverte. La comparaison ci-dessus fonctionne déjà.", "The AI rewrite is not open yet. The comparison above already works.")
         : code === "ai_quota" ? tr("Vous avez utilisé toutes vos réécritures du mois.", "You have used all your rewrites this month.")
           : tr("La réécriture n'a pas abouti. Votre CV n'a pas changé. Réessayez dans un instant.", "The rewrite did not work. Your resume has not changed. Try again in a moment.");

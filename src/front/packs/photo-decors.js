@@ -34,6 +34,13 @@ export function measure(src, photo) {
   return { cut, low, x: (L * q - ox) * k, y: (T * q - oy) * k, w: (R - L) * q * k, h: (B - T) * q * k, touch: { l: L < 3 && edge(cols, [1, 2], H), r: R > W - 3 && edge(cols, [W - 2, W - 3], H), t: T < 3 && edge(rows, [1, 2], W), b: B > H - 3 && edge(rows, [H - 2, H - 3], W) } };
 }
 
+/** Vrai si le haut du détourage a beaucoup de couleurs de peau, comme un portrait. Un simple indice, calculé sur l'appareil : il ne reconnaît personne. */
+export function personne(cut) {
+  const c = fit(cut, 160), { width: W, height: H } = c, d = c.getContext('2d').getImageData(0, 0, W, H).data; let n = 0, k = 0;
+  for (let i = 0; i < W * H * .5; i++) { const [r, g, b, a] = d.subarray(i * 4, i * 4 + 4); if (a < 200) continue; n++; const u = 128 - .169 * r - .331 * g + .5 * b, v = 128 + .5 * r - .419 * g - .081 * b; if (r > g && g > b && r - b > 18 && r > 60 && u > 85 && u < 127 && v > 135 && v < 172) k++ }
+  return n > 0 && k / n > .3;
+}
+
 /** Cadre de l'objet dans une image W × H : jamais déformé, et un bord touché dans la photo le reste. */
 export function place({ x, y, w, h, touch: { l, r, t, b } }, W, H) {
   const wide = l && r, tall = t && b; let k = Math.min((l || r ? .92 : t ? .88 : .8) * W / w, (t ? .8 : b ? .88 : .74) * H / h);

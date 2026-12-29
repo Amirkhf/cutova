@@ -41,7 +41,7 @@ const PICTURE: Record<string, string> = { design: "poster-maker", cv: "resume-bu
 
 /** Ce qui doit être dit après une action, sur la page redessinée. */
 let told = "";
-let view = "creations";
+let view = new URLSearchParams(location.search).get("vue") === "pass" ? "profile" : "creations"; // « Prendre le Pass », page Tarifs
 
 export async function mountAccount(root: HTMLElement): Promise<void> {
   const link = linkToken();
@@ -152,7 +152,7 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
       row(tr("Adresse e-mail", "Email address"), account.verified ? tr(`${account.email}, confirmée`, `${account.email}, confirmed`) : account.mail ? tr(`${account.email}, à confirmer`, `${account.email}, to confirm`) : account.email, confirmMail),
       account.password ? row(tr("Mot de passe", "Password"), tr("Le changer déconnecte vos autres appareils.", "Changing it signs out your other devices."), act(tr("Changer", "Change"), () => void changePassword(), { name: tr("Changer de mot de passe", "Change password") })) : null,
       ...sessions.map((s) => row(device(s.user_agent), s.id === account.session ? tr("Cet appareil", "This device") : tr(`Vu le ${day(s.last_seen_at)}`, `Seen on ${day(s.last_seen_at)}`), s.id === account.session ? null : act(tr("Déconnecter", "Sign out"), () => void api(`/auth/session/${s.id}`, { method: "DELETE" }).then(redo, failed), { name: `${tr("Déconnecter", "Sign out")} ${device(s.user_agent)}` }))),
-      h("div.ac-plan", {}, h("h3", {}, account.plan === "plus" ? "Cutova Plus" : tr("Formule gratuite", "Free plan")), account.plan === "plus" ? h("p", {}, tr(`Votre Pass est actif jusqu'au ${day(account.until)}.`, `Your Pass is active until ${day(account.until)}.`)) : h("div", {}, h("p", {}, tr("Avec le Pass Cutova :", "With the Cutova Pass:")), plusBox(account))))],
+      h("div.ac-plan", {}, h("h3", {}, account.plan === "plus" ? tr("Pass Cutova", "Cutova Pass") : tr("Formule gratuite", "Free plan")), account.plan === "plus" ? h("p", {}, tr(`Votre Pass est actif jusqu'au ${day(account.until)}.`, `Your Pass is active until ${day(account.until)}.`)) : h("div", {}, h("p", {}, tr("Avec le Pass Cutova :", "With the Cutova Pass:")), plusBox(account))))],
     ["data", tr("Mes données", "My data"), h("section", {},
       row(tr("Tout récupérer", "Get everything"), tr("Ce que nous savons de vous, dans un fichier.", "What we know about you, in one file."), act(tr("Exporter", "Export"), () => void api("/auth/export").then((d) => saveFile(JSON.stringify(d, null, 2), "cutova-data.json", "application/json"), failed))),
       row(tr("Supprimer mon compte", "Delete my account"), tr("Tout est effacé tout de suite, sans retour possible.", "Everything is erased right away and cannot be recovered."), act(tr("Supprimer", "Delete"), () => void erase(), { cls: ".ac-danger", name: tr("Supprimer mon compte", "Delete my account") })))],

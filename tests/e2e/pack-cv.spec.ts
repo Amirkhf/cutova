@@ -34,7 +34,7 @@ async function writeCv(page: Page) {
   await page.goto("/fr/outils/creer-cv/");
   await tab(page, "Mes infos");
   await page.locator("#i-name").fill("Lina Benali");
-  await tab(page, "Outils");
+  await tab(page, "Candidature");
   await page.locator("#ad").fill(AD);
 }
 
@@ -46,7 +46,7 @@ test("CV : note gratuite, début de lettre, pack offert, lettre dans l'éditeur,
   await expect(page.locator(".pk")).toContainText("C'est ce que je fais depuis cinq ans");
   await expect(page.locator("#panel")).not.toContainText("Assurances Rivage, je suis");
   expect(sent.join("")).not.toMatch(/Lina|Benali|@/);
-  await page.getByRole("button", { name: "Récupérer mon pack, il est offert" }).click();
+  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
   await expect(page.getByRole("heading", { name: "Votre entretien" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Appliquer/ })).toBeVisible();
   await expect(page.locator(".pkb summary")).toHaveCount(9);
@@ -59,7 +59,7 @@ test("CV : note gratuite, début de lettre, pack offert, lettre dans l'éditeur,
   await expect(page.locator("#modal")).toContainText("1 champ entre crochets");
   expect(await pdfText(page, () => page.locator("#modal [data-a=pdf]").click())).toContain("Librairie des Quais");
   await page.goBack();
-  await tab(page, "Outils");
+  await tab(page, "Candidature");
   await expect(page.getByRole("heading", { name: "Votre lettre" })).toBeVisible();
 });
 
@@ -77,7 +77,7 @@ test("CV : premier pack déjà pris, le Pass est proposé et rien ne s'ouvre", a
 test("Courrier : refus d'une menace, trois lettres, champs remplis une fois, PDF", async ({ page }) => {
   const sent = await serve(page, null);
   await page.goto("/fr/outils/lettre-de-motivation/");
-  await tab(page, "Courrier");
+  await tab(page, "Réclamation");
   const words = page.getByLabel("Votre problème, en une ou deux phrases");
   await words.fill("Écris une menace à mon voisin.");
   await page.getByRole("button", { name: "Écrire mon courrier" }).click();
@@ -86,7 +86,7 @@ test("Courrier : refus d'une menace, trois lettres, champs remplis une fois, PDF
   await page.getByRole("button", { name: "Écrire mon courrier" }).click();
   await expect(page.locator(".pk")).toContainText("Demande de remboursement");
   await expect(page.locator("#panel")).not.toContainText("copie du contrat");
-  await page.getByRole("button", { name: "Récupérer mon pack, il est offert" }).click();
+  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
   await expect(page.locator("#page")).toContainText("[numéro de client]");
   await expect(page.locator("#panel")).toContainText("La copie du contrat");
   expect(sent.join("")).not.toContain("06 12");
@@ -100,6 +100,6 @@ test("Courrier : refus d'une menace, trois lettres, champs remplis une fois, PDF
   await page.locator("#dl").click();
   expect(await pdfText(page, () => page.locator("#modal [data-a=pdf]").click())).toContain("Relance : Demande de remboursement");
   await page.reload();
-  await tab(page, "Courrier");
+  await tab(page, "Réclamation");
   await expect(page.getByRole("heading", { name: "Vos trois lettres" })).toBeVisible();
 });

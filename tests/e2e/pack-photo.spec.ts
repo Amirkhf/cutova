@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 /** Pack Photo, avec un vrai détourage et un serveur simulé : offert, à payer, puis les fichiers relus. */
 const AD = { titre: "Baskets grises et turquoise", description: "Baskets grises, lacets blancs.\n\nSemelle blanche.", categorie: "chaussures", incertain: [{ quoi: "matiere", peut_etre: "daim" }] };
-async function start(page: Page, used: boolean) {
+async function start(page: Page, used: boolean, photo = "product") {
   let gift: { pack: string; until: number } | null = used ? { pack: "cv", until: 1 } : null;
   const sent: { input: { image: string } }[] = [];
   await page.route("**/api/**", (r) => {
@@ -15,8 +15,14 @@ async function start(page: Page, used: boolean) {
   });
   await page.goto("/fr/outils/supprimer-fond-image/");
   const [choice] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#tool .drop button").first().click()]);
-  await choice.setFiles("public/app/samples/product.webp");
-  await expect(page.getByRole("heading", { name: "Et si vous le vendiez ?" })).toBeVisible({ timeout: 150_000 });
+  await choice.setFiles(`public/app/samples/${photo}.webp`);
+  // le fichier gratuit d'abord ; la proposition ne vient qu'après
+  const free = page.getByRole("button", { name: "Télécharger", exact: true });
+  await expect(free).toBeVisible({ timeout: 150_000 });
+  await expect(page.locator(".pk")).toBeHidden();
+  const [file] = await Promise.all([page.waitForEvent("download"), free.click()]);
+  expect(file.suggestedFilename()).toBe(`${photo} sans fond.png`);
+  if (photo === "product") await expect(page.getByRole("heading", { name: "C’est un objet à vendre ?" })).toBeVisible({ timeout: 20_000 });
   return sent;
 }
 const jpeg = (page: Page, data: Uint8Array) => page.evaluate(async (b) => { const i = await createImageBitmap(new Blob([new Uint8Array(b)])); return [i.width, i.height]; }, [...data]);
@@ -35,7 +41,7 @@ test("offert : décors, annonce, photos en pleine qualité", async ({ page }) =>
   expect(image.includes("Exif")).toBe(false);
   await expect(page.locator("#tool")).not.toContainText("Semelle blanche");
 
-  await page.getByRole("button", { name: "Récupérer mon pack, il est offert" }).click();
+  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
   await page.getByLabel("Pointure").fill("40");
   await page.getByLabel("Pointure").fill("41");
   await page.getByLabel("État", { exact: true }).selectOption({ label: "Bon état" });
@@ -61,6 +67,16 @@ test("à payer : le Pass est proposé, rien ne s'ouvre, le gratuit reste", async
   expect(await pass.evaluate((d) => getComputedStyle(d).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Télécharger les 5 photos" })).toHaveCount(0);
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger", exact: true }).click()]);
-  expect(file.suggestedFilename()).toBe("product sans fond.png");
+  await expect(page.getByRole("button", { name: "Télécharger", exact: true })).toBeEnabled();
+});
+
+test("portrait : aucune vente proposée, sauf si la personne le demande", async ({ page }) => {
+  test.setTimeout(200_000);
+  await start(page, false, "person");
+  const ask = page.getByRole("button", { name: "C’est un objet à vendre ?" });
+  await expect(ask).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".pk")).toBeHidden();
+  await expect(page.getByText("À vendre ? Voyez-le")).toBeHidden();
+  await ask.click();
+  await expect(page.locator(".pk")).toBeVisible();
 });
