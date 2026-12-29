@@ -43,8 +43,21 @@ export function getUpscaleModelInfo(): UpscaleModelInfo {
   const engines = catalog.engines as Record<string, string>;
   const id = engines.upscale;
   if (!id) throw new Error('models.json : pas de moteur "upscale"');
-  const models = catalog.models as Record<string, { repoId: string; revision: string; weights: { fp32: { path: string } } }>;
+  const models = catalog.models as object as Record<string, { repoId: string; revision: string; weights: { fp32: { path: string } } }>;
   const model = models[id];
   if (!model) throw new Error(`models.json : modèle "${id}" introuvable`);
   return { id, repoId: model.repoId, revision: model.revision, weightsPath: model.weights.fp32.path };
+}
+
+export interface SpeechModelInfo {
+  repoId: string;
+  revision: string;
+  /** Poids à télécharger la première fois, en octets. */
+  bytes: number;
+}
+
+/** Reconnaissance vocale. `light` : petit modèle, pour les téléphones et les appareils avec peu de mémoire. */
+export function getSpeechModelInfo(light: boolean): SpeechModelInfo {
+  const { repoId, revision, weights } = catalog.models[(light ? catalog.engines.speechLight : catalog.engines.speech) as "whisper-small"];
+  return { repoId, revision, bytes: weights.encoder.size + weights.decoder.size };
 }

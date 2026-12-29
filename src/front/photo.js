@@ -51,9 +51,9 @@ function removeBg(root, ctx) {
     const small = fit(src, 1400); pv.width = small.width; pv.height = small.height; pv.getContext('2d').drawImage(small, 0, 0); b.signal.onabort = () => { C.stopAi('cut'); start() };
     const r = await C.cutout(src, steps(b, t('Détourage en cours', 'Removing the background'))); b.done(); ws.take = async fs => { if (fs.length > 1) many(fs); else await edit(fs[0]).catch(fail) };
     const auto = canvas(r.mask.width, r.mask.height); auto.getContext('2d').drawImage(r.mask, 0, 0);
-    const o = DRESS(); let mode = 'none', sz = 40, type = 'image/png', cut = r.cut, undo = [], dirty = true, soft = 0;
-    const scene = max => { if (dirty) { cut = C.compose(src, soft ? softened(r.mask, soft) : r.mask, r.fg); dirty = false } return dress(src, cut, o, max) };
-    const paint = () => { const s = scene(1400); pv.width = s.width; pv.height = s.height; pv.getContext('2d').drawImage(s, 0, 0); view.classList.toggle('chk', o.bg === 'none') }; paint();
+    const o = DRESS(); let mode = 'none', sz = 40, type = 'image/png', cut = r.cut, undo = [], dirty = true, soft = 0, pack;
+    const now = () => { if (dirty) { cut = C.compose(src, soft ? softened(r.mask, soft) : r.mask, r.fg); dirty = false } return cut }, scene = max => dress(src, now(), o, max); let vendu = false;
+    const paint = () => { const s = scene(1400); pv.width = s.width; pv.height = s.height; pv.getContext('2d').drawImage(s, 0, 0); view.classList.toggle('chk', o.bg === 'none'); pack?.refresh() }; paint();
     // gomme et pinceau, sur le masque
     const ring = h('i', { style: { position: 'absolute', borderRadius: '50%', border: '2px solid #131113', boxShadow: '0 0 0 1.5px #fff', pointerEvents: 'none', display: 'none', transform: 'translate(-50%,-50%)' } }); view.append(ring);
     const at = e => { const q = pv.getBoundingClientRect(); return [(e.clientX - q.left) / q.width * r.mask.width, (e.clientY - q.top) / q.height * r.mask.height, r.mask.width / q.width] };
@@ -72,7 +72,8 @@ function removeBg(root, ctx) {
     const zoom = v => { view.style.overflow = v > 100 ? 'auto' : ''; view.style.maxHeight = v > 100 ? 'min(70vh,760px)' : ''; Object.assign(pv.style, v > 100 ? { maxWidth: 'none', maxHeight: 'none', width: base0() * v / 100 + 'px' } : { maxWidth: '', maxHeight: '', width: '' }) }; let w0 = 0; const base0 = () => w0 ||= pv.getBoundingClientRect().width;
     side.append(...dressUi(o, soon),
       group(t('Retoucher', 'Retouch'), seg(t('Pinceau', 'Brush'), [['none', t('Aucun', 'None')], ['erase', t('Effacer', 'Erase')], ['keep', t('Restaurer', 'Restore')]], mode, v => { mode = v; pv.style.cursor = v === 'none' ? '' : 'crosshair' }), range(t('Taille', 'Size'), { min: 8, max: 160, value: sz, unit: ' px' }, v => sz = v), range('Zoom', { min: 100, max: 400, step: 25, value: 100, unit: ' %' }, zoom), range(t('Adoucir les bords', 'Soften edges'), { min: 0, max: 30, value: 0 }, v => { soft = v; dirty = true; soon() }), h('div.row', ub, btn(t('Tout recommencer', 'Start over'), () => { undo.push(copyOf(r.mask)); ub.disabled = false; back(auto) }, '.alt'))),
-      group(null, fmt(type, v => type = v), again(start)), work(t('Télécharger', 'Download'), async () => { const x = scene(); await save(await toBlob(x, type, .93), `${base(f.name)} ${t('sans fond', 'cutout')}.${EXT[type]}`, { tool: k, thumb: x }) }, '.main'));
+      group(null, fmt(type, v => type = v), again(start)), work(t('Télécharger', 'Download'), async () => { const x = scene(); await save(await toBlob(x, type, .93), `${base(f.name)} ${t('sans fond', 'cutout')}.${EXT[type]}`, { tool: k, thumb: x }); vendu = true; pack?.show() }, '.main'));
+    import('./packs/photo.js').then(m => { pack = m.photoPack({ root, side, stage, view, name: base(f.name), photo: src, cut: now }); if (vendu) pack.show() }).catch(e => console.warn('pack', e));
   }
   start(); return () => kill?.();
 }

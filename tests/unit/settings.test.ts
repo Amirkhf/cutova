@@ -103,7 +103,7 @@ test("Google : relié, reconnu même si l'adresse change, dissocié seulement av
   const k = testEnv({ GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "s" });
   const G = { sub: "g-1", email: "lea@gmail.com" };
   const first = await viaGoogle(k, G);
-  expect(first.to).toBe("/fr/compte/");
+  expect(first.to).toBe("/fr/compte/?bienvenue=1");
   expect(await get(k, first.session!)).toMatchObject({ email: "lea@gmail.com", google: "lea@gmail.com", password: false });
   expect((await k.call(link, "DELETE", "/api/auth/link", { cookie: first.session })).data.error).toBe("no_password");
   // Même compte Google, autre adresse : même compte Cutova.

@@ -1,4 +1,5 @@
 /** Projets en ligne : enregistrer, ouvrir, partager, commenter. Chaque accès repasse par `access()`. */
+import { isPlus } from "./billing.ts";
 import { generateToken, hashToken } from "./auth.ts";
 import { all, content, currentUser, files, first, HttpError, json, readBody, readJson, run, signedIn, text, type Ctx, type UserCtx } from "./http.ts";
 import { clientKey, RateLimiter } from "./ratelimit.ts";
@@ -87,7 +88,7 @@ async function save(ctx: UserCtx, id: string): Promise<Response> {
   if (others) throw new HttpError(423, "someone_is_editing");
   if (known !== project.version) throw new HttpError(409, "newer_version", { version: project.version });
   // La place compte pour la personne propriétaire, quel que soit l'auteur de la modification.
-  const ownerPlus = role === "owner" ? ctx.plus : !!(await first(ctx.db, "SELECT 1 AS x FROM subscriptions WHERE user_id = ? AND status IN ('active', 'trialing') AND period_end > ?", project.owner_id, ctx.now));
+  const ownerPlus = role === "owner" ? ctx.plus : await isPlus(ctx.db, project.owner_id, ctx.now);
   const last = await first<{ version: number; blob: string; size: number; user_id: string; created_at: number }>(ctx.db, "SELECT * FROM project_versions WHERE project_id = ? ORDER BY version DESC LIMIT 1", id);
   const before = await first<{ created_at: number }>(ctx.db, "SELECT created_at FROM project_versions WHERE project_id = ? ORDER BY version DESC LIMIT 1 OFFSET 1", id);
   const replace = !!last && last.user_id === ctx.user.id && last.version > 1 && ctx.now - (before?.created_at ?? 0) < VERSION_EVERY;

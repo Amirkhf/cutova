@@ -53,7 +53,7 @@ test("rapport de stage : partagé, commenté, modifié à deux", async ({ browse
   await paul.goto(link);
   await expect(paul.getByRole("button", { name: "Modifier ce projet" })).toBeVisible();
   await paul.getByRole("button", { name: "Modifier ce projet" }).click();
-  await expect(paul.getByRole("dialog", { name: "Cutova Plus" })).toBeVisible();
+  await expect(paul.getByRole("dialog", { name: "Pass Cutova" })).toBeVisible();
   await paul.getByRole("button", { name: "Fermer", exact: true }).click();
   await paul.getByRole("button", { name: "Partager", exact: true }).click();
   await paul.getByLabel("Commentaire", { exact: true }).fill("Très clair. Ajoutez une photo <b>ici</b>.");
@@ -133,6 +133,8 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   const code = await page.locator(".cl-code").textContent();
   await page.getByRole("button", { name: "Continuer" }).click();
+  // Le Pass est présenté une fois, à la création.
+  await page.getByRole("button", { name: "Plus tard" }).click();
   await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
 
   await page.getByRole("button", { name: /^Mon compte/ }).click();
@@ -323,6 +325,8 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("heading", { name: "Une dernière chose" })).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
+  // Le Pass est présenté une fois, à la création.
+  await page.getByRole("button", { name: "Plus tard" }).click();
   await page.goto(`${BASE}/fr/compte/profil/`);
   await expect(page.getByText("à confirmer")).toBeVisible();
   const me = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).id as string);

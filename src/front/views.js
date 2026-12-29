@@ -1,5 +1,6 @@
 /** Balisage du site, repris de la maquette « Cutova (1).zip ». Fonctions pures : lues par seo/build.mjs (HTML complet des pages) et par le navigateur. L : 0 = français, 1 = anglais. */
-export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], PRICING=['/fr/tarifs/','/pricing/'], ASSISTANT=['/fr/assistant/','/assistant/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+import { euros, PLANS } from '../core/cloud/prix.ts';
 import { PAGE, TOTAL } from './templates/page-url.js';
 const tt=(L,fr,en)=>L?en:fr;
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -48,14 +49,22 @@ const cats=L=>C.map((c,k)=>`<button class="cat" data-k="${k}" aria-expanded="fal
 /* ---------- labo : exemples floutés derrière la porte ---------- */
 export const DEMO=[['resume-builder','CV Lina Benali.pdf','Resume Lina Benali.pdf',0],['poster-maker','Affiche Nuit Soul.png','Nuit Soul poster.png',0],['add-subtitles','Moka sous-titré.mp4','Moka subtitled.mp4',1],['invoice-generator','Facture 2026-001.pdf','Invoice 2026-001.pdf',1],['remove-background','Portrait détouré.png','Portrait cutout.png',3],['merge-pdf','Dossier complet.pdf','Full file.pdf',4],['youtube-thumbnail-maker','Miniature 30 jours.png','30 days thumbnail.png',6],['cover-letter','Lettre Librairie.pdf','Bookshop letter.pdf',8],['business-card-maker','Carte Lison.pdf','Lison card.pdf',11],['compress-image','Portrait 60 Ko.jpg','Portrait 60 KB.jpg',15],['chart-maker','Ventes par mois.png','Monthly sales.png',19],['video-to-gif','Moka.gif','Moka.gif',23]].map((d,id)=>({id,k:d[0],n:[d[1],d[2]],ago:d[3]}));
 
+/* ---------- Pass ---------- */
+/** Symbole du Pass Cutova : un billet coupé comme le logo. Le même partout où quelque chose est payant, et seulement là. */
+export const PASS='<svg class="pass" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M3 1h11.6l-3.4 16H3a2 2 0 0 1-2-2v-4a2 2 0 0 0 0-4V3a2 2 0 0 1 2-2Z"/><path fill="#8f9b7e" d="M16.6 1H21a2 2 0 0 1 2 2v4a2 2 0 0 0 0 4v4a2 2 0 0 1-2 2h-7.8Z"/></svg>';
+/** Prix du Pass, écrit dans la langue. */
+export const prixPass=L=>euros(PLANS['30'].cents,!!L);
+/** Lien vers le Pass dans la barre d'un éditeur ; nouvel onglet, pour ne pas quitter sa création. */
+export const passLink=L=>`<a class="t-pass" href="${PRICING[L]}" target="_blank" title="${tt(L,"Pass Cutova","Cutova Pass")}" aria-label="${tt(L,"Pass Cutova","Cutova Pass")}">${PASS}<span>${tt(L,"Pass Cutova","Cutova Pass")}</span></a>`;
+
 /* ---------- pages ---------- */
 /** `home` : page d'accueil. Le mode sombre et la langue se règlent dans « Mon compte ». */
 export const headerHtml=(L,{home=false}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
-  <nav id="lieux" aria-label="${tt(L,"Navigation","Navigation")}">${[[HOME[L],"Accueil","Home",'<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>'],[ACCOUNT[L],"Projets","Projects",'<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'],[PAGE[L],"Modèles","Templates",'<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/><rect x="3" y="17" width="8" height="4" rx="1.500"/>']].map(([u,f,e,d],i)=>`<a href="${u}"${home&&!i?' aria-current="page"':""}><i>${svg(d)}</i>${tt(L,f,e)}</a>`).join("")}</nav>
+  <nav id="lieux" aria-label="${tt(L,"Navigation","Navigation")}">${[[HOME[L],"Accueil","Home",'<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>'],[ACCOUNT[L],"Projets","Projects",'<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'],[PAGE[L],"Modèles","Templates",'<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/><rect x="3" y="17" width="8" height="4" rx="1.500"/>'],[ASSISTANT[L],"Assistant","Assistant",'<path d="m12 3 1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900Z"/><path d="M19 15v5M16.500 17.500h5"/>']].map(([u,f,e,d],i)=>`<a href="${u}"${home&&!i?' aria-current="page"':""}><i>${svg(d)}</i>${tt(L,f,e)}</a>`).join("")}</nav>
   <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map((c,k)=>`<button aria-expanded="false" aria-controls="mega"><i>${svg(ico[k])}</i>${c.n[L]}</button>`).join("")}</nav>
-  <div class="end"><button id="find" aria-expanded="false" aria-controls="mega" title="${tt(L,"Chercher un outil","Search tools")} (Ctrl K)">${FIND}<span>${tt(L,"Chercher","Search")}</span></button><a id="me" href="${ACCOUNT[L]}?mode=login" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button class="cta" aria-expanded="false" aria-controls="mega"><i>${svg('<path d="M12 5v14M5 12h14"/>')}</i>${tt(L,"Créer","Create")}</button><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
+  <div class="end"><a id="prix" href="${PRICING[L]}" aria-label="${tt(L,"Pass Cutova et tarifs","Cutova Pass and pricing")}"><i>${PASS}</i><span>Pass</span><b>${prixPass(L)}</b></a><button id="find" aria-expanded="false" aria-controls="mega" title="${tt(L,"Chercher un outil","Search tools")} (Ctrl K)">${FIND}<span>${tt(L,"Chercher","Search")}</span></button><a id="me" href="${ACCOUNT[L]}?mode=login" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button class="cta" aria-expanded="false" aria-controls="mega"><i>${svg('<path d="M12 5v14M5 12h14"/>')}</i>${tt(L,"Créer","Create")}</button><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
 </header>
@@ -75,6 +84,10 @@ export const homeHtml=L=>`<main id="top">
 </section>
 
 <section id="outils" class="w" aria-label="${tt(L,"Tous les outils","All tools")}">${cats(L)}<a class="cat all" href="${PAGE[L]}"><i>${svg('<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/><rect x="3" y="17" width="8" height="4" rx="1.500"/>')}</i>${tt(L,"Tous les modèles","All templates")}<b>${TOTAL}</b></a></section>
+
+<section class="ho-a w"><h2>${tt(L,"Dites ce qu’il vous faut.","Say what you need.")}</h2><form id="demander" data-vers="${ASSISTANT[L]}"><input name="demande" maxlength="600" autocomplete="off" aria-label="${tt(L,"Votre demande","Your request")}" placeholder="${tt(L,"Un rapport de stage en boulangerie…","A bakery internship report…")}"><button class="pill">${tt(L,"Créer","Create")}</button></form><p>${PASS}${tt(L,"L’assistant IA fait partie du Pass Cutova.","The AI assistant is part of the Cutova Pass.")}</p></section>
+
+<section class="ho-p w"><div><h2>${tt(L,"Vous en faites un. Cutova fait le reste.","You make one. Cutova makes the rest.")}</h2><p>${tt(L,"Les outils sont gratuits. Le Pass Cutova prépare la suite à votre place. Vous payez une fois, sans abonnement.","The tools are free. The Cutova Pass does the rest for you. You pay once, no subscription.")}</p><p class="ho-e"><b>${euros(PLANS['30'].cents,!!L)}</b> ${tt(L,"pour 30 jours","for 30 days")}</p><a class="pill" href="${PRICING[L]}">${tt(L,"Voir tout ce qu’il ajoute","See everything it adds")}</a></div><ul>${[['candidature',"Un CV et une lettre par offre","A resume and letter per job"],['portrait',"Un portrait pro","A professional portrait"],['fete',"Toute la fête assortie","The whole party to match"],['modeles',"Les plus beaux modèles","The best templates"]].map(([x,fr,en])=>`<li><img src="/app/assistant/${L?'en-':''}${x}.webp" width="960" height="720" alt="" loading="lazy" decoding="async"><span>${tt(L,fr,en)}</span></li>`).join('')}</ul></section>
 
 <section id="lab" class="off" aria-label="${tt(L,"Labo","Lab")}"><div class="w">
  <div class="top"><a id="acc" href="${ACCOUNT[L]}">${tt(L,"Mon compte","My account")}</a><button id="out">${tt(L,"Se déconnecter","Log out")}</button></div>

@@ -3,7 +3,7 @@ import { aujourdhui, feuilles, signature } from './pdf-annotate.js';
 import write from './pdf-edit.js';
 import toWord from './pdf-word.js';
 const { h, t, I, btn, ibtn, work, range, select, seg, color, check, text, group, layout, dropzone, toCanvas, canvas, toBlob, save, busy, base, size, zip, clamp, fail, toast, lib, openPdf, pageCanvas, sortable, move, fontBytes } = C;
-const PT = 'application/pdf,.pdf', MIX = PT + ',image/*';
+const PT = 'application/pdf,.pdf', MIX = PT + ',image/*,.heic,.heif';
 export const L = async () => { await lib('pdf-lib.min.js'); return PDFLib };
 export const kit = async d => { await lib('fontkit.min.js'); d.registerFontkit(fontkit) };
 export const out = b => new Blob([b], { type: 'application/pdf' });
@@ -19,11 +19,11 @@ export async function demo(name, n, col = '#8f9b7e') {
 const askPw = (host, name, again) => new Promise(r => { const f = text(again ? t('Mot de passe incorrect, réessayez', 'Wrong password, try again') : t('Mot de passe du fichier', 'File password'), '', null, { type: 'password' }), e = h('div.busy', h('form', { onsubmit: ev => { ev.preventDefault(); e.remove(); r(f.input.value) }, style: { display: 'grid', gap: '14px', width: 'min(340px,88%)' } }, h('b', name), f, h('div.row', h('button.pill', { type: 'submit' }, t('Ouvrir', 'Open')), btn(t('Annuler', 'Cancel'), () => { e.remove(); r(null) }, '.alt')))); host.append(e); f.input.focus() });
 /* ouvre un PDF (ou une image, posée sur une page) : {name, bytes, js, pw} */
 async function source(f, host) {
-  if (!isPdf(f)) { const b = await fromImages([f], { size: 'fit' }); return { name: f.name, bytes: b, js: await openPdf(b), img: true } }
+  if (!isPdf(f)) { const b = await fromImages([f], { size: 'fit' }); return { name: f.name, bytes: b, js: await openPdf(b), img: true, f } }
   const bytes = await f.arrayBuffer(); let pw, n = 0; for (; ;) try { return { name: f.name, bytes, js: await openPdf(bytes, pw), pw, size: f.size } } catch (e) { if (e?.name !== 'PasswordException') throw Error(t(`« ${f.name} » n’est pas un PDF lisible.`, `“${f.name}” is not a readable PDF.`)); pw = await askPw(host, f.name, n++ > 0); if (pw == null) throw new DOMException('', 'AbortError') }
 }
 export async function edit(s) { const { PDFDocument } = await L(); try { return await PDFDocument.load(s.bytes, s.pw != null ? { password: s.pw } : {}) } catch (e) { throw Error(t(`« ${s.name} » est abîmé ou protégé, il ne peut pas être modifié.`, `“${s.name}” is damaged or locked and cannot be edited.`)) } }
-async function assemble(pages) { // [{s,i,rot}] vers un nouveau PDF
+export async function assemble(pages) { // [{s,i,rot}] vers un nouveau PDF
   const { PDFDocument, degrees } = await L(), d = await PDFDocument.create(), m = new Map(); for (const s of new Set(pages.map(p => p.s).filter(Boolean))) { const e = await edit(s); try { const f = e.getForm(); if (f.getFields().length) f.flatten() } catch { } m.set(s, e) }
   const got = new Map(); for (const [s, e] of m) { const idx = pages.filter(p => p.s === s).map(p => p.i), cs = []; for (let r = idx; r.length;) { const once = [...new Set(r)], c = await d.copyPages(e, once); for (const i of once) cs.push([i, c[once.indexOf(i)]]); r = r.slice(); for (const i of once) r.splice(r.indexOf(i), 1) } got.set(s, cs) } // une page dupliquée est copiée deux fois
   for (const p of pages) { if (!p.s) { d.addPage(p.size); continue } const l = got.get(p.s), [, c] = l.splice(l.findIndex(q => q[0] === p.i), 1)[0]; if (p.rot) c.setRotation(degrees((c.getRotation().angle + p.rot + 360) % 360)); d.addPage(c) } return d.save();
@@ -40,12 +40,12 @@ async function fromImages(files, o) {
   } return d.save();
 }
 const exifRot = b => { const v = new DataView(b); let o = 2; while (o < v.byteLength - 12) { const m = v.getUint16(o), l = v.getUint16(o + 2); if (m === 0xffe1 && v.getUint32(o + 4) === 0x45786966) { const T = o + 10, le = v.getUint16(T) === 0x4949, I0 = T + v.getUint32(T + 4, le), n = v.getUint16(I0, le); for (let i = 0; i < n; i++) { const e = I0 + 2 + i * 12; if (v.getUint16(e, le) === 0x112) return v.getUint16(e + 8, le) > 1 } return false } if ((m & 0xff00) !== 0xff00) break; o += 2 + l } return false };
-const pagesOf = s => Array.from({ length: s.js.numPages }, (_, i) => ({ s, i, rot: 0 }));
+export const pagesOf = s => Array.from({ length: s.js.numPages }, (_, i) => ({ s, i, rot: 0 }));
 const thumb = async (p, side = 300) => p.c ||= !p.s ? C.flat(canvas(212, 300)) : await pageCanvas(await p.s.js.getPage(p.i + 1), side);
 export const count = n => t(`${n} page${n > 1 ? 's' : ''}`, `${n} page${n > 1 ? 's' : ''}`);
-/* écran de dépôt puis ouverture */
+/* écran de dépôt puis ouverture. `o.miss(fichier, erreur)` : un fichier refusé est signalé, les autres s'ouvrent quand même. */
 export function begin(root, o, on) {
-  const go = () => { const z = dropzone({ accept: PT, title: t('Déposez un PDF', 'Drop a PDF'), sample: async () => [await demo(t('Dossier', 'File'), 4)], ...o }, async fs => { try { const s = []; for (const f of fs) s.push(await source(f, z)); await on(s, fs) } catch (e) { fail(e) } }); z.style.position = 'relative'; root.replaceChildren(z); const d = o.doc; if (d?.blob && C.okType(new File([d.blob], d.name, { type: d.blob.type }), o.accept || PT)) { o.doc = null; z.take(C.docFiles(d)) } };
+  const go = () => { const z = dropzone({ accept: PT, title: t('Déposez un PDF', 'Drop a PDF'), sample: async () => [await demo(t('Dossier', 'File'), 4)], ...o }, async fs => { try { const s = []; let bad; for (const f of fs) try { s.push(await source(f, z)) } catch (e) { if (!o.miss) throw e; o.miss(f, bad = e) } if (bad && !s.length) { o.miss(); throw bad } await on(s, fs) } catch (e) { fail(e) } }); z.style.position = 'relative'; if (o.miss) { const { take } = z, sort = fs => { o.miss(); fs.forEach(f => C.okType(f, o.accept) || o.miss(f, Error(NOTYPE()))) }; z.addEventListener('drop', e => sort([...e.dataTransfer.files])); z.take = fs => { sort(fs); take(fs) } } root.replaceChildren(z); const d = o.doc; if (d?.blob && C.okType(new File([d.blob], d.name, { type: d.blob.type }), o.accept || PT)) { o.doc = null; z.take(C.docFiles(d)) } };
   go(); return go;
 }
 export const other = go => btn(t('Autre fichier', 'Another file'), go, '.alt');
@@ -58,12 +58,16 @@ function grid(stage, get, { acts, onmove, onpick }) {
 const rotT = p => { const r = p.rot || 0; return `rotate(${r}deg)` + (r % 180 ? ' scale(.74)' : '') };
 
 /* ---------- fusionner ---------- */
+const NOTYPE = () => t('Ce type de fichier ne va pas ici. Enregistrez-le en PDF, puis ajoutez-le.', 'This file type does not fit here. Save it as a PDF, then add it.');
 function merge(root, { k, doc }) {
-  let items = []; const go = begin(root, { accept: MIX, multiple: true, title: t('Déposez vos PDF et vos images', 'Drop your PDFs and images'), sample: async () => [await demo(t('Contrat', 'Contract'), 2), await demo(t('Annexe', 'Appendix'), 1, '#e7eacb'), ...await C.sample('product.webp')()], doc }, s => { items = s; open() });
+  let items = [], missed = [], deck; const miss = (f, e) => !f ? missed = [] : missed.push({ f, pw: e?.name === 'AbortError', why: e?.name === 'AbortError' ? t('Protégé par un mot de passe.', 'Locked with a password.') : e?.message || t('Fichier illisible.', 'Unreadable file.') });
+  const again = () => { miss(); go() }, go = begin(root, { miss, accept: MIX, multiple: true, title: t('Déposez vos PDF et vos images', 'Drop your PDFs and images'), sample: async () => [await demo(t('Contrat', 'Contract'), 2), await demo(t('Annexe', 'Appendix'), 1, '#e7eacb'), ...await C.sample('product.webp')()], doc }, s => { items = s; open() });
   function open() {
-    const { stage, side, ws } = layout(root), list = h('div.files'); stage.style.placeItems = 'start stretch'; stage.append(list); const info = h('p.hint'), some = s => { const l = pagesOf(s), k = s.only?.trim() && parse(s.only, l.length); return k?.size ? l.filter(p => k.has(p.i)) : l }, tell = () => info.textContent = count(items.reduce((a, s) => a + some(s).length, 0)), more = async fs => { try { for (const f of fs) if (C.okType(f, MIX)) items.push(await source(f, stage)); draw() } catch (e) { fail(e) } }; ws.take = more;
-    const draw = async () => { list.replaceChildren(...items.map((s, i) => { const im = h('span.im'); (s.th ||= pageCanvas0(s)).then(c => im.replaceChildren(c)); return h('div.file', { 'data-i': i }, h('i.hdl'), im, h('div', h('b', s.name), h('small', s.img ? t('Image', 'Image') : count(s.js.numPages)), !s.img && s.js.numPages > 1 && h('input', { value: s.only || '', placeholder: t('Toutes, ou 1-3, 5', 'All, or 1-3, 5'), 'aria-label': t('Pages à garder', 'Pages to keep'), oninput: e => { s.only = e.target.value; tell() } })), h('div.row', { style: { flexWrap: 'nowrap', gap: '5px' } }, ibtn(I.u, t('Monter', 'Move up'), () => { move(items, i, i - 1); draw() }), ibtn(I.d, t('Descendre', 'Move down'), () => { move(items, i, i + 1); draw() }), ibtn(I.x, t('Retirer', 'Remove'), () => { items.splice(i, 1); items.length ? draw() : go() }))) })); tell() }; draw(); sortable(list, (a, b) => { move(items, a, b); draw() });
-    const nm = text(t('Nom du fichier', 'File name'), t('Dossier complet', 'Complete file')); side.append(group(t('Votre PDF', 'Your PDF'), nm, info, h('p.hint', t('Glissez les lignes pour changer l’ordre.', 'Drag rows to change the order.')), h('div.row', btn(t('Ajouter', 'Add'), async () => more(await C.pick(MIX, true)), '.alt'), btn(t('Vider', 'Clear'), go, '.alt'))), work(t('Fusionner', 'Merge'), async () => save(out(await assemble(items.flatMap(some))), (nm.input.value || 'document') + '.pdf', { tool: k }), '.main'));
+    const { stage, side, ws } = layout(root), list = h('div.files'), lost = h('div.files', { role: 'status' }); stage.style.placeItems = 'start stretch'; stage.style.alignContent = 'start'; stage.style.gap = '10px'; stage.append(lost, list); const info = h('p.hint'), some = s => { const l = pagesOf(s), k = s.only?.trim() && parse(s.only, l.length); return k?.size ? l.filter(p => k.has(p.i)) : l }, tell = () => info.textContent = count(items.reduce((a, s) => a + some(s).length, 0)), more = async fs => { for (const f of fs) try { if (!C.okType(f, MIX)) throw Error(NOTYPE()); items.push(await source(f, stage)) } catch (e) { miss(f, e) } draw() }; ws.take = more;
+    const draw = async () => { lost.hidden = !missed.length; lost.replaceChildren(...missed.map(m => h('div.file.nh.lost', h('span.im', '!'), h('div', h('b', m.f.name), h('small', t('Pas ajouté. ', 'Not added. ') + m.why)), h('div.row', m.pw && btn(t('Mot de passe', 'Password'), () => { missed.splice(missed.indexOf(m), 1); more([m.f]) }, '.alt'), ibtn(I.x, t('Fermer', 'Close'), () => { missed.splice(missed.indexOf(m), 1); draw() })))));
+      list.replaceChildren(...items.map((s, i) => { const im = h('span.im'); (s.th ||= pageCanvas0(s)).then(c => im.replaceChildren(c)); return h('div.file', { 'data-i': i }, h('i.hdl'), im, h('div', h('b', s.name), h('small', s.img ? t('Image', 'Image') : count(s.js.numPages)), !s.img && s.js.numPages > 1 && h('input', { value: s.only || '', placeholder: t('Toutes, ou 1-3, 5', 'All, or 1-3, 5'), 'aria-label': t('Pages à garder', 'Pages to keep'), oninput: e => { s.only = e.target.value; tell() } })), h('div.row', { style: { flexWrap: 'nowrap', gap: '5px' } }, ibtn(I.u, t('Monter', 'Move up'), () => { move(items, i, i - 1); draw() }), ibtn(I.d, t('Descendre', 'Move down'), () => { move(items, i, i + 1); draw() }), ibtn(I.x, t('Retirer', 'Remove'), () => { items.splice(i, 1); items.length ? draw() : again() }))) })); tell(); deck?.() }; draw(); sortable(list, (a, b) => { move(items, a, b); draw() });
+    const nm = text(t('Nom du fichier', 'File name'), t('Dossier complet', 'Complete file')); side.append(group(t('Votre PDF', 'Your PDF'), nm, info, h('p.hint', t('Glissez les lignes pour changer l’ordre.', 'Drag rows to change the order.')), h('div.row', btn(t('Ajouter', 'Add'), async () => more(await C.pick(MIX, true)), '.alt'), btn(t('Vider', 'Clear'), again, '.alt'))), work(t('Fusionner', 'Merge'), async () => save(out(await assemble(items.flatMap(some))), (nm.input.value || 'document') + '.pdf', { tool: k }), '.main'));
+    deck = null; import('./packs/pdf.js').then(m => { deck = m.default({ stage, list, items: () => items, some, missed: () => missed, free: side.querySelector('.main'), tool: k }) }).catch(e => console.warn('pack', e)); // sans lui, l'outil gratuit marche pareil
   }
 }
 const pageCanvas0 = async s => pageCanvas(await s.js.getPage(1), 160);
@@ -153,12 +157,12 @@ async function squeeze(s, max, q, prog) {
     } catch (e) { console.warn('image ignorée', e) }
   } return d.save({ useObjectStreams: true });
 }
-async function flatten(s, dpi, q, prog) { const { PDFDocument } = await L(), d = await PDFDocument.create(); for (let i = 1; i <= s.js.numPages; i++) { prog(i / s.js.numPages); const p = await s.js.getPage(i), v = p.getViewport({ scale: 1 }), c = await pageCanvas(p, Math.max(v.width, v.height) * dpi / 72), im = await d.embedJpg(await (await toBlob(c, 'image/jpeg', q)).arrayBuffer()); d.addPage([v.width, v.height]).drawImage(im, { x: 0, y: 0, width: v.width, height: v.height }) } return d.save() }
+export async function flatten(s, dpi, q, prog) { const { PDFDocument } = await L(), d = await PDFDocument.create(); for (let i = 1; i <= s.js.numPages; i++) { prog(i / s.js.numPages); const p = await s.js.getPage(i), v = p.getViewport({ scale: 1 }), c = await pageCanvas(p, Math.max(v.width, v.height) * dpi / 72), im = await d.embedJpg(await (await toBlob(c, 'image/jpeg', q)).arrayBuffer()); d.addPage([v.width, v.height]).drawImage(im, { x: 0, y: 0, width: v.width, height: v.height }) } return d.save() }
 /** Le premier réglage qui passe sous `max` octets, du plus doux au plus fort : d'abord les images seules, puis les pages entières. */
-async function under(s, max, b, prog) {
+export async function under(s, max, b, prog, flat = (dpi, q) => flatten(s, dpi, q, prog)) {
   if (s.bytes.byteLength <= max) return new Uint8Array(s.bytes); let best = null; const keep = o => { if (!best || o.length < best.length) best = o; return o.length <= max };
   for (const [side, q] of [[2200, .8], [1600, .7], [1100, .55], [800, .4]]) if (keep(await squeeze(s, side, q, prog))) return best;
-  for (const [dpi, q] of [[130, .6], [96, .5], [72, .38], [56, .3]]) { b.set(0, t('Les pages deviennent des images pour tenir la taille', 'Turning pages into images to fit the size')); if (keep(await flatten(s, dpi, q, prog))) return best } return best;
+  for (const [dpi, q] of [[130, .6], [96, .5], [72, .38], [56, .3]]) { b.set(0, t('Les pages deviennent des images pour tenir la taille', 'Turning pages into images to fit the size')); if (keep(await flat(dpi, q))) return best } return best;
 }
 function compress(root, { k, doc }) {
   const go = begin(root, { doc }, async ([s]) => {

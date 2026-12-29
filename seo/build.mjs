@@ -24,6 +24,8 @@ import { FAMILIES, familyHtml, familyName } from "../src/front/templates/family.
 import { FAMILY } from "../src/front/templates/page-url.js";
 import * as settings from "../src/front/compte-pages.js";
 import { TYPES } from "../src/front/templates/list.js";
+import * as tarifs from "../src/front/tarifs.js";
+import * as assistant from "../src/front/assistant/page.js";
 import {
   absoluteUrl,
   breadcrumbLd,
@@ -205,6 +207,10 @@ async function main() {
       await publish({ paths: { fr: FAMILY[key][0], en: FAMILY[key][1] }, locale, main: familyHtml(key, n, front.moreHtml(s.faqTitle, questions(f.faq[n]))), title: `${f.title[n]} | Cutova`, description: f.desc[n], image: front.imgSrc(TYPES[key].tool, n),
         jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: gallery.HEAD[n].h1, url: url(gallery.PAGE[n]) }, { name: f.h1[n], url: url(FAMILY[key][n]) }]), { "@context": "https://schema.org", "@type": "CollectionPage", name: f.h1[n], description: f.desc[n], url: url(FAMILY[key][n]), inLanguage: locale }, faqPageLd(f.faq[n].map(([q, a]) => ({ q, a })))] });
     }
+    await publish({ paths: { fr: front.PRICING[0], en: front.PRICING[1] }, locale, main: tarifs.pricingHtml(n, front.moreHtml(s.faqTitle, questions(tarifs.FAQ[n])).replace('<details', '<details open')), title: tarifs.HEAD[n].title, description: tarifs.HEAD[n].description,
+      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: tarifs.HEAD[n].h1, url: url(front.PRICING[n]) }]), faqPageLd(tarifs.FAQ[n].map(([q, a]) => ({ q, a })))] });
+    await publish({ paths: { fr: front.ASSISTANT[0], en: front.ASSISTANT[1] }, locale, main: assistant.assistantHtml(n, front.moreHtml(s.faqTitle, questions(assistant.FAQ[n]))), title: assistant.HEAD[n].title, description: assistant.HEAD[n].description,
+      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: "Assistant", url: url(front.ASSISTANT[n]) }]), faqPageLd(assistant.FAQ[n].map(([q, a]) => ({ q, a })))] });
     // Page personnelle : hors des moteurs de recherche et du plan du site.
     await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const [key, , , fr, en] of settings.PAGES) await publish({ paths: { fr: settings.pageUrl(key, 0), en: settings.pageUrl(key, 1) }, locale, main: front.accountHtml(n), assets: pageAssets, title: `${n ? en : fr} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });

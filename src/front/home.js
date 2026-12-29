@@ -15,6 +15,8 @@ const arrange=()=>{const u=prefs().usage;if(u===order)return;order=u;const o=ORD
  o.forEach((k,p)=>{const f=$('f'+k);f.dataset.p=p;end.before(box.querySelector(`.cat[data-k="${k}"]`),f)});
  const at=l.map((a,i)=>[a,+(a.dataset.i??=i)]).sort((x,y)=>Math.floor(x[1]/n)-Math.floor(y[1]/n)||(u?fam(x[1])-fam(y[1]):0)||x[1]-y[1]);r.append(...at.map(x=>x[0]))};
 arrange();addEventListener('cutova-mode',arrange);
+/* La politique du site interdit l'envoi direct d'un formulaire : la demande passe dans l'adresse. */
+$('demander')?.addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,v=f.demande.value.trim();location.assign(f.dataset.vers+(v?'?demande='+encodeURIComponent(v):''))});
 /* ---------- carrousel ---------- */
 const rail=$('rail');let pos=0,hold=false,until=0;
 const half=()=>rail.children[S.length].offsetLeft-rail.children[0].offsetLeft||1e9;

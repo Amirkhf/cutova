@@ -18,13 +18,13 @@ export function brancher(ctx, D, tampon, de = 0, vers = ctx.destination) {
 }
 /** Vidéos qui ont un son à entendre : plans, puis vidéos posées par-dessus. */
 const parlants = (D, media) => [...D.clips.filter(c => c.k === 'video' && c.vol).map(c => [c, startOf(D, c), c.a, c.b, c.sp || 1]), ...D.layers.filter(o => o.k === 'video' && o.vol).map(o => [o, o.a, o.from || 0, (o.from || 0) + o.e - o.a, 1])].map(([o, y, a, b, sp]) => ({ v: media(o.m), vol: o.vol / 100, y, a, b, sp })).filter(p => p.v?.a);
-async function melange(D, media, check) {
+export async function melange(D, media, check) {
   const l = parlants(D, media); if (!l.length && !D.sounds.some(s => s.vol)) return null; const oc = new OfflineAudioContext(2, Math.max(1, Math.ceil(total(D) * RATE)), RATE);
   for (const p of l) { check(); const q = await sound(p.v.a, [[p.a, p.b]], { speed: p.sp, vol: p.vol, check }); if (!q) continue; const n = oc.createBufferSource(); n.buffer = q; n.connect(oc.destination); n.start(p.y) }
   brancher(oc, D, m => media(m)?.buf); return oc.startRendering();
 }
 /** Dessine toutes les images du projet, dans l'ordre. `pas(f, F)` est appelé après chacune. */
-async function images(D, x, W, H, fps, media, check, pas) {
+export async function images(D, x, W, H, fps, media, check, pas) {
   const m = await mb(), F = Math.max(1, Math.round(total(D) * fps)), suite = (v, ts) => new m.VideoSampleSink(v.v).samplesAtTimestamps(ts)[Symbol.asyncIterator]();
   /* une piste décodée : garde la dernière image quand la suivante manque */
   const lecteur = (v, ts) => { const it = suite(v, ts); let tenu = null; return { async next() { const { value } = await it.next(); if (value) { if (tenu && tenu !== value) tenu.close(); tenu = value } return tenu }, get tenu() { return tenu }, async close() { tenu?.close(); tenu = null; await it.return?.() } } };

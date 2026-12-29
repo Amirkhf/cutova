@@ -19,7 +19,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Dégradés : `gradient.js`, un seul réglage (couleurs, droit ou rond, direction) pour l'éditeur de design et le fond d'une photo détourée. Le fond de page passe par `gradientTransform` : fabric ne sait pas le mesurer en pourcentage. `paint` (`design-more.js`) colore un élément ou les formes d'un groupe.
 - « Continuer avec ce fichier » : `suite-list.js` (quels outils proposer, selon l'outil quitté, le poids et le nombre de pages), `suite.js` (fenêtre), `carry` et `relay` (`core.js` : `save` donne le fichier à la fenêtre au lieu de le télécharger). Le fichier passe par le Labo (`lab.hand`, `?open=`), plusieurs à la fois avec `plus`. Le bouton est posé par `layout` sous `.side > .pill.main` ; `data-step` l'enlève quand ce bouton ne donne pas encore de fichier.
 - Suites d'outils : `design-more.js` (réglages, calques, PPTX, vidéo, GIF, photos), `docs-more.js` (`clean()`, CV Word, lettres), `pdf-word.js`, `video-more.js` (vitesse, fondus, rendu).
-- Éditeur vidéo : `src/front/video/` : `studio.js` (écran, deux pistes vidéo, panneaux, reprise), `dessin.js` (une seule image, à l'écran comme à l'export), `sortie.js` (MP4, GIF, son), `capture.js` (voix, caméra, écran), `contenu.js` (modèles, textes, éléments), `studio.css` (tout sous `#vided`). Pas de sous-titres automatiques : aucun modèle vocal choisi.
+- Éditeur vidéo : `src/front/video/` : `studio.js` (écran, deux pistes vidéo, panneaux, reprise), `dessin.js` (une seule image, à l'écran comme à l'export), `sortie.js` (MP4, GIF, son), `capture.js` (voix, caméra, écran), `contenu.js` (modèles, textes, éléments), `studio.css` (tout sous `#vided`). Sous-titres automatiques : dans le pack Vidéo seulement.
 - Safari et iPhone : pas de `ctx.filter` (flous, effets) : toujours `drawWith` (`canvas-filter.js`). Pas d'écriture WebP : `canWebp()`. Base locale : passer par `ask` (`core.js`), une écriture laissée ouverte bloque la page suivante. TikTok, Instagram et autres applis ignorent les téléchargements : `inapp.js` montre le fichier. Tests : `tests/e2e/phone.spec.ts`, et `playwright.browsers.config.ts` pour WebKit et Firefox.
 - Éditeurs de design et « Texte et prix sur photo » : même présentation que le CV. `cv/coque.js` et `cv/coque.css` (barres, panneau, fenêtres, `#dsed`), `design.js` les remplit ; l'habillage commun avec le CV est dans `cv/editeur.css` sous `:is(#cved,#dsed)`. Une création peut avoir un nom (`nom`).
 - Espace compte : `src/front/compte-pages.js` (liste des pages et adresses), `compte-menu.js` (menu de l'avatar), `src/ui/cloud/settings.ts` (pages Profil, Sécurité, Accessibilité, Abonnement), `account-page.ts` (créations). Réglages : `src/core/prefs.ts` (appareil d'abord, copiés sur le compte), liste permise côté serveur dans `edge/prefs.ts`. Une ligne n'apparaît que si la fonction existe.
@@ -37,8 +37,25 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - `edge/` : logique serveur (testée avec une vraie base SQLite dans `tests/unit/edge-kit.ts`). `functions/api/` : points d'entrée.
 - Musiques : `scripts/music/compose.py`.
 
+## Packs Cutova Plus
+- Règles tirées de Canva (propriétaire, 29/12/2026, 16 h 15) : un symbole, `PASS` dans `views.js` (billet coupé), sur tout ce qui est payant et nulle part ailleurs ; « Pass Cutova » dans la barre du haut (`#prix`, `passLink` dans les éditeurs) ; aperçu entier avec filigrane et bouton « Enlever le filigrane · prix » ; fenêtre de paiement avec l'image de la personne (`pic` de `needPlus`) ; ligne payante à côté du téléchargement gratuit (`option` dans `packs/option.js`) ; « Payé une seule fois. Pas d'abonnement. Remboursé sous 14 jours. » partout.
+- **Plus de première suite offerte** : elle ferait tout prendre puis partir. L'aperçu et le début du texte restent gratuits. La table `gifts` ne sert plus qu'aux accès posés à la main. 30 jours est l'offre cochée, jamais la plus chère.
+- Mots à l'écran : un seul nom, « Pass Cutova ». Jamais « pack », « Cutova Plus » ni « abonnement Cutova » (vérifié par `tests/e2e/tarifs.spec.ts`). Prix : `src/core/cloud/prix.ts`, nulle part ailleurs. Page `/fr/tarifs/` et `/pricing/` : `src/front/tarifs.js` ; lien dans l'en-tête et le menu du téléphone, pas dans le pied de page.
+- Moment de chaque proposition (demandé le 29/12/2026) : le fichier gratuit d'abord, puis un vrai aperçu et le prix. Photo : après le téléchargement, seulement pour un objet (`personne()`, simple compte de couleurs de peau). CV : sous les fichiers gratuits de la fenêtre « Télécharger ». Invitation : dès que le grand texte change. Lettre : après 40 frappes, selon le sujet. `nudge()` dans `packs/pack.js` : une fois par visite. `?onglet=outils` ou `?onglet=fete` ouvre le bon panneau.
+- « Vous en faites un, Cutova fait le reste » : le gratuit garde tous ses outils, le pack ajoute la suite toute faite. Socle : `src/front/packs/pack.js` (`packCard`, `access`, `unlock`, `askAi`, `mark`), un fichier par pack à côté. Serveur : `edge/packs.ts` (ouverture, avec un Pass), `edge/billing.ts` (Pass, paiement unique, prix dans `PLANS`), `edge/ai/run.ts` + une tâche par fichier. Table 0007 `passes`, `gifts`.
+- Modèles réservés : `src/front/premium.js` (16 CV, 8 lettres), remplis librement, Pass demandé au téléchargement, retour possible vers un modèle gratuit. Photo : `packs/photo-decors.js` (9) et `packs/photo-portraits.js` (8).
+- Assistant (`/fr/assistant/`, `src/front/assistant/`, `edge/ai/assistant.ts`) : une phrase devient un document. `faire.js` met en page, `exemples.js` sert les 6 exemples sans IA. `masquer()` (`core/redact.ts`) garde téléphone et e-mail sur l'appareil. Sans clé IA (`me().ai`), la demande n'est pas vendue.
+- Bienvenue : `src/ui/cloud/welcome.ts`, une fois après la création d'un compte (Google : `?bienvenue=1`), jamais au milieu d'un achat. Images : `scripts/pass-scenes.mjs` (vrais résultats, `public/app/assistant/`).
+- Adresse d'essai : `ESSAI=1` + adresse `*.cutova.pages.dev` ouvre le Pass sans payer, dans un cookie (`essaiUntil`), jamais en base : l'essai partage la base du vrai site. Ne jamais poser `ESSAI` en production.
+- La carte du pack vient après le téléchargement gratuit, montre le vrai résultat avec le contenu de la personne, et ne promet que ce qui est prêt. Ni faux compte à rebours, ni case précochée. Toute donnée envoyée à l'IA est annoncée avant.
+- Pack « cv » (`packs/cv.js`, `edge/ai/cv.ts`) : panneau « Outils » du CV ; la note de correspondance reste gratuite, la lettre s'ouvre dans l'éditeur de lettre avec le style du CV. Pack « courrier » (`packs/courrier.js`, `edge/ai/courrier.ts`) : panneau « Courrier » de l'éditeur de lettre ; le serveur retire toute mention de loi et remet en champ `[entre crochets]` tout chiffre que la personne n'a pas donné. Le début montré avant l'ouverture est renvoyé avec la demande complète, pour que la lettre continue celle que la personne a lue. Les champs entre crochets sont surlignés à l'écran seulement.
+- Pack Vidéo : `packs/video.js` (écran posé sur l'éditeur, ouvert après le premier téléchargement), `packs/video-montage.js` (formats, débuts, couvertures : des projets ordinaires dérivés du montage). Limite : 10 minutes, 3 sur téléphone. État gardé dans `vid-k-<projet>`.
+- Voix : `src/core/speech/` (Whisper en WASM dans un worker, fermé à la fin). La langue doit être nette (plus de 50 %), sinon « aucune parole » : sans cela, Whisper invente du texte sur de la musique.
+
+- Pack Fête : `packs/fete.js` (écran, fichiers), `fete-pieces.js` (lecture de l'invitation, dessin), `fete-textes.js` (textes repérés). Pack Dossier : `packs/pdf.js`, `pdf-lists.js` (listes d'exemple), tout sur l'appareil. Pack Photo : `packs/photo.js`, `photo-decors.js`.
+
 ## Modèle & licences
-- WebGPU : BiRefNet_lite (MIT). WASM : ormbg (Apache-2.0). Source unique : `src/core/model/models.json` (révision et SHA-256 figés).
+- WebGPU : BiRefNet_lite (MIT). WASM : ormbg (Apache-2.0). Voix : Whisper small, base sur téléphone (Apache-2.0). Source unique : `src/core/model/models.json` (révision et SHA-256 figés).
 - Interdits : BRIA RMBG 1.4 / 2.0, `@imgly/background-removal`, GPL / AGPL sans accord écrit. Détail : `LICENSES.md`. Contrôle : `npm run check:licenses`.
 - Photos, sons, musiques : `public/photos/SOURCES.md`, `public/sounds/SOURCES.md`, `public/backgrounds/SOURCES.md`.
 
@@ -70,7 +87,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - `/api/auth/password` : créer un compte, se connecter, changer de mot de passe, code de secours, lien d'oubli par e-mail. `/api/auth/confirm` : prouver son adresse, en étant connecté. Sans `RESEND_API_KEY`, la page propose le code de secours et ne parle pas d'e-mail. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
 - `/api/auth/me` (réglages par PATCH), `/api/auth/photo` (JPG de 400 Ko au plus, R2 `photos/`), `/api/auth/email` (changer d'adresse, confirmé par lien), `/api/auth/link` (retirer Google).
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
-- `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, secours Wikimedia Commons CC0 ; refus fréquents sans clé Openverse, la page réessaie).
+- `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 200 par mois), `/api/photos/*` (Openverse, secours Wikimedia Commons CC0 ; refus fréquents sans clé Openverse, la page réessaie).
 
 ## remove.bg vs nous
 | Fonction | Statut |
@@ -97,7 +114,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Polices des feuilles PDF : paquets @fontsource v5 (fichiers `.woff`) ; la v6 n'a que du woff2, que fontkit ne sait pas réduire.
 - Les photos cherchées en ligne passent par notre serveur : la CSP reste fermée et l'adresse IP du visiteur n'est pas transmise.
 - Pas de faux connecteurs : Drive, Dropbox et iCloud passent par le sélecteur de fichiers du téléphone ou de l'ordinateur.
-- Pas de voix de synthèse ni de transcription automatique : aucun modèle sous licence claire n'est encore choisi.
+- Pas de voix de synthèse : aucun modèle sous licence claire n'est encore choisi.
 
 ## Mesures
 - À refaire avant la mise en ligne : Lighthouse et temps de détourage sur du matériel réel (anciennes mesures dans l'historique).

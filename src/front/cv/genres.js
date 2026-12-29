@@ -53,9 +53,9 @@ function lettreDef(S, k, { at, m, l }) {
   return { at, def: sansVide({ pageSize: 'A4', pageMargins: marge, info: { title: d.subj, author: d.name }, defaultStyle: { font: f, fontSize: z, lineHeight: 1.28, color: '#222222' }, background: fond, content: [...tete, off('to') ? '' : { stack: d.to.map((x, i) => ({ text: m(`to.${i}`, x) })), margin: [droite, 0, 0, 16] }, off('when') ? '' : { text: m('when', quand(S)), margin: [droite, 0, 0, 24] }, off('subj') || !d.subj ? '' : { text: [{ text: l('subj', t('Objet : ', 'Subject: ')), bold: true }, { text: m('subj', d.subj), bold: true }], margin: [0, 0, 0, 16] }, ...corps, ph ? { image: ph, width: 130, margin: [droite, 8, 0, 0] } : '', { text: m('sign', d.sign || d.name), bold: true, margin: [droite, ph ? 0 : 22, 0, 0] }] }) };
 }
 const lettre = {
-  modeles: modeles(LETTRE), base: base(LETTRE), police: ['name'], une: true, cle: 'lettre', rail: ['modeles', 'infos', 'elements', 'texte', 'importer', 'connect', 'mescv'],
-  mots: [[/Mes infos/, 'Ma lettre'], [/Mes CV/, 'Mes lettres'], [/Nouveau CV/, 'Nouvelle lettre'], [/Vos CV seront gardés/, 'Vos lettres seront gardées'], [/Ils sont gardés/, 'Elles sont gardées'], [/CV en ligne, celui/, 'lettre en ligne, celle'], [/\bdu CV/, 'de la lettre'], [/\ble (CV|lettre)/, 'la lettre'], [/([Vv])otre CV/, '$1otre lettre']],
-  words: [[/My details/, 'My letter'], [/resumes/, 'letters'], [/Resume/, 'Letter'], [/resume/, 'letter']],
+  modeles: modeles(LETTRE), base: base(LETTRE), police: ['name'], une: true, cle: 'lettre', pack: 'courrier', rail: ['modeles', 'infos', 'elements', 'texte', 'importer', 'connect', 'outils', 'mescv'],
+  mots: [[/^Candidature$/, 'Réclamation'], [/Mes infos/, 'Ma lettre'], [/Mes CV/, 'Mes lettres'], [/Nouveau CV/, 'Nouvelle lettre'], [/Vos CV seront gardés/, 'Vos lettres seront gardées'], [/Ils sont gardés/, 'Elles sont gardées'], [/CV en ligne, celui/, 'lettre en ligne, celle'], [/\bdu CV/, 'de la lettre'], [/\ble (CV|lettre)/, 'la lettre'], [/([Vv])otre CV/, '$1otre lettre']],
+  words: [[/^Application$/, 'Complaint'], [/My details/, 'My letter'], [/resumes/, 'letters'], [/Resume/, 'Letter'], [/resume/, 'letter']],
   titres: { to: 'Destinataire', when: 'Lieu et date', subj: 'Objet', body: 'Texte' }, blocs: { sign: 'sign', email: '@ct', phone: '@ct', city: '@ct', name: '@name', title: '@ti' }, fixe: ['body', 'sign'], ajout: ['to', 'body'], coupe: ['to', 'body'], listes: { to: 0, body: 1 },
   image: { nom: ['Signature', 'Signature'], bouton: ['Importer ma signature', 'Import my signature'], async faire(c) { const { inkFrom } = await import('../photo.js'); return C.fit(inkFrom(c, { th: 40 }), 600).toDataURL('image/png') } },
   depuis(st) {
@@ -69,7 +69,7 @@ const lettre = {
   infos(E, S) {
     const f = E.field;
     return E.D(t('Partir d’un texte', 'Start from a text'), `<div class="secs">${LETTERS().map((x, i) => `<button data-a="depart" data-v="${i}">${esc(x[0])}</button>`).join('')}</div><p class="note">${t('Le texte actuel est remplacé. « Annuler » le ramène.', 'This replaces the current text. “Undo” brings it back.')}</p>`) + E.D(t('Lettre', 'Letter'), f('to', 'Destinataire', 4) + f('subj', 'Objet') + f('body', 'Texte', 14) + f('when', 'Lieu et date', 0, `placeholder="${esc(quand(S))}"`), 1)
-      + E.D(t('Vous', 'You'), f('name', 'Prénom et nom') + f('title', 'Métier recherché') + f('email', 'E-mail') + f('phone', 'Téléphone') + f('city', 'Ville')) + E.D('Signature', `<button class="alt full" data-a="signer">${ui('type')}${t('Signer avec mon nom', 'Sign with my name')}</button>${E.photo()}`) + E.sw('une', 'Tout sur une page', S.une);
+      + E.D(t('Vous', 'You'), f('name', 'Prénom et nom') + f('title', t('Métier ou adresse', 'Job or address')) + f('email', 'E-mail') + f('phone', 'Téléphone') + f('city', 'Ville')) + E.D('Signature', `<button class="alt full" data-a="signer">${ui('type')}${t('Signer avec mon nom', 'Sign with my name')}</button>${E.photo()}`) + E.sw('une', 'Tout sur une page', S.une);
   },
   actions: E => ({
     depart: v => { [, E.S.d.subj, E.S.d.body] = LETTERS()[v].map((x, i) => i === 2 ? paras(x) : x); E.oublier('body'); E.chg() },

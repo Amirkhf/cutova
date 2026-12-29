@@ -104,7 +104,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
     return response;
   };
   const account = returnTo.startsWith("/fr") ? "/fr/compte/" : "/account/";
-  const linked = subject ? await first<{ id: string; name: string }>(db, "SELECT u.id, u.name FROM linked_accounts l JOIN users u ON u.id = l.user_id WHERE l.provider = 'google' AND l.subject = ? AND u.deleted_at IS NULL", subject) : undefined;
+  const linked = subject ? await first<{ id: string; name: string; created_at: number }>(db, "SELECT u.id, u.name, u.created_at FROM linked_accounts l JOIN users u ON u.id = l.user_id WHERE l.provider = 'google' AND l.subject = ? AND u.deleted_at IS NULL", subject) : undefined;
   const link = async (id: string) => { if (subject) await run(db, "INSERT INTO linked_accounts (provider, subject, user_id, email, created_at) VALUES ('google', ?, ?, ?, ?) ON CONFLICT (provider, subject) DO UPDATE SET email = excluded.email", subject, id, email, now); };
 
   // Relier Google au compte déjà ouvert, demandé depuis « Mon profil ».
@@ -137,6 +137,8 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   const ip = request.headers.get("CF-Connecting-IP") ?? "";
   const ua = request.headers.get("User-Agent") ?? "";
   const sessionToken = await createSession(env.DB, user.id, ip, ua, now);
+  // Compte créé à l'instant : la page d'arrivée présente le Pass, une seule fois.
+  if (user.created_at === now) returnTo += `${returnTo.includes("?") ? "&" : "?"}bienvenue=1`;
   return back(returnTo, sessionToken);
 }
 
