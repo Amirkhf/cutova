@@ -1,4 +1,4 @@
-import { classicPath, HOME, toolById, type Lang } from "../../catalog.ts";
+import { ACCOUNT, classicPath, HOME, toolById, type Lang } from "../../catalog.ts";
 import { api, me, type Account, type ApiError } from "../../core/cloud/api.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
@@ -41,7 +41,7 @@ const PICTURE: Record<string, string> = { design: "poster-maker", cv: "resume-bu
 
 /** Ce qui doit être dit après une action, sur la page redessinée. */
 let told = "";
-let view = "creations";
+let view = new URLSearchParams(location.search).get("vue") === "reglages" ? "settings" : "creations"; // page rouverte dans l'autre langue
 
 export async function mountAccount(root: HTMLElement): Promise<void> {
   const link = linkToken();
@@ -145,6 +145,17 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
     if (changed) { told = tr("Mot de passe changé. Vos autres appareils sont déconnectés.", "Password changed. Your other devices are signed out."); redo(); }
   }
 
+  /** Choix gardé sur cet appareil et lu par public/theme.js. */
+  const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); return true; } catch { failed(); return false; } };
+  const pair = (label: string, now: string, options: [string, string][], pick: (value: string) => void) => {
+    const buttons = options.map(([value, text]) => h("button", { type: "button", onclick: () => { pick(value); } }, text));
+    const paint = (value: string) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i]![0] === value)));
+    paint(now);
+    return { node: h("div.cl-tabs.ac-pair", { role: "group", aria: { label } }, ...buttons), paint };
+  };
+  const mode = pair(tr("Affichage", "Display"), document.documentElement.dataset.theme ?? "light", [["light", tr("Clair", "Light")], ["dark", tr("Sombre", "Dark")]], (value) => { if (keep("cutova-mode", value)) { dispatchEvent(new Event("cutova-mode")); mode.paint(value); } });
+  const language = pair(tr("Langue", "Language"), lang, [["fr", "Français"], ["en", "English"]], (value) => { if (keep("cutova-langue", value) && value !== lang) location.assign(`${ACCOUNT[value as Lang]}?vue=reglages`); });
+
   const views: [string, string, HTMLElement][] = [
     ["creations", tr("Mes créations", "My creations"), h("section", {}, tiles.length ? h("ul.ac-projects", {}, ...tiles) : h("div.ac-empty", {}, h("p", {}, tr("Rien ici pour l'instant. Vos prochaines créations apparaîtront ici.", "Nothing here yet. Your next creations will show up here.")), h("a.btn.btn-primary", { href: `${HOME[lang]}#outils` }, tr("Choisir un outil", "Choose a tool"))), onDevice())],
     ["profile", tr("Profil et connexion", "Profile and sign-in"), h("section", {},
@@ -153,6 +164,9 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
       account.password ? row(tr("Mot de passe", "Password"), tr("Le changer déconnecte vos autres appareils.", "Changing it signs out your other devices."), act(tr("Changer", "Change"), () => void changePassword(), { name: tr("Changer de mot de passe", "Change password") })) : null,
       ...sessions.map((s) => row(device(s.user_agent), s.id === account.session ? tr("Cet appareil", "This device") : tr(`Vu le ${day(s.last_seen_at)}`, `Seen on ${day(s.last_seen_at)}`), s.id === account.session ? null : act(tr("Déconnecter", "Sign out"), () => void api(`/auth/session/${s.id}`, { method: "DELETE" }).then(redo, failed), { name: `${tr("Déconnecter", "Sign out")} ${device(s.user_agent)}` }))),
       h("div.ac-plan", {}, h("h3", {}, account.plan === "plus" ? "Cutova Plus" : tr("Formule gratuite", "Free plan")), account.plan === "plus" ? h("div", {}, h("p", {}, tr("Votre abonnement est actif.", "Your subscription is active.")), act(tr("Gérer ou arrêter", "Manage or cancel"), () => void goToPayment("portal").catch(failed))) : h("div", {}, h("p", {}, tr("Avec Cutova Plus :", "With Cutova Plus:")), plusBox(account))))],
+    ["settings", tr("Réglages", "Settings"), h("section", {},
+      row(tr("Affichage", "Display"), tr("Gardé sur cet appareil.", "Kept on this device."), mode.node),
+      row(tr("Langue", "Language"), tr("Gardée sur cet appareil.", "Kept on this device."), language.node))],
     ["data", tr("Mes données", "My data"), h("section", {},
       row(tr("Tout récupérer", "Get everything"), tr("Ce que nous savons de vous, dans un fichier.", "What we know about you, in one file."), act(tr("Exporter", "Export"), () => void api("/auth/export").then((d) => saveFile(JSON.stringify(d, null, 2), "cutova-data.json", "application/json"), failed))),
       row(tr("Supprimer mon compte", "Delete my account"), tr("Tout est effacé tout de suite, sans retour possible.", "Everything is erased right away and cannot be recovered."), act(tr("Supprimer", "Delete"), () => void erase(), { cls: ".ac-danger", name: tr("Supprimer mon compte", "Delete my account") })))],

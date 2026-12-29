@@ -1,5 +1,5 @@
-/** En-tête commun à toutes les pages : menus, mode sombre, compte. */
-import { MOON, SUN, USER, esc } from './views.js';
+/** En-tête commun à toutes les pages : menus, compte. */
+import { USER, esc } from './views.js';
 import { card, list, preview } from './menu.js';
 import { initFind, panel } from './search.js';
 import { me } from '../core/cloud/api.ts';
@@ -26,11 +26,6 @@ $('find').onclick=()=>{setMega(mega==='find'?null:'find');if(mega!=='find')$('fi
 document.querySelector('.cta').addEventListener('click',()=>setMega(null));
 addEventListener('keydown',e=>{if(!$('find')||!nav.isConnected)return;if(e.key==='Escape'){if(mega==='find')$('find').focus();setMega(null)}else if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!document.querySelector('dialog[open],#cved')){e.preventDefault();setMega('find')}});addEventListener('pageshow',()=>setMega(null));addEventListener('hashchange',()=>setMega(null));
 addEventListener('resize',()=>{if(mega==='all'&&innerWidth>980||typeof mega==='number'&&innerWidth<=980)setMega(null)});
-
-/* ---------- clair / sombre : public/theme.js change et retient le mode, ici on ne fait que le dessiner ---------- */
-const root=document.documentElement;
-const paintMode=()=>{const d=root.dataset.theme==='dark';$('mode').innerHTML=d?SUN:MOON;$('mode').setAttribute('aria-label',d?(L?'Light mode':'Mode clair'):(L?'Dark mode':'Mode sombre'))};
-new MutationObserver(paintMode).observe(root,{attributes:true,attributeFilter:['data-theme']});paintMode();
 
 /* ---------- compte ---------- */
 const badge=a=>{const w=(a?.name||a?.email.split('@')[0]||'').split(/[\s._-]+/).filter(Boolean);$('me').innerHTML=a?`<b>${esc((w.length>1?w[0][0]+w.at(-1)[0]:(w[0]||'?').slice(0,2)).toUpperCase())}</b>`:USER;$('me').setAttribute('aria-label',a?(L?'Your lab':'Votre labo'):(L?'Log in':'Se connecter'))};
