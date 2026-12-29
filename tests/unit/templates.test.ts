@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LIST, match, ofType, STYLES, thumb, TYPES, words } from "../../src/front/templates/list.js";
 import { TOTAL } from "../../src/front/templates/page-url.js";
+import { FAMILIES, familyHtml } from "../../src/front/templates/family.js";
 import { templatesHtml } from "../../src/front/templates/page.js";
 import { TOOLS } from "../../src/catalog.ts";
 
@@ -38,6 +39,17 @@ describe("modèles", () => {
     expect(find("wedding")).toContain("invitation/esperluette");
     expect(find("cv cuisine")).toEqual(["cv/bistro"]);
     expect(find("zzz")).toEqual([]);
+  });
+
+  it("pages par type : chaque modèle est rangé une seule fois, titres et descriptions assez courts", () => {
+    for (const [k, f] of Object.entries(FAMILIES)) {
+      expect((f.groups as [string, string[], string[]][]).flatMap((g) => g[2]).sort(), k).toEqual(list.filter((m) => m.type === k).map((m) => m.id).sort());
+      for (const L of [0, 1]) {
+        expect(`${f.title[L]} | Cutova`.length, k).toBeLessThanOrEqual(62);
+        expect(f.desc[L]!.length, k).toBeLessThanOrEqual(160);
+        expect(familyHtml(k, L).match(/<h1/g)).toHaveLength(1);
+      }
+    }
   });
 
   it("la page contient un lien par modèle", () => {

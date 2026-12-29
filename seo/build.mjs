@@ -20,6 +20,9 @@ import { ACCOUNT, classicPath, GROUPS, HOME, INDEX, TOOLS, toolById, toolPath } 
 import { headerHtml as siteHeader, siteText, toolFaq, toolPageHtml } from "../src/ui/site/views.ts";
 import * as front from "../src/front/views.js";
 import * as gallery from "../src/front/templates/page.js";
+import { FAMILIES, familyHtml, familyName } from "../src/front/templates/family.js";
+import { FAMILY } from "../src/front/templates/page-url.js";
+import { TYPES } from "../src/front/templates/list.js";
 import {
   absoluteUrl,
   breadcrumbLd,
@@ -197,6 +200,10 @@ async function main() {
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: s.indexTitle, url: url(INDEX[locale]) }]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((tool, i) => ({ "@type": "ListItem", position: i + 1, name: tool[locale].name, url: url(toolPath(tool, locale)) })) }, faqPageLd(s.faq.map(([q, a]) => ({ q, a })))] });
     await publish({ paths: { fr: gallery.PAGE[0], en: gallery.PAGE[1] }, locale, main: gallery.templatesHtml(n, front.moreHtml(s.faqTitle, questions(gallery.FAQ[n]))), title: gallery.HEAD[n].title, description: gallery.HEAD[n].desc, image: `/app/img/${n ? "en/" : ""}poster-maker.webp`,
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: gallery.HEAD[n].h1, url: url(gallery.PAGE[n]) }]), { "@context": "https://schema.org", "@type": "CollectionPage", name: gallery.HEAD[n].h1, description: gallery.HEAD[n].desc, url: url(gallery.PAGE[n]), inLanguage: locale }, faqPageLd(gallery.FAQ[n].map(([q, a]) => ({ q, a })))] });
+    for (const [key, f] of Object.entries(FAMILIES)) {
+      await publish({ paths: { fr: FAMILY[key][0], en: FAMILY[key][1] }, locale, main: familyHtml(key, n, front.moreHtml(s.faqTitle, questions(f.faq[n]))), title: `${f.title[n]} | Cutova`, description: f.desc[n], image: front.imgSrc(TYPES[key].tool, n),
+        jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: gallery.HEAD[n].h1, url: url(gallery.PAGE[n]) }, { name: f.h1[n], url: url(FAMILY[key][n]) }]), { "@context": "https://schema.org", "@type": "CollectionPage", name: f.h1[n], description: f.desc[n], url: url(FAMILY[key][n]), inLanguage: locale }, faqPageLd(f.faq[n].map(([q, a]) => ({ q, a })))] });
+    }
     // Page personnelle : hors des moteurs de recherche et du plan du site.
     await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const tool of TOOLS) {
@@ -207,7 +214,7 @@ async function main() {
       const faq = toolFaq(tool, locale);
       const name = front.nm(front.tool(slug), n);
       const related = tool.related.map((id) => front.tool(toolById(id).en.slug));
-      const more = [...(tool.guides ?? []).map((id) => pages.find((p) => p.id === id).locales[locale]).filter(Boolean).map((g) => ({ path: g.path, label: g.h1 })), ...(gallery.hasTemplates(slug) ? [{ path: gallery.PAGE[n], label: gallery.HEAD[n].h1 }] : [])];
+      const more = [...(tool.guides ?? []).map((id) => pages.find((p) => p.id === id).locales[locale]).filter(Boolean).map((g) => ({ path: g.path, label: g.h1 })), ...Object.keys(FAMILY).filter((key) => TYPES[key].tool === slug).map((key) => ({ path: FAMILY[key][n], label: familyName(key, n) })), ...(gallery.hasTemplates(slug) ? [{ path: gallery.PAGE[n], label: gallery.HEAD[n].h1 }] : [])];
       const example = tool.example ? front.shotHtml(slug, n, tool.example[n]) : "";
       const bullets = (title, items) => items ? `<h2>${title}</h2><ul class="tips">${items[n].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
       const help = `${example}<h2>${s.steps}</h2><ol>${text.steps.map((step, i) => `<li id="step-${i + 1}">${esc(step)}</li>`).join("")}</ol>${bullets(s.uses, tool.uses)}${bullets(s.limits, tool.limits)}<h2>${s.faqTitle}</h2>${questions(faq)}<h2>${s.related}</h2><div class="tiles">${related.map((o) => `<a href="${front.url(o, n)}"><span class="im">${front.img(o[3], n)}</span>${front.nm(o, n)}</a>`).join("")}</div>${more.length ? linkListHtml(more, "links") : ""}<a class="all" href="${INDEX[locale]}">${s.all}</a>`;

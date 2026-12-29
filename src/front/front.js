@@ -6,13 +6,13 @@ import './templates/gallery.css';
 import { track } from '../core/analytics/analytics.ts';
 import { footerHtml, headerHtml, homeHtml, INDEX, indexHtml, LEGACY, TOOLS, url } from './views.js';
 import { initChrome, L } from './chrome.js';
-import { PAGE } from './templates/page-url.js';
+import { FAMILY, PAGE } from './templates/page-url.js';
 
-const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], models = location.pathname === PAGE[L], home = !k && !index && !models;
+const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], models = location.pathname === PAGE[L], family = Object.keys(FAMILY).find(f => FAMILY[f][L] === location.pathname), home = !k && !index && !models && !family;
 if (!document.getElementById('head')) {
-  const { templatesHtml } = models ? await import('./templates/page.js') : {};
+  const { templatesHtml } = models ? await import('./templates/page.js') : {}, { familyHtml } = family ? await import('./templates/family.js') : {};
   document.documentElement.lang = L ? 'en' : 'fr';
-  document.body.innerHTML = headerHtml(L, { home }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : models ? templatesHtml(L) : homeHtml(L)) + footerHtml(L);
+  document.body.innerHTML = headerHtml(L, { home }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : models ? templatesHtml(L) : family ? familyHtml(family, L) : homeHtml(L)) + footerHtml(L);
   document.body.classList.toggle('in-tool', !!k);
 }
 const chrome = initChrome();
