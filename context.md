@@ -22,6 +22,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Éditeur vidéo : `src/front/video/` : `studio.js` (écran, deux pistes vidéo, panneaux, reprise), `dessin.js` (une seule image, à l'écran comme à l'export), `sortie.js` (MP4, GIF, son), `capture.js` (voix, caméra, écran), `contenu.js` (modèles, textes, éléments), `studio.css` (tout sous `#vided`). Pas de sous-titres automatiques : aucun modèle vocal choisi.
 - Safari et iPhone : pas de `ctx.filter` (flous, effets) : toujours `drawWith` (`canvas-filter.js`). Pas d'écriture WebP : `canWebp()`. Base locale : passer par `ask` (`core.js`), une écriture laissée ouverte bloque la page suivante. TikTok, Instagram et autres applis ignorent les téléchargements : `inapp.js` montre le fichier. Tests : `tests/e2e/phone.spec.ts`, et `playwright.browsers.config.ts` pour WebKit et Firefox.
 - Éditeurs de design et « Texte et prix sur photo » : même présentation que le CV. `cv/coque.js` et `cv/coque.css` (barres, panneau, fenêtres, `#dsed`), `design.js` les remplit ; l'habillage commun avec le CV est dans `cv/editeur.css` sous `:is(#cved,#dsed)`. Une création peut avoir un nom (`nom`).
+- Espace compte : `src/front/compte-pages.js` (liste des pages et adresses), `compte-menu.js` (menu de l'avatar), `src/ui/cloud/settings.ts` (pages Profil, Sécurité, Accessibilité, Abonnement), `account-page.ts` (créations). Réglages : `src/core/prefs.ts` (appareil d'abord, copiés sur le compte), liste permise côté serveur dans `edge/prefs.ts`. Une ligne n'apparaît que si la fonction existe.
 - Compte : `online.js` branche `projectBar` sur les outils qui posent `C.live` (documents, QR, graphiques, designs). Type serveur `app:<outil>`, adresses `?online=` et `#n=`. Tout contenu reçu passe par `safe-state.js` : y ajouter chaque nouveau champ qui est une liste ou un objet. Labo : créations de l'appareil (IndexedDB `cutova`) et projets en ligne.
 - `seo/build.mjs` : écrit toutes les pages, sitemaps, robots.txt, llms.txt. Textes : `content/*.json`.
 - `src/ui/dom.ts` : `h()`. `src/i18n/tr.ts` : `tr(fr, en)`.
@@ -62,10 +63,12 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)
 - 0001-0002 `daily_events` (totaux anonymes par jour). 0003 `users`, `sessions`, `magic_tokens`.
 - 0005 mot de passe (empreintes salées), `verified_at`, `login_failures`. 0004 projets, versions, partages, accès, commentaires, abonnements, usages IA. Le contenu des projets est dans R2 (liaison `FILES`, bucket privé `cutova-projects`).
+- 0008 réglages du compte : `users.prefs`, `photo`, `google_off` ; tables `linked_accounts`, `email_changes`. Pas encore appliquée en ligne. Le numéro 0007 est pris par les passes (autre branche, déjà appliqué en ligne).
 
 ## Endpoints
 - `/api/event`, `/api/stats` (Cloudflare Access). Le nouveau front compte aussi les téléchargements (`save()` de `core.js` : outil et format). Provenance : référent, `utm_source` ou navigateur intégré de TikTok / Instagram.
 - `/api/auth/password` : créer un compte, se connecter, changer de mot de passe, code de secours, lien d'oubli par e-mail. `/api/auth/confirm` : prouver son adresse, en étant connecté. Sans `RESEND_API_KEY`, la page propose le code de secours et ne parle pas d'e-mail. `/api/auth/*` : lien par e-mail et Google (fermés sans clés), session, export et suppression du compte.
+- `/api/auth/me` (réglages par PATCH), `/api/auth/photo` (JPG de 400 Ko au plus, R2 `photos/`), `/api/auth/email` (changer d'adresse, confirmé par lien), `/api/auth/link` (retirer Google).
 - `/api/projects/*` : créer, lire, enregistrer (409 si version dépassée, 423 si une autre personne modifie), versions, partages, commentaires. `/api/shared/*` : accès par lien.
 - `/api/billing/*` (Stripe), `/api/ai/*` (Anthropic, 60 par mois), `/api/photos/*` (Openverse, secours Wikimedia Commons CC0 ; refus fréquents sans clé Openverse, la page réessaie).
 
@@ -79,7 +82,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 | Extension Chrome, PWA hors ligne | À faire |
 
 ## Décisions
-- Menu du haut : `src/front/menu.js` (noms courts, phrases, vignettes), une carte par famille. « Modèles » n'y est plus (demandé le 28/12/2026), la page reste accessible depuis l'accueil.
+- Navigation : sur ordinateur (au-delà de 980 px), barre à gauche ; la barre du haut n'existe plus que sur téléphone et tablette (`chrome.js`, `chrome.css`). « Modèles » est revenu dans la navigation (29/12/2026). Cartes des familles : `src/front/menu.js`. Version d'avant la barre : commit `b92c1c9`, déploiement Cloudflare `6be23722`.
 - Pied de page : le nom, les 3 pages légales et « Nous contacter » (en bas seulement, jamais dans le menu du haut : demandé le 28/12/2026), rien d'autre. Formulaire : `edge/contact.ts`, puis le programme `mailer/` (Worker `cutova-mailer`, secret `OWNER_EMAIL`) écrit à la boîte du propriétaire. Rien n'est enregistré. Guides et usages : repliés en bas de « Tous les outils » (`guidesHtml`, `seo/build.mjs`).
 - Texte au strict minimum : explications, questions repliées (`helpHtml`), toujours présents dans le HTML pour Google et les IA.
 - Import d'un ancien CV : retiré à la demande du propriétaire (27/12/2026), résultat pas assez bon. Le CV se crée de A à Z, avec photo.
@@ -87,8 +90,8 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Couleurs du nouveau front : crème, encre et vert sauge ; icône d'onglet et du téléphone aux mêmes couleurs que le logo (`public/cutova-icon*`, nouveaux noms pour vider le cache des navigateurs). CV sans import, même si le zip en avait un.
 - Langue : à la racine, un appareil en français passe sur `/fr/` (`public/theme.js`, avant l'affichage). Le bouton FR / EN est retenu et l'emporte ; les autres pages anglaises ne redirigent pas.
 - Téléphone : `.side > .pill.main` reste fixé en bas de l'écran (`tools.css`).
-- Mode et langue : boutons seulement dans « Mon compte », onglet Réglages (`account-page.ts`), jamais dans l'en-tête. Choix gardés sur l'appareil : `cutova-mode`, `cutova-langue`. `/` mène à `/fr/` pour tous, sauf anglais choisi ou arrivée depuis une page du site ; les autres pages anglaises ne redirigent pas.
-- Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; toujours clair à l'arrivée, sans suivre le navigateur (demandé le 29/12/2026). Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
+- Mode et langue : page Accessibilité du compte et menu du compte (« Apparence », `compte-menu.js`), jamais ailleurs. Choix gardés sur l'appareil : `cutova-mode`, `cutova-langue`. `/` mène à `/fr/` pour tous, sauf anglais choisi ou arrivée depuis une page du site ; les autres pages anglaises ne redirigent pas.
+- Mode sombre : `public/theme.js` (chargé avant l'affichage) pose `data-theme` sur `<html>` ; toujours clair à l'arrivée, sans suivre le navigateur (demandé le 29/12/2026), sauf « Automatique » choisi par la personne. Couleurs dans `tokens.css` ; les feuilles exportées gardent les couleurs claires. Texte blanc partout ; fond des boutons : `--color-fill` (jamais `--color-accent`, trop pâle pour du texte blanc).
 - Gratuit : tout, sauf modifier le projet d'une autre personne et l'IA pour CV (Cutova Plus). Lire et commenter : gratuit.
 - Une seule personne modifie à la fois (verrou de 20 s), les autres voient les changements toutes les 4 s. Pas de curseurs simultanés.
 - Polices des feuilles PDF : paquets @fontsource v5 (fichiers `.woff`) ; la v6 n'a que du woff2, que fontkit ne sait pas réduire.

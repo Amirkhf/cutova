@@ -129,7 +129,7 @@ export async function findOrCreateUser(
   if (known) {
     // Première preuve de l'adresse (lien reçu ou Google) : un mot de passe posé avant par quelqu'un d'autre ne doit plus ouvrir ce compte.
     const claimed = await db.prepare("UPDATE users SET verified_at = ?, password_salt = NULL, password_hash = NULL, recovery_hash = NULL WHERE id = ? AND verified_at IS NULL RETURNING id").bind(now, known.id).all();
-    if (claimed.results[0]) await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(known.id).run();
+    if (claimed.results[0]) for (const table of ["sessions", "linked_accounts", "email_changes"]) await db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(known.id).run();
     return known;
   }
 
@@ -291,6 +291,17 @@ export async function sendAccountEmail(db: D1Database, env: EdgeEnv, kind: "rese
   } catch (error) {
     console.error(error);
   }
+}
+
+/** Changement d'adresse : le lien part à la nouvelle, l'ancienne est prévenue. */
+export async function sendEmailChange(env: EdgeEnv, from: string, to: string, token: string, lang: "fr" | "en"): Promise<void> {
+  const site = (env.SITE_URL ?? "https://cutova.app").replace(/\/$/, ""), fr = lang === "fr";
+  await sendMagicLinkEmail(env.RESEND_API_KEY!, to, `${site}${fr ? "/fr/compte/" : "/account/"}?mode=email#t=${token}`, lang, fr
+    ? { subject: "Confirmez votre nouvelle adresse e-mail", open: "Confirmer cette adresse", intro: "Vous avez demandé à utiliser cette adresse pour votre compte Cutova. Ouvrez le lien sur un appareil où vous êtes connecté.", note: "Le lien est valable 24 heures. Sans confirmation, rien ne change. Si vous n'avez rien demandé, ignorez cet e-mail." }
+    : { subject: "Confirm your new email address", open: "Confirm this address", intro: "You asked to use this address for your Cutova account. Open the link on a device where you are signed in.", note: "The link is valid for 24 hours. Nothing changes until you confirm. If you did not ask for this, ignore this email." });
+  await sendMagicLinkEmail(env.RESEND_API_KEY!, from, `${site}${fr ? "/fr/compte/securite/" : "/account/security/"}`, lang, fr
+    ? { subject: "Changement d'adresse demandé sur votre compte", open: "Voir la sécurité du compte", intro: "Une nouvelle adresse e-mail vient d'être demandée pour votre compte Cutova. Elle remplacera celle-ci une fois confirmée.", note: "Si ce n'est pas vous, changez votre mot de passe tout de suite : la demande sera annulée." }
+    : { subject: "Email change requested on your account", open: "See account security", intro: "A new email address was just requested for your Cutova account. It will replace this one once confirmed.", note: "If this was not you, change your password right away: the request will be cancelled." });
 }
 
 export async function sendMagicLinkEmail(apiKey: string, to: string, magicUrl: string, lang: "fr" | "en" = "fr", words?: MailText): Promise<void> {

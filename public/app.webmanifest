@@ -1,0 +1,14 @@
+{
+  "name": "Cutova",
+  "short_name": "Cutova",
+  "id": "/fr/",
+  "start_url": "/fr/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fefefb",
+  "theme_color": "#fefefb",
+  "icons": [
+    { "src": "/cutova-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/cutova-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -22,10 +22,10 @@
           "h2": "Account (optional)",
           "paragraphs": [
             "You can use Cutova without an account. If you choose to create one, you provide an email address and a password, or you can sign in with your Google account when that option is shown.",
-            "Account data stored: email address, display name (optional), date of account creation. Your password never leaves your browser: we store only a protected fingerprint, from which it cannot be read, and the fingerprint of your recovery code. Failed sign-in attempts (email address, time and a fingerprint of the network address) are used for 15 minutes to block password guessing, then removed at the next sign-in attempt.",
+            "Account data stored: email address, display name and profile photo (both optional), your settings, date of account creation. If you ask to change your email address, the new one is kept for up to 24 hours while it waits to be confirmed. Your password never leaves your browser: we store only a protected fingerprint, from which it cannot be read, and the fingerprint of your recovery code. Failed sign-in attempts (email address, time and a fingerprint of the network address) are used for 15 minutes to block password guessing, then removed at the next sign-in attempt.",
             "If sign-in links by email are enabled, sending is handled by Resend (resend.com), a transactional email provider. Only the recipient address and the login link are transmitted; no images or other personal data are involved.",
-            "If you sign in with Google, we receive your email address and name from Google's OAuth service. We only use the email to identify your account; no Google profile picture is stored or displayed.",
-            "To delete your account, go to My account → Delete my account. All account data is permanently removed within 30 days. You can download your data at any time from the same page."
+            "If you sign in with Google, we receive your email address and name from Google's OAuth service. We keep that address and the identifier Google gives us, only to recognise your account; you can unlink Google in My profile. No Google profile picture is stored or displayed.",
+            "To delete your account, go to My account → Sign-in and security → Delete my account. All account data is erased right away. You can download your data at any time from the same page."
           ]
         },
         {
@@ -94,7 +94,7 @@
         {
           "h2": "Changes",
           "paragraphs": [
-            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-28."
+            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-29."
           ]
         }
       ]
@@ -118,10 +118,10 @@
           "h2": "Compte (optionnel)",
           "paragraphs": [
             "Vous pouvez utiliser Cutova sans compte. Si vous choisissez d'en créer un, vous donnez une adresse e-mail et un mot de passe, ou vous vous connectez avec votre compte Google quand ce choix est affiché.",
-            "Données du compte stockées : adresse e-mail, nom d'affichage (optionnel), date de création du compte. Votre mot de passe ne quitte jamais votre navigateur : nous gardons seulement une empreinte protégée, qui ne permet pas de le lire, et l'empreinte de votre code de secours. Les essais de connexion ratés (adresse e-mail, heure et empreinte de l'adresse réseau) servent pendant 15 minutes à bloquer les tentatives de deviner un mot de passe, puis sont effacés à la tentative de connexion suivante.",
+            "Données du compte stockées : adresse e-mail, nom d'affichage et photo de profil (facultatifs), vos réglages, date de création du compte. Si vous demandez à changer d'adresse e-mail, la nouvelle est gardée 24 heures au plus, en attendant d'être confirmée. Votre mot de passe ne quitte jamais votre navigateur : nous gardons seulement une empreinte protégée, qui ne permet pas de le lire, et l'empreinte de votre code de secours. Les essais de connexion ratés (adresse e-mail, heure et empreinte de l'adresse réseau) servent pendant 15 minutes à bloquer les tentatives de deviner un mot de passe, puis sont effacés à la tentative de connexion suivante.",
             "Si les liens de connexion par e-mail sont activés, l'envoi est assuré par Resend (resend.com), un prestataire d'e-mails transactionnels. Seuls l'adresse du destinataire et le lien de connexion lui sont transmis ; aucune image ni autre donnée personnelle n'est concernée.",
-            "Si vous vous connectez avec Google, nous recevons votre adresse e-mail et votre nom via le service OAuth de Google. Nous utilisons uniquement l'e-mail pour identifier votre compte ; aucune photo de profil Google n'est stockée ni affichée.",
-            "Pour supprimer votre compte, rendez-vous dans Mon compte → Supprimer mon compte. Toutes les données du compte sont définitivement supprimées sous 30 jours. Vous pouvez télécharger vos données à tout moment depuis la même page."
+            "Si vous vous connectez avec Google, nous recevons votre adresse e-mail et votre nom via le service OAuth de Google. Nous gardons cette adresse et l'identifiant donné par Google, uniquement pour reconnaître votre compte ; vous pouvez dissocier Google dans Mon profil. Aucune photo de profil Google n'est stockée ni affichée.",
+            "Pour supprimer votre compte, rendez-vous dans Mon compte → Connexion et sécurité → Supprimer mon compte. Toutes les données du compte sont effacées tout de suite. Vous pouvez télécharger vos données à tout moment depuis la même page."
           ]
         },
         {
@@ -190,7 +190,7 @@
         {
           "h2": "Modifications",
           "paragraphs": [
-            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-28."
+            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-29."
           ]
         }
       ]

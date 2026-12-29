@@ -192,6 +192,7 @@ export function renderArticlePage({ lang, head, chrome, homePath, toolPath = hom
     <link rel="icon" href="/cutova-icon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/cutova-icon.svg" />
     <link rel="apple-touch-icon" href="/cutova-icon-180.png" />
+    <link rel="manifest" href="/app.webmanifest" />
     ${assets.css.map((href) => `<link rel="stylesheet" href="${esc(href)}" />`).join("\n    ")}
     ${(assets.js ?? []).map((src) => `<script type="module" src="${esc(src)}"></script>`).join("\n    ")}
     ${head}

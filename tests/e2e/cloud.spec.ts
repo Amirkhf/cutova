@@ -3,6 +3,7 @@
  *   npm run build && npx playwright test --config playwright.auth.config.ts cloud
  * Les personnes sont ajoutées directement dans la base locale : aucun e-mail ne part.
  */
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -108,7 +109,7 @@ test("CV et design gardés dans le compte, retrouvés puis supprimés", async ({
   page.on("dialog", (d) => void d.accept());
   await page.locator(".ac-projects li").first().getByRole("button").click();
   await expect(page.locator(".ac-projects li")).toHaveCount(1);
-  await page.getByRole("button", { name: "Mes données" }).click();
+  await page.goto(`${BASE}/fr/compte/securite/`);
   await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   await page.getByRole("button", { name: "Tout supprimer" }).click();
   await page.waitForURL(/\/fr\/$/);
@@ -132,9 +133,10 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   const code = await page.locator(".cl-code").textContent();
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: /^Mon compte/ }).click();
+  await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(`${BASE}/fr/`);
   await page.goto(`${BASE}/fr/compte/`);
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
@@ -144,9 +146,10 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await expect(note).toContainText("incorrect");
   await field(/^Mot de passe/).fill("tramway citron bleu");
   await page.getByRole("button", { name: "Me connecter" }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: /^Mon compte/ }).click();
+  await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(`${BASE}/fr/`);
   await page.goto(`${BASE}/fr/compte/`);
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
@@ -157,38 +160,149 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
   await expect(page.locator(".cl-code")).not.toHaveText(code!);
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
   // Le mot de passe ne quitte jamais le navigateur.
   expect(bodies.length).toBeGreaterThan(3);
   expect(bodies.join()).not.toMatch(/tramway|guitare|12345678/);
 });
 
-test("réglages du compte : sombre et anglais choisis, gardés sur tout le site, puis retour au clair et au français", async ({ browser }) => {
-  const page = await person(browser, "Zoé");
-  await page.goto(`${BASE}/fr/compte/`);
-  await page.getByRole("button", { name: "Réglages" }).click();
-  const html = page.locator("html");
+test("réglages : chaque choix reste après rechargement et suit la personne sur un second appareil", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await person(browser, "Zoé Martin");
+  const html = page.locator("html"), said = page.locator(".rg-say");
+  await page.goto(`${BASE}/fr/compte/?vue=reglages`);
+  await expect(page).toHaveURL(`${BASE}/fr/compte/accessibilite/`);
   await expect(html).toHaveAttribute("data-theme", "light");
-  await expect(page.getByRole("button", { name: "Clair" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Sombre" }).click();
+  await page.getByLabel("Apparence").selectOption("dark");
   await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: "Sombre" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "English" }).click();
-  await page.waitForURL(/\/account\//);
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(said).toContainText("Enregistré");
+  await page.getByRole("switch", { name: "Contraste renforcé" }).click();
+  await expect(html).toHaveAttribute("data-contrast", "more");
+  await page.getByRole("switch", { name: "Raccourcis avec une touche en plus" }).click();
+  await page.getByLabel("Réduire les animations").selectOption("reduce");
+  await expect(html).toHaveAttribute("data-motion", "reduce");
+  await page.getByLabel("Durée des messages").selectOption("stay");
+  await page.waitForTimeout(4000);
+  await expect(said).toBeVisible();
+  await said.getByRole("button", { name: "Fermer" }).click();
+  await expect(said).toBeHidden();
+  await page.goto(`${BASE}/fr/compte/profil/`);
+  await page.getByLabel("Vous utilisez Cutova pour").selectOption("study");
+  await expect(said).toBeVisible();
+  await page.getByRole("switch", { name: "Ouvrir les projets dans un nouvel onglet" }).click();
+  await expect.poll(() => page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).prefs)).toEqual({ mode: "dark", contrast: true, altKeys: true, motion: "reduce", messages: "stay", usage: "study", newTab: true });
+
+  // Second appareil : même compte, navigateur neuf.
+  const other = await (await browser.newContext()).newPage();
+  await other.context().addCookies(await page.context().cookies());
+  for (const p of [page, other]) {
+    await p.goto(`${BASE}/fr/compte/accessibilite/`);
+    await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(p.locator("html")).toHaveAttribute("data-contrast", "more");
+    await p.reload();
+    await expect(p.getByLabel("Durée des messages")).toHaveValue("stay");
+    await expect(p.getByRole("switch", { name: "Raccourcis avec une touche en plus" })).toHaveAttribute("aria-checked", "true");
+    await p.goto(`${BASE}/fr/`);
+    await expect(p.locator("#outils .cat").first()).toContainText("Documents");
+  }
+
+  // Un refus du serveur : l'ancien choix revient.
+  await page.goto(`${BASE}/fr/compte/accessibilite/`);
+  await page.route("**/api/auth/me", (route) => (route.request().method() === "PATCH" ? route.fulfill({ status: 500, json: { error: "server" } }) : route.continue()));
+  await page.getByLabel("Apparence").selectOption("light");
+  await expect(said).toContainText("n'a pas marché");
+  await expect(page.getByLabel("Apparence")).toHaveValue("dark");
   await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.unroute("**/api/auth/me");
+
+  // Langue : même page, dans l'autre langue, puis accueil anglais.
+  await page.goto(`${BASE}/fr/compte/profil/`);
+  await page.getByLabel("Langue").selectOption("en");
+  await page.waitForURL(`${BASE}/account/profile/`);
+  await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
   await page.goto("about:blank");
   await page.goto(`${BASE}/`);
-  await page.waitForTimeout(500);
   await expect(page).toHaveURL(`${BASE}/`);
-  await page.goto(`${BASE}/account/?vue=reglages`);
-  await page.getByRole("button", { name: "Light" }).click();
-  await page.getByRole("button", { name: "Français" }).click();
-  await page.waitForURL(/\/fr\/compte\//);
-  await expect(html).toHaveAttribute("data-theme", "light");
-  await page.goto("about:blank");
-  await page.goto(`${BASE}/`);
-  await expect(page).toHaveURL(`${BASE}/fr/`);
+});
+
+test("accessibilité sans compte, puis reprise par un compte qui n'a encore rien choisi", async ({ browser }) => {
+  const page = await person(browser, "Noé"), cookies = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.goto(`${BASE}/fr/compte/profil/`);
+  await page.getByRole("link", { name: "Affichage et accessibilité, sans compte" }).click();
+  await page.getByRole("switch", { name: "Contraste renforcé" }).click();
+  await expect(page.locator(".rg-say")).toContainText("Enregistré");
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Contraste renforcé" })).toHaveAttribute("aria-checked", "true");
+  await page.context().addCookies(cookies);
+  await page.reload();
+  await expect.poll(() => page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).prefs)).toEqual({ contrast: true });
+});
+
+test("profil : nom et photo, montrés dans la barre après rechargement", async ({ browser }) => {
+  const page = await person(browser, "Léo");
+  await page.goto(`${BASE}/fr/compte/profil/`);
+  await page.getByRole("button", { name: "Modifier le nom" }).click();
+  await page.getByLabel("Votre nom").fill("Léo Petit");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Léo Petit")).toBeVisible();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ajouter une photo" }).click()]);
+  await chooser.setFiles("public/examples/person.webp");
+  await page.getByRole("button", { name: "Recadrer", exact: true }).click();
+  await expect(page.locator(".rg-face img")).toBeVisible();
+  await page.reload();
+  const face = page.locator("#me img");
+  await expect(face).toBeVisible();
+  expect(await face.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([512, 512]);
+  await page.getByRole("button", { name: "Retirer la photo" }).click();
+  await expect(page.locator(".rg-face")).toHaveText("LP");
+});
+
+test("menu du compte : clavier, sous-menus, téléphone, axe", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await person(browser, "Eva");
+  await page.goto(`${BASE}/fr/`);
+  const me = page.getByRole("button", { name: /^Mon compte/ }), menu = page.locator("#cmenu"), focused = page.locator(":focus");
+  await me.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  await expect(focused).toHaveText("Apparence");
+  await page.keyboard.press("ArrowRight");
+  await expect(focused).toHaveText("Clair");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("menuitemradio", { name: "Sombre" })).toHaveAttribute("aria-checked", "true");
+  expect((await new AxeBuilder({ page }).include("#cmenu").analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(focused).toHaveText("Apparence");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(me).toBeFocused();
+  await me.click();
+  await expect(menu).toBeVisible();
+  await page.mouse.click(1000, 300);
+  await expect(menu).toHaveCount(0);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await me.click();
+  await page.getByRole("menuitem", { name: "Aide et avis" }).click();
+  await expect(page.getByRole("menuitem", { name: "Mon compte" })).toBeHidden();
+  await page.getByRole("menuitem", { name: "Proposer une idée" }).click();
+  await expect(page.getByLabel("Objet")).toHaveValue("Une idée pour Cutova");
+
+  for (const dark of [true, false]) for (const contrast of [false, true]) {
+    await page.evaluate(([d, c]) => fetch("/api/auth/me", { method: "PATCH", headers: { "X-Cutova": "1", "Content-Type": "application/json" }, body: JSON.stringify({ prefs: { mode: d ? "dark" : "light", contrast: c, motion: "reduce" } }) }), [dark, contrast]);
+    for (const path of ["fr/compte", "fr/compte/profil", "fr/compte/securite", "fr/compte/accessibilite", "account/subscription"]) for (const width of [360, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${BASE}/${path}/`);
+      await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast ? "more" : "normal");
+      await expect(page.locator(".rg-card, .ac-made").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} ${width}`).toBe(true);
+      if (width === 360 || width === 1440) expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${path} ${width} ${dark} ${contrast} ${v.id} ${v.nodes[0]!.html}`)).toEqual([]);
+    }
+  }
 });
 
 test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mot de passe changé", async ({ page }) => {
@@ -209,7 +323,7 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("heading", { name: "Une dernière chose" })).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
-  await page.getByRole("button", { name: "Profil et connexion" }).click();
+  await page.goto(`${BASE}/fr/compte/profil/`);
   await expect(page.getByText("à confirmer")).toBeVisible();
   const me = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).id as string);
   await page.goto(`${BASE}/fr/`);
@@ -218,7 +332,7 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   await expect(page).toHaveURL(`${BASE}/fr/compte/`);
 
   // Changer de mot de passe depuis la page.
-  await page.getByRole("button", { name: "Profil et connexion" }).click();
+  await page.goto(`${BASE}/fr/compte/securite/`);
   await page.getByRole("button", { name: "Changer de mot de passe" }).click();
   await page.getByLabel("Mot de passe actuel").fill("pas le bon");
   await page.getByLabel("Nouveau mot de passe").fill("nuage guitare orange");
@@ -229,7 +343,8 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   await expect(page.getByText("Mot de passe changé.")).toBeVisible();
 
   // Oubli : demander le lien, l'ouvrir, choisir un nouveau mot de passe.
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: /^Mon compte/ }).click();
+  await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
   await page.waitForURL(`${BASE}/fr/`);
   await page.goto(`${BASE}/fr/compte/?mode=login`);
   await page.getByLabel("E-mail", { exact: true }).fill(email);
@@ -242,7 +357,7 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   expect(page.url()).not.toContain("#t=");
   await page.getByLabel("Nouveau mot de passe").fill("lampe forêt violon");
   await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
 });
 
 /* ── Outils actuels du site ─────────────────────────────────────────────── */

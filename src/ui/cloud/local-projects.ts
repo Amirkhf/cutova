@@ -1,3 +1,4 @@
+import { projectTarget } from "../../core/prefs.ts";
 import { classicPath, toolById, TOOLS, type Lang } from "../../catalog.ts";
 import { h } from "../dom.ts";
 
@@ -23,5 +24,5 @@ export async function localProjects(lang: Lang): Promise<LocalProject[]> {
 export function localCard(p: LocalProject, lang: Lang, ...more: Node[]): HTMLElement {
   const picture = h("span.lp-shot", { aria: { hidden: "true" } });
   void Promise.resolve(p.picture()).then((node) => picture.replaceChildren(node));
-  return h("li", {}, h("a", { href: p.href }, picture, h("strong", {}, p.name || (lang === "fr" ? "Sans titre" : "Untitled")), h("span", {}, p.tool)), ...more);
+  return h("li", {}, h("a", { href: p.href, target: projectTarget() }, picture, h("strong", {}, p.name || (lang === "fr" ? "Sans titre" : "Untitled")), h("span", {}, p.tool)), ...more);
 }

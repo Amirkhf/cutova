@@ -22,6 +22,7 @@ import * as front from "../src/front/views.js";
 import * as gallery from "../src/front/templates/page.js";
 import { FAMILIES, familyHtml, familyName } from "../src/front/templates/family.js";
 import { FAMILY } from "../src/front/templates/page-url.js";
+import * as settings from "../src/front/compte-pages.js";
 import { TYPES } from "../src/front/templates/list.js";
 import {
   absoluteUrl,
@@ -206,6 +207,7 @@ async function main() {
     }
     // Page personnelle : hors des moteurs de recherche et du plan du site.
     await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
+    for (const [key, , , fr, en] of settings.PAGES) await publish({ paths: { fr: settings.pageUrl(key, 0), en: settings.pageUrl(key, 1) }, locale, main: front.accountHtml(n), assets: pageAssets, title: `${n ? en : fr} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const tool of TOOLS) {
       const text = tool[locale];
       const slug = tool.en.slug;

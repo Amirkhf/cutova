@@ -1,3 +1,5 @@
+import type { Prefs } from "../prefs.ts";
+
 /** Appels au serveur de Cutova (comptes, projets, partage). Rien ne part sans une action de la personne connectée ou en train de se connecter. */
 export class ApiError extends Error {
   readonly status: number;
@@ -22,7 +24,7 @@ export async function api<T>(path: string, { method = "GET", body, raw }: { meth
   return data as T;
 }
 
-export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; price: string; ai: boolean; reserve: boolean; verified: boolean; password: boolean; mail: boolean; session: string }
+export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; price: string; ai: boolean; reserve: boolean; verified: boolean; password: boolean; mail: boolean; session: string; prefs: Partial<Prefs>; /** Version de la photo, vide sans photo. */ photo: string; /** Adresse du compte Google relié. */ google: string; googleOpen: boolean }
 
 let account: Promise<Account | null> | null = null;
 /** Compte connecté, ou null. Une seule demande par page. */

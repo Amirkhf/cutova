@@ -17,6 +17,9 @@ initChrome();
 const account = document.getElementById('account');
 if (account) import('../ui/cloud/account-page.ts').then(m => m.mountAccount(account));
 const contact = document.querySelector('.contact');
+// Sujet choisi dans le menu du compte.
+const about = new URLSearchParams(location.search).get(L ? 'subject' : 'sujet'), subjects = { aide: ['Besoin d’aide', 'I need help'], idee: ['Une idée pour Cutova', 'An idea for Cutova'], signaler: ['Signaler un contenu', 'Report content'] };
+if (contact && Object.hasOwn(subjects, about ?? '')) contact.elements.subject.value = subjects[about][L];
 if (contact) contact.onsubmit = async e => {
   e.preventDefault();
   const send = contact.querySelector('button'), status = contact.querySelector('.contact-status'), body = Object.fromEntries(new FormData(contact));
