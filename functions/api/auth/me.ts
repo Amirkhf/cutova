@@ -1,7 +1,8 @@
 /** GET /api/auth/me — retourne l'utilisateur de la session courante.
  *  PATCH /api/auth/me — met à jour le nom de l'utilisateur. */
 import { getSessionUser, getSessionTokenFromRequest, isSameOriginRequest } from "../../../edge/auth.ts";
-import { canPay, isPlus } from "../../../edge/billing.ts";
+import { canPay, PLANS, plusUntil } from "../../../edge/billing.ts";
+import { giftOf } from "../../../edge/packs.ts";
 import { canProveEmail, LIMITS, usedBytes } from "../../../edge/projects.ts";
 import { first, HttpError, readJson, text } from "../../../edge/http.ts";
 import type { D1Database, EdgeEnv, PagesContext, User } from "../../../edge/types.ts";
@@ -15,9 +16,9 @@ function json(data: unknown, status = 200): Response {
 
 /** Ce que l'écran doit savoir du compte. La formule est relue en base à chaque fois. */
 async function profile(db: D1Database, env: EdgeEnv, user: User, now: number) {
-  const plus = await isPlus(db, user.id, now);
+  const until = await plusUntil(db, user.id, now), plus = until > 0;
   const own = await first<{ has: number }>(db, "SELECT password_hash IS NOT NULL AS has FROM users WHERE id = ?", user.id);
-  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), price: env.PLUS_PRICE_LABEL ?? "", ai: !!env.AI_API_KEY, reserve: canProveEmail(env), verified: !!user.verified, password: !!own?.has, mail: !!env.RESEND_API_KEY, session: user.session ?? "" };
+  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), until, gift: (await giftOf(db, user.id)) ?? null, prices: { "30": PLANS["30"].cents, "365": PLANS["365"].cents }, ai: !!env.AI_API_KEY, reserve: canProveEmail(env), verified: !!user.verified, password: !!own?.has, mail: !!env.RESEND_API_KEY, session: user.session ?? "" };
 }
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {

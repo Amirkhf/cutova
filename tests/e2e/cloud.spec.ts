@@ -52,7 +52,7 @@ test("rapport de stage : partagé, commenté, modifié à deux", async ({ browse
   await paul.goto(link);
   await expect(paul.getByRole("button", { name: "Modifier ce projet" })).toBeVisible();
   await paul.getByRole("button", { name: "Modifier ce projet" }).click();
-  await expect(paul.getByRole("dialog", { name: "Cutova Plus" })).toBeVisible();
+  await expect(paul.getByRole("dialog", { name: "Pass Cutova" })).toBeVisible();
   await paul.getByRole("button", { name: "Fermer", exact: true }).click();
   await paul.getByRole("button", { name: "Partager", exact: true }).click();
   await paul.getByLabel("Commentaire", { exact: true }).fill("Très clair. Ajoutez une photo <b>ici</b>.");

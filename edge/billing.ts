@@ -1,15 +1,23 @@
 /** Cutova Plus : paiement par Stripe. Le droit d'accès ne vient que du serveur, jamais d'une valeur envoyée par le navigateur. */
-import { first, HttpError, json, readBody, run, signedIn, siteUrl, type Ctx } from "./http.ts";
+import { first, HttpError, json, readBody, readJson, run, signedIn, siteUrl, type Ctx } from "./http.ts";
 import { RateLimiter } from "./ratelimit.ts";
 import type { D1Database, EdgeEnv, PagesContext } from "./types.ts";
 
 const ACTIVE = ["active", "trialing"];
 
 export async function isPlus(db: D1Database, userId: string, now: number): Promise<boolean> {
-  const row = await first<{ status: string; period_end: number }>(db, "SELECT status, period_end FROM subscriptions WHERE user_id = ?", userId);
-  return !!row && ACTIVE.includes(row.status) && row.period_end > now;
+  return (await plusUntil(db, userId, now)) > now;
 }
-export const canPay = (env: EdgeEnv): boolean => !!(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID && env.STRIPE_WEBHOOK_SECRET && env.PLUS_PRICE_LABEL);
+/** Fin de l'accès Plus (Pass, ou ancien abonnement), en Unix ms ; 0 sans accès. */
+export async function plusUntil(db: D1Database, userId: string, now: number): Promise<number> {
+  const pass = await first<{ until: number | null }>(db, "SELECT MAX(until) AS until FROM passes WHERE user_id = ?", userId);
+  const sub = await first<{ status: string; period_end: number }>(db, "SELECT status, period_end FROM subscriptions WHERE user_id = ?", userId);
+  const end = Math.max(pass?.until ?? 0, sub && ACTIVE.includes(sub.status) ? sub.period_end : 0);
+  return end > now ? end : 0;
+}
+/** Durées en vente. Seul le serveur fixe le prix, en centimes ; l'écran les reçoit par /api/auth/me. */
+export const PLANS = { "30": { days: 30, cents: 499 }, "365": { days: 365, cents: 2990 } } as const;
+export const canPay = (env: EdgeEnv): boolean => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 
 async function stripe<T>(env: EdgeEnv, path: string, form?: Record<string, string>, method = form ? "POST" : "GET"): Promise<T> {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, { method, headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) }, body: form && new URLSearchParams(form) });
@@ -21,7 +29,7 @@ const payLimiter = new RateLimiter(20, 3_600_000);
 /** /api/billing/checkout et /api/billing/portal : rendent l'adresse de la page de Stripe. Aucun numéro de carte ne passe par Cutova. */
 export async function billing(base: Ctx): Promise<Response> {
   if (base.request.method !== "POST") throw new HttpError(405, "method_not_allowed");
-  const { user, env, db, plus, path, now } = await signedIn(base);
+  const { user, env, db, path, now } = await signedIn(base);
   if (!canPay(env)) throw new HttpError(503, "payment_not_configured");
   if (!payLimiter.allow(user.id, now)) throw new HttpError(429, "too_many");
   const home = `${siteUrl(env)}/${base.url.searchParams.get("lang") === "fr" ? "fr/compte/" : "account/"}`;
@@ -32,11 +40,14 @@ export async function billing(base: Ctx): Promise<Response> {
     return json({ url });
   }
   if (path[0] !== "checkout") throw new HttpError(404, "not_found");
-  if (plus) throw new HttpError(409, "already_plus");
+  const { plan } = await readJson(base.request, 500);
+  if (plan !== "30" && plan !== "365") throw new HttpError(400, "unknown_plan");
+  const fr = base.url.searchParams.get("lang") === "fr";
+  // Paiement unique : aucun renouvellement, aucune carte gardée.
   const { url } = await stripe<{ url: string }>(env, "checkout/sessions", {
-    mode: "subscription", "line_items[0][price]": env.STRIPE_PRICE_ID!, "line_items[0][quantity]": "1",
-    client_reference_id: user.id, "subscription_data[metadata][user_id]": user.id,
-    ...(current ? { customer: current.customer_id } : { customer_email: user.email }),
+    mode: "payment", locale: fr ? "fr" : "en", "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "eur", "line_items[0][price_data][unit_amount]": String(PLANS[plan].cents),
+    "line_items[0][price_data][product_data][name]": fr ? `Pass Cutova, ${PLANS[plan].days} jours` : `Cutova Pass, ${PLANS[plan].days} days`,
+    client_reference_id: user.id, "metadata[user_id]": user.id, "metadata[plan]": plan, customer_email: user.email,
     success_url: `${home}?plus=ok`, cancel_url: home,
   });
   return json({ url });
@@ -58,6 +69,15 @@ export async function validSignature(body: string, header: string, secret: strin
 
 interface Subscription { id: string; customer: string; status: string; current_period_end?: number; metadata?: { user_id?: string }; items?: { data: { current_period_end?: number }[] } }
 
+/** Ouvre le Pass d'un paiement, relu chez Stripe. Un Pass acheté avant la fin du précédent s'ajoute à la suite. */
+async function openPass(env: EdgeEnv, db: D1Database, id: string, now: number): Promise<void> {
+  if (!/^cs_\w+$/.test(id)) return;
+  const paid = await stripe<{ payment_status: string; payment_intent?: string; metadata?: { user_id?: string; plan?: string } }>(env, `checkout/sessions/${id}`);
+  const plan = PLANS[paid.metadata?.plan as keyof typeof PLANS], userId = paid.metadata?.user_id;
+  if (paid.payment_status !== "paid" || !plan || !userId || !(await first(db, "SELECT id FROM users WHERE id = ?", userId))) return;
+  await run(db, "INSERT INTO passes (session_id, user_id, payment_intent, until, created_at) SELECT ?, ?, ?, MAX(?, COALESCE((SELECT MAX(until) FROM passes WHERE user_id = ?), 0)) + ?, ? ON CONFLICT (session_id) DO NOTHING", id, userId, paid.payment_intent ?? "", now, userId, plan.days * 864e5, now);
+}
+
 /** POST /api/billing/webhook : appelé par Stripe, donc sans cookie ni en-tête maison ; seule la signature compte. */
 export async function webhook({ request, env }: PagesContext, now = Date.now()): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -65,7 +85,14 @@ export async function webhook({ request, env }: PagesContext, now = Date.now()):
   try {
     const body = new TextDecoder().decode(await readBody(request, 500_000));
     if (!(await validSignature(body, request.headers.get("Stripe-Signature") ?? "", env.STRIPE_WEBHOOK_SECRET, now))) return json({ error: "bad_signature" }, 400);
-    const event = JSON.parse(body) as { type: string; data: { object: { id: string; subscription?: string } } };
+    const event = JSON.parse(body) as { type: string; data: { object: { id: string; subscription?: string; mode?: string; payment_intent?: string } } };
+    if (event.type.startsWith("checkout.session.") && event.data.object.mode === "payment") { await openPass(env, env.DB, event.data.object.id, now); return json({ ok: true }); }
+    // Remboursement complet : l'accès acheté s'arrête.
+    if (event.type === "charge.refunded" && /^pi_\w+$/.test(event.data.object.payment_intent ?? "")) {
+      const paid = await stripe<{ latest_charge?: { refunded?: boolean } }>(env, `payment_intents/${event.data.object.payment_intent}?expand[]=latest_charge`);
+      if (paid.latest_charge?.refunded) await run(env.DB, "UPDATE passes SET until = 0 WHERE payment_intent = ?", event.data.object.payment_intent);
+      return json({ ok: true });
+    }
     const id = event.type === "checkout.session.completed" ? event.data.object.subscription : event.type.startsWith("customer.subscription.") ? event.data.object.id : undefined;
     if (!id || !/^sub_\w+$/.test(id)) return json({ ok: true });
     // Les messages peuvent arriver en double ou dans le désordre : on relit toujours l'état réel chez Stripe.

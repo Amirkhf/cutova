@@ -35,9 +35,6 @@ export interface EdgeEnv {
   /** Stripe : clé secrète, secret du webhook et tarif de l'abonnement. Secrets CF Pages. */
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
-  STRIPE_PRICE_ID?: string;
-  /** Prix affiché, par exemple « 4,99 € par mois ». Doit correspondre au tarif Stripe. */
-  PLUS_PRICE_LABEL?: string;
   /** Réécriture de CV par IA : clé Anthropic et modèle. */
   AI_API_KEY?: string;
   AI_MODEL?: string;

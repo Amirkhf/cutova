@@ -27,7 +27,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   try { await cancelPlan(env.DB, env, user.id); } catch { return new Response("payment_unavailable", { status: 502 }); }
   const exportData = await personalData(env.DB, user, now);
   for (const p of await all<{ id: string }>(env.DB, "SELECT id FROM projects WHERE owner_id = ?", user.id)) await removeProject(env.DB, env, p.id);
-  for (const table of ["project_members", "comments", "ai_usage", "subscriptions"]) await env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id).run();
+  for (const table of ["project_members", "comments", "ai_usage", "subscriptions", "passes", "gifts"]) await env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id).run();
 
   // Supprime sessions + tokens magiques d'abord (FK ON DELETE CASCADE couvrirait les sessions,
   // mais on le fait explicitement pour la clarté)

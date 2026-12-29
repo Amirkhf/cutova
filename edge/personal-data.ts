@@ -16,6 +16,8 @@ export async function personalData(db: D1Database, user: User, now: number) {
     joined_projects: await all(db, "SELECT project_id, created_at FROM project_members WHERE user_id = ?", user.id),
     comments: await all(db, "SELECT project_id, body, created_at FROM comments WHERE user_id = ?", user.id),
     subscription: (await first(db, "SELECT status, period_end FROM subscriptions WHERE user_id = ?", user.id)) ?? null,
+    passes: await all(db, "SELECT until, created_at FROM passes WHERE user_id = ?", user.id),
+    gift: (await first(db, "SELECT pack, until FROM gifts WHERE user_id = ?", user.id)) ?? null,
     ai_usage: await all(db, "SELECT month, count FROM ai_usage WHERE user_id = ?", user.id),
   };
 }

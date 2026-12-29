@@ -195,30 +195,45 @@ export async function signIn(reason: string): Promise<boolean> {
 }
 
 export const PLUS_LIST = [
+  tr("Tous les packs : annonce, fête, CV, vidéo, courrier et PDF", "Every pack: listing, party, resume, video, letter and PDF"),
   tr("Modifier les projets que l'on partage avec vous", "Edit the projects people share with you"),
-  tr("Réécriture du CV par IA, adaptée à chaque annonce", "AI resume rewrite, matched to each job ad"),
   tr("5 Go pour vos projets au lieu de 100 Mo", "5 GB for your projects instead of 100 MB"),
 ];
 
-/** Ouvre la page de paiement de Stripe. */
-export async function goToPayment(kind: "checkout" | "portal"): Promise<void> {
-  const { url } = await api<{ url: string }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: {} });
+/** Ouvre la page de paiement de Stripe. `tab` : onglet déjà ouvert au clic, pour ne pas perdre le travail en cours. */
+export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365" = "30", tab: Window | null = null): Promise<void> {
+  const { url } = await api<{ url: string }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: { plan } });
   // Seule adresse extérieure possible : celle de Stripe.
   if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) throw new Error("payment");
-  location.assign(url);
+  if (tab) tab.location.href = url; else location.assign(url);
 }
 
-export function plusBox(account: Account | null): HTMLElement {
+const euros = (cents: number): string => (cents / 100).toLocaleString(isFrench ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" });
+/** Choix du Pass. `paid` : appelé dès que le paiement est arrivé ; la page de paiement s'ouvre alors dans un autre onglet. */
+export function plusBox(account: Account | null, paid?: () => void): HTMLElement {
   const note = h("p.cl-note", { role: "status" });
-  const buy = h("button.btn.btn-primary", { type: "button", onclick: () => { buy.disabled = true; goToPayment("checkout").catch(() => { buy.disabled = false; note.textContent = tr("Le paiement ne s'ouvre pas pour l'instant. Rien n'a été débité.", "Payment will not open right now. Nothing was charged."); }); } }, tr("Passer à Plus", "Get Plus"));
-  return h("div.cl-plus", {}, h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x))),
-    account?.canPay ? h("p.cl-price", {}, h("strong", {}, account.price), tr(" Sans engagement, arrêt en un clic.", " No commitment, cancel in one click.")) : null,
-    account?.canPay ? buy : h("p.cl-note", {}, tr("Cutova Plus ouvre bientôt. Tout le reste est déjà gratuit.", "Cutova Plus opens soon. Everything else is already free.")), note);
+  const list = h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x)));
+  if (!account?.canPay) return h("div.cl-plus", {}, list, h("p.cl-note", {}, tr("Le Pass Cutova ouvre bientôt. Les outils, eux, restent gratuits.", "The Cutova Pass opens soon. The tools themselves stay free.")));
+  let plan: "30" | "365" = "30";
+  const say = () => { buy.textContent = `${tr("Payer", "Pay")} ${euros(account.prices[plan])}`; choices.forEach(([id, b]) => b.setAttribute("aria-pressed", String(id === plan))); };
+  const choice = (id: "30" | "365", name: string, small: string) => [id, h("button.cl-pass", { type: "button", onclick: () => { plan = id; say(); } }, h("span", {}, h("b", {}, name), h("small", {}, small)), h("strong", {}, euros(account.prices[id])))] as const;
+  const choices = [choice("30", tr("30 jours", "30 days"), tr("Payé une fois", "Paid once")), choice("365", tr("Un an", "One year"), tr(`Soit ${euros(Math.round(account.prices["365"] / 12))} par mois`, `That is ${euros(Math.round(account.prices["365"] / 12))} a month`))];
+  let watch = 0;
+  const look = async () => { if (!buy.isConnected) { clearInterval(watch); return; } if ((await me(true))?.plan === "plus") { clearInterval(watch); paid?.(); } };
+  const buy = h("button.btn.btn-primary", { type: "button", onclick: () => {
+    buy.disabled = true;
+    const tab = paid ? window.open("", "_blank") : null;
+    goToPayment("checkout", plan, tab).then(() => { if (!tab) return; note.textContent = tr("Le paiement est ouvert dans un autre onglet. Cette page se débloque toute seule après.", "Payment is open in another tab. This page unlocks by itself afterwards."); buy.disabled = false; clearInterval(watch); watch = window.setInterval(() => void look(), 4000); },
+      () => { tab?.close(); buy.disabled = false; note.textContent = tr("Le paiement ne s'ouvre pas pour l'instant. Rien n'a été débité.", "Payment will not open right now. Nothing was charged."); });
+  } });
+  say();
+  return h("div.cl-plus", {}, list, h("div.cl-passes", {}, ...choices.map(([, b]) => b)), h("p", {}, tr("Pas d'abonnement. Remboursé sous 14 jours si cela ne vous sert pas.", "No subscription. Refunded within 14 days if it is not useful to you.")), buy, note);
 }
 
-/** Explique la formule Plus au moment où elle sert, sans jamais bloquer le travail en cours. */
-export async function needPlus(reason: string): Promise<void> {
-  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord pour choisir une formule.", "Sign in first to choose a plan.")))) return;
+/** Propose le Pass au moment où il sert, sans jamais bloquer le travail en cours. Vrai si l'accès est ouvert à la fin. */
+export async function needPlus(reason: string): Promise<boolean> {
+  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord : votre Pass sera lié à votre compte.", "Sign in first: your Pass will be tied to your account.")))) return false;
   const account = await me();
-  await modal<void>("Cutova Plus", () => [h("h2", {}, "Cutova Plus"), h("p", {}, reason), plusBox(account)], undefined);
+  if (account?.plan === "plus") return true;
+  return modal<boolean>(tr("Pass Cutova", "Cutova Pass"), (done) => [h("h2", {}, tr("Pass Cutova", "Cutova Pass")), h("p", {}, reason), plusBox(account, () => done(true))], false);
 }

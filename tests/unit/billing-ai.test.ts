@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const SECRET = "whsec_essai";
 const sign = (body: string, at = Math.floor(Date.now() / 1000), secret = SECRET) => `t=${at},v1=${createHmac("sha256", secret).update(`${at}.${body}`).digest("hex")}`;
-const PAY = { STRIPE_SECRET_KEY: "sk_test", STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_PRICE_ID: "price_1", PLUS_PRICE_LABEL: "4,99 €" };
+const PAY = { STRIPE_SECRET_KEY: "sk_test", STRIPE_WEBHOOK_SECRET: SECRET };
 
 describe("signature Stripe", () => {
   it("accepte la bonne, refuse les autres", async () => {
@@ -58,7 +58,7 @@ describe("abonnement", () => {
     const { user, cookie } = await k.login("a@exemple.fr");
     let sent = "";
     vi.stubGlobal("fetch", async (_: string, o: RequestInit) => { sent = String(o.body); return Response.json({ url: "https://checkout.stripe.com/c/1" }); });
-    expect((await k.call(billing, "POST", "/api/billing/checkout?user=autre", { cookie, body: { user_id: "autre" } })).data.url).toContain("stripe.com");
+    expect((await k.call(billing, "POST", "/api/billing/checkout?user=autre", { cookie, body: { plan: "30", user_id: "autre" } })).data.url).toContain("stripe.com");
     expect(sent).toContain(`client_reference_id=${user.id}`);
     expect((await k.call(billing, "POST", "/api/billing/checkout", {})).status).toBe(401);
   });

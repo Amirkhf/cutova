@@ -4,7 +4,7 @@ import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
 import { tr, isFrench } from "../../i18n/tr.ts";
 import { imgSrc, nm, tool as current, url } from "../../front/views.js";
-import { goToPayment, linkToken, modal, passwordField, plusBox, signInForm } from "./account.ts";
+import { linkToken, modal, passwordField, plusBox, signInForm } from "./account.ts";
 import { localCard, localProjects } from "./local-projects.ts";
 import type { Kind } from "./project-bar.ts";
 import "./cloud.css";
@@ -152,7 +152,7 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
       row(tr("Adresse e-mail", "Email address"), account.verified ? tr(`${account.email}, confirmée`, `${account.email}, confirmed`) : account.mail ? tr(`${account.email}, à confirmer`, `${account.email}, to confirm`) : account.email, confirmMail),
       account.password ? row(tr("Mot de passe", "Password"), tr("Le changer déconnecte vos autres appareils.", "Changing it signs out your other devices."), act(tr("Changer", "Change"), () => void changePassword(), { name: tr("Changer de mot de passe", "Change password") })) : null,
       ...sessions.map((s) => row(device(s.user_agent), s.id === account.session ? tr("Cet appareil", "This device") : tr(`Vu le ${day(s.last_seen_at)}`, `Seen on ${day(s.last_seen_at)}`), s.id === account.session ? null : act(tr("Déconnecter", "Sign out"), () => void api(`/auth/session/${s.id}`, { method: "DELETE" }).then(redo, failed), { name: `${tr("Déconnecter", "Sign out")} ${device(s.user_agent)}` }))),
-      h("div.ac-plan", {}, h("h3", {}, account.plan === "plus" ? "Cutova Plus" : tr("Formule gratuite", "Free plan")), account.plan === "plus" ? h("div", {}, h("p", {}, tr("Votre abonnement est actif.", "Your subscription is active.")), act(tr("Gérer ou arrêter", "Manage or cancel"), () => void goToPayment("portal").catch(failed))) : h("div", {}, h("p", {}, tr("Avec Cutova Plus :", "With Cutova Plus:")), plusBox(account))))],
+      h("div.ac-plan", {}, h("h3", {}, account.plan === "plus" ? "Cutova Plus" : tr("Formule gratuite", "Free plan")), account.plan === "plus" ? h("p", {}, tr(`Votre Pass est actif jusqu'au ${day(account.until)}.`, `Your Pass is active until ${day(account.until)}.`)) : h("div", {}, h("p", {}, tr("Avec le Pass Cutova :", "With the Cutova Pass:")), plusBox(account))))],
     ["data", tr("Mes données", "My data"), h("section", {},
       row(tr("Tout récupérer", "Get everything"), tr("Ce que nous savons de vous, dans un fichier.", "What we know about you, in one file."), act(tr("Exporter", "Export"), () => void api("/auth/export").then((d) => saveFile(JSON.stringify(d, null, 2), "cutova-data.json", "application/json"), failed))),
       row(tr("Supprimer mon compte", "Delete my account"), tr("Tout est effacé tout de suite, sans retour possible.", "Everything is erased right away and cannot be recovered."), act(tr("Supprimer", "Delete"), () => void erase(), { cls: ".ac-danger", name: tr("Supprimer mon compte", "Delete my account") })))],
@@ -173,5 +173,5 @@ function signedIn(root: HTMLElement, account: Account, projects: Project[], sess
       h("nav", { aria: { label: tr("Mon compte", "My account") } }, ...tabs),
       h("div", {}, h("div.ac-meter", { aria: { hidden: "true" } }, meter), h("p.cl-note", {}, tr(`${mb(account.used)} utilisés sur ${mb(account.quota)}`, `${mb(account.used)} used of ${mb(account.quota)}`))),
       h("div.ac-out", {}, h("a", { href: lab }, tr("Ouvrir mon Labo", "Open my lab")), h("button", { type: "button", onclick: () => void api("/auth/logout", { method: "POST", body: {} }).then(() => location.assign(isFrench ? "/fr/" : "/"), failed) }, tr("Se déconnecter", "Sign out")))),
-    h("div.ac-view", {}, paid ? h("p.cl-banner", {}, account.plan === "plus" ? tr("Merci ! Cutova Plus est actif.", "Thank you! Cutova Plus is active.") : tr("Paiement reçu. L'activation prend quelques secondes : rechargez la page.", "Payment received. Activation takes a few seconds: reload the page.")) : null, note, title, place)));
+    h("div.ac-view", {}, paid ? h("p.cl-banner", {}, account.plan === "plus" ? tr("Merci ! Votre Pass est actif. Vous pouvez revenir à l'onglet de votre création.", "Thank you! Your Pass is active. You can go back to the tab with your creation.") : tr("Paiement reçu. L'activation prend quelques secondes : rechargez la page.", "Payment received. Activation takes a few seconds: reload the page.")) : null, note, title, place)));
 }
