@@ -5,6 +5,8 @@ import { api } from '../core/cloud/api.ts';
 
 export function initHome(chrome) {
 const $=i=>document.getElementById(i);
+/* La politique du site interdit l'envoi direct d'un formulaire : la demande passe dans l'adresse. */
+$('demander')?.addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,v=f.demande.value.trim();location.assign(f.dataset.vers+(v?'?demande='+encodeURIComponent(v):''))});
 /* ---------- carrousel ---------- */
 const rail=$('rail');let pos=0,hold=false,until=0;
 const half=()=>rail.children[S.length].offsetLeft-rail.children[0].offsetLeft||1e9;

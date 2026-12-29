@@ -24,7 +24,7 @@ export async function access(pack) {
 }
 /** Ouvre la suite, après paiement s'il le faut. `pic` rend l'image de ce que la personne veut garder. Rend vrai quand tout est débloqué. Le serveur décide. */
 export async function unlock(pack, reason, pic) {
-  if (!await signIn(t(`Votre Pass sera gardé dans votre compte. Rien n’est payé à cette étape : le prix est de ${prix()}, une seule fois.`, `Your Pass is kept in your account. Nothing is paid at this step: the price is ${prix()}, once.`), pic)) return false;
+  if (!await signIn(t(`Votre Pass sera gardé dans votre compte. Rien n’est payé à cette étape : le prix est de ${prix()}, une seule fois.`, `Your Pass is kept in your account. Nothing is paid at this step: the price is ${prix()}, once.`), pic, true)) return false;
   for (;;) {
     try { await api('/packs/open', { method: 'POST', body: { pack } }); await me(true); return true }
     catch (e) { if (e.code !== 'plan_required') throw e; await me(true) }
@@ -33,7 +33,7 @@ export async function unlock(pack, reason, pic) {
 }
 /** Demande à l'IA du serveur (`edge/ai/<tâche>.ts`). Rend { full, result } : `full` faux = seulement un début. null si la personne renonce. */
 export async function askAi(task, input) {
-  if (!await signIn(t('Connectez-vous pour que l’IA écrive avec vous. Le compte est gratuit.', 'Sign in so the AI can write with you. The account is free.'))) return null;
+  if (!await signIn(t('Connectez-vous pour que l’IA écrive avec vous. Le compte est gratuit.', 'Sign in so the AI can write with you. The account is free.'), undefined, true)) return null;
   try { return await api('/ai/pack/' + task, { method: 'POST', body: { lang: lang() ? 'en' : 'fr', input } }) }
   catch (e) {
     if (e.code === 'plan_required') { await needPlus(t('Vos essais gratuits du mois sont utilisés. Le Pass Cutova ouvre tout.', 'You have used this month’s free tries. The Cutova Pass opens everything.')); return null }
@@ -68,7 +68,7 @@ export async function nudge(o) {
   // la carte annoncée arrive à l'écran : la fenêtre s'efface, sinon elle couvrirait ses boutons
   const io = o.card && new IntersectionObserver(l => l.some(e => e.isIntersecting) && end(), { threshold: .25 });
   const end = () => { io?.disconnect(); el.remove() }, el = h('aside.pk-n', { role: 'status' }, o.pics?.length ? h('span.pk-p', { 'aria-hidden': 'true' }, o.pics) : null, h('div', h('b', sceau(), o.title), h('p', o.text), s === 'open' ? null : gros(), h('small', cout(s))), h('button.pill', { type: 'button', onclick: () => { end(); o.act() } }, o.go), ibtn(I.x, t('Non merci', 'No thanks'), end));
-  document.querySelector('.toast:not(.bad)')?.remove(); document.body.append(el); io?.observe(o.card); return el;
+  document.querySelector('.toast:not(.bad)')?.remove(); document.body.append(el); [o.card].flat().forEach(e => e && io?.observe(e)); return el;
 }
 /** Marque « Aperçu » posée sur une toile tant que le pack est fermé. */
 export function mark(c) {

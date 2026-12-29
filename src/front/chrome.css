@@ -19,6 +19,7 @@ a:hover>.im img,a:focus-visible>.im img{transform:scale(1.06)}
 .bar{display:flex;align-items:center;gap:clamp(20px,3vw,44px);height:72px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:23px;letter-spacing:-.04em}
 #nav{display:flex;align-self:stretch;gap:clamp(16px,2.2vw,32px)}
+#nav a{display:flex;align-items:center;font-weight:550}#nav a:hover{color:var(--blue)}
 #nav button{position:relative;font-weight:550}
 #nav button::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--blue);transform:scaleX(0);transition:transform .35s var(--ease)}
 #nav button[aria-expanded=true]{color:var(--blue)}#nav button[aria-expanded=true]::after{transform:none}
@@ -84,6 +85,6 @@ a:hover>.im img,a:focus-visible>.im img{transform:scale(1.06)}
 /* lien « Tarifs » de l'en-tête, et du menu sur téléphone */
 svg.pass{flex:none;width:22px;height:17px}
 #prix{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;font-weight:650;white-space:nowrap}#prix b{padding:3px 9px;border-radius:9px;background:var(--menu);font-size:15px}#prix:hover span{text-decoration:underline;text-underline-offset:4px}
-@media(max-width:1280px){#prix b{display:none}}@media(max-width:1200px){#head #prix{padding:0 8px}}@media(max-width:560px){#prix span{display:none}#head #prix{width:40px;padding:0;justify-content:center}}@media(max-width:400px){#head:not(.in-tool *) .logo{font-size:0;gap:0}}
+@media(max-width:1440px){#find span{display:none}#find{width:44px;padding:0;justify-content:center;border-radius:50%}}@media(max-width:1280px){#prix b{display:none}}@media(max-width:1200px){#head #prix{padding:0 8px}}@media(max-width:560px){#prix span{display:none}#head #prix{width:40px;padding:0;justify-content:center}}@media(max-width:400px){#head:not(.in-tool *) .logo{font-size:0;gap:0}}
 .m-prix{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-weight:700;font-size:19px;letter-spacing:-.02em;border-top:1px solid var(--line)}.m-prix span{font-weight:500;font-size:16px;color:var(--soft)}
 .m-prix em{display:flex;align-items:center;gap:10px;font-style:normal}

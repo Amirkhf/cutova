@@ -55,6 +55,8 @@ export interface EdgeEnv {
   GOOGLE_CLIENT_ID?: string;
   /** Google OAuth 2.0 client secret. Secret CF Pages : GOOGLE_CLIENT_SECRET. */
   GOOGLE_CLIENT_SECRET?: string;
+  /** Adresse d'essai seulement (jamais dans [vars] de production) : "1" ouvre le Pass sans paiement, dans le seul navigateur qui le demande. */
+  ESSAI?: string;
   /** URL canonique du site (ex. "https://cutova.app"). Déjà dans [vars] wrangler.toml. */
   SITE_URL?: string;
 }

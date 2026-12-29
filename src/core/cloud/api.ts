@@ -22,7 +22,7 @@ export async function api<T>(path: string, { method = "GET", body, raw }: { meth
   return data as T;
 }
 
-export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; /** Fin du Pass (Unix ms), 0 sans Pass. */ until: number; gift: { pack: string; until: number } | null; /** Centimes. */ prices: Record<"30" | "365", number>; ai: boolean; reserve: boolean; verified: boolean; password: boolean; mail: boolean; session: string }
+export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; /** Fin du Pass (Unix ms), 0 sans Pass. */ until: number; gift: { pack: string; until: number } | null; /** Centimes. */ prices: Record<"30" | "365", number>; ai: boolean; reserve: boolean; verified: boolean; password: boolean; mail: boolean; session: string; /** Adresse d'essai : le Pass s'ouvre sans payer. */ essai?: boolean }
 
 let account: Promise<Account | null> | null = null;
 /** Compte connecté, ou null. Une seule demande par page. */

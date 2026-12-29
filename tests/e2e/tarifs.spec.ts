@@ -11,7 +11,7 @@ test("Tarifs : prix, liens et conditions d'accord entre eux", async ({ page }) =
   await expect(page).toHaveURL(/\/fr\/tarifs\/$/);
   await expect(page.locator(".ta-on")).toContainText("29,90");
   await expect(page.locator(".ta-on")).toContainText("Remboursé sous 14 jours");
-  await expect(page.locator(".ta-s")).toHaveCount(6);
+  await expect(page.locator(".ta-s")).toHaveCount(9);
   for (const path of ["/fr/tarifs/", "/fr/conditions/", "/fr/confidentialite/", "/pricing/", "/terms/"]) {
     await page.goto(path);
     const text = await page.locator("body").innerText();
@@ -26,7 +26,7 @@ test("téléphone : les tarifs sont dans le menu, rien ne dépasse", async ({ pa
   await page.goto("/fr/tarifs/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.locator("#burger").click();
-  await expect(page.locator(".m-prix")).toContainText("4,99");
+  await expect(page.locator(".m-prix").last()).toContainText("4,99");
 });
 
 test("invitation : prénoms changés, la fête assortie se montre une fois avec son prix", async ({ page }) => {

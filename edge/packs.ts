@@ -2,7 +2,7 @@
 import { first, HttpError, json, readJson, signedIn, type Ctx, type UserCtx } from "./http.ts";
 import type { D1Database } from "./types.ts";
 
-export const PACKS = ["photo", "fete", "cv", "video", "courrier", "pdf"] as const;
+export const PACKS = ["photo", "fete", "cv", "video", "courrier", "pdf", "assistant"] as const;
 export type Pack = (typeof PACKS)[number];
 export const isPack = (v: unknown): v is Pack => PACKS.includes(v as Pack);
 

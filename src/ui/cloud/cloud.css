@@ -162,3 +162,26 @@
   .cl-duo .cl-pic { grid-row: 1 / 4; }
   .cl-duo .cl-pic > * { max-height: 420px; }
 }
+
+/* Présentation du Pass, après la création du compte. */
+.wl { width: min(960px, calc(100vw - 24px)); }
+.wl .cl-in { gap: 22px; padding: 32px 32px 0; }
+.wl h2 { max-width: 25ch; font-size: clamp(25px, 3.2vw, 36px); line-height: 1.04; letter-spacing: -0.045em; }
+.wl-l { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; margin: 0; padding: 0; list-style: none; }
+.wl-l img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; object-position: 50% 30%; margin-bottom: 10px; border-radius: 16px; }
+.wl-l h3 { margin: 0 0 3px; font-size: 18px; line-height: 1.2; letter-spacing: -0.02em; }
+.wl-l p { color: var(--color-text-secondary); font-size: 15px; line-height: 1.4; }
+.wl-b { position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 28px; margin: 0 -32px; padding: 16px 32px 20px; border-top: 1px solid var(--color-border-subtle); background: var(--color-surface); }
+.wl-e { display: grid; } .wl-e strong { font-size: 44px; line-height: 1; letter-spacing: -0.05em; } .wl-e span { font-weight: 600; }
+.wl-a { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.wl-a .btn { min-height: 52px; padding: 0 24px; }
+.wl-b .cl-sure, .wl-b .cl-note { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .wl .cl-in { gap: 16px; padding: 22px 18px 0; }
+  .wl-l { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .wl-l li { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; }
+  .wl-l img { aspect-ratio: 4 / 3; margin: 0; border-radius: 12px; }
+  .wl-b { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 -18px; padding: 12px 18px 14px; }
+  .wl-e { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; } .wl-e strong { font-size: 34px; }
+  .wl-a .btn-primary { flex: 1; } .wl-a .cl-text { flex: 1 0 100%; min-height: 32px; text-align: center; } .wl-b .cl-sure { font-size: 14px; }
+}

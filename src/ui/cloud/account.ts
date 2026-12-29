@@ -4,6 +4,8 @@ import { isFrench, tr } from "../../i18n/tr.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
 import { PASS } from "../../front/views.js";
+import { NB_PREMIUM } from "../../front/premium.js";
+import { newAccount, welcome } from "./welcome.ts";
 import "./cloud.css";
 
 const here = (): string => location.pathname + location.search;
@@ -155,6 +157,7 @@ export function signInForm(onIn: () => void, { page = false, start = "signup", t
       }
       const got = await api<{ code?: string }>("/auth/password", { method: "POST", body: { action: now, email: email.value, key: await accountKey(email.value, password.value), code: now === "reset" ? token : code.value, lang } });
       const account = await me(true);
+      if (now === "signup") newAccount();
       if (now === "signup" && account?.mail) {
         checkMail(tr("Une dernière chose", "One last thing"), [tr("Ouvrez l'e-mail envoyé à ", "Open the email sent to "), h("strong", {}, account.email), tr(" et touchez le bouton pour confirmer votre adresse.", " and tap the button to confirm your address.")],
           () => api("/auth/confirm", { method: "POST", body: { lang } }), tr("Continuer", "Continue"), onIn);
@@ -199,21 +202,27 @@ function picture(pic?: Pic): HTMLElement | null {
   return box;
 }
 
-/** Demande une connexion ; vrai si la personne est connectée à la fin. */
-export async function signIn(reason: string, pic?: Pic): Promise<boolean> {
+/** Demande une connexion ; vrai si la personne est connectée à la fin. `buying` : le Pass est déjà proposé, on ne le présente pas une deuxième fois. */
+export async function signIn(reason: string, pic?: Pic, buying = false): Promise<boolean> {
   if (await me()) return true;
-  return modal<boolean>(tr("Se connecter", "Sign in"), (done) => [picture(pic), h("h2", {}, tr("Se connecter ou créer un compte", "Sign in or create an account")), h("p", {}, reason), signInForm(() => done(true))], false);
+  const ok = await modal<boolean>(tr("Se connecter", "Sign in"), (done) => [picture(pic), h("h2", {}, tr("Se connecter ou créer un compte", "Sign in or create an account")), h("p", {}, reason), signInForm(() => done(true))], false);
+  await welcome(buying);
+  return ok || !!(await me());
 }
 
 export const PLUS_LIST = [
-  tr("La suite faite pour vous : annonce, fête, candidature, vidéo, courrier et dossier PDF", "The rest done for you: listing, party, job application, video, letters and PDF dossier"),
-  tr("Modifier les projets que l'on partage avec vous", "Edit the projects people share with you"),
-  tr("5 Go pour vos projets au lieu de 100 Mo", "5 GB for your projects instead of 100 MB"),
+  tr("Le CV et la lettre adaptés à chaque offre", "The resume and letter adapted to every job"),
+  tr("L'assistant IA : rapport de stage, carte de visite, affiche", "The AI assistant: internship report, business card, poster"),
+  tr(`${NB_PREMIUM.cv} modèles de CV et ${NB_PREMIUM.lettre} de lettre réservés`, `${NB_PREMIUM.cv} resume and ${NB_PREMIUM.lettre} letter templates only with the Pass`),
+  tr("9 décors et 8 portraits pro pour vos photos", "9 scenes and 8 professional portraits for your photos"),
+  tr("La fête assortie, les sous-titres vidéo, le courrier et le dossier PDF", "The matching party set, video captions, letters and PDF dossier"),
+  tr("5 Go au lieu de 100 Mo, et les projets partagés à modifier", "5 GB instead of 100 MB, and shared projects you can edit"),
 ];
 
 /** Ouvre la page de paiement de Stripe. `tab` : onglet déjà ouvert au clic, pour ne pas perdre le travail en cours. */
 export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365" = "30", tab: Window | null = null): Promise<void> {
-  const { url } = await api<{ url: string }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: { plan } });
+  const { url, essai } = await api<{ url: string; essai?: boolean }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: { plan } });
+  if (essai) { tab?.close(); location.assign(`${isFrench ? "/fr/compte/" : "/account/"}?plus=ok`); return; }
   // Seule adresse extérieure possible : celle de Stripe.
   if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) throw new Error("payment");
   if (tab) tab.location.href = url; else location.assign(url);
@@ -222,6 +231,7 @@ export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365
 /** Le symbole du Pass, le même que dans tout le site. */
 function passIcon(): HTMLElement { const s = h("span.cl-ps"); s.innerHTML = PASS; return s; }
 
+export const SURE = tr("Payé une seule fois. Pas d'abonnement. Remboursé sous 14 jours.", "Paid once. No subscription. Refunded within 14 days.");
 const euros = (cents: number): string => prix(cents, !isFrench);
 /** Choix du Pass. `paid` : appelé dès que le paiement est arrivé ; la page de paiement s'ouvre alors dans un autre onglet. */
 export function plusBox(account: Account | null, paid?: () => void): HTMLElement {
@@ -236,18 +246,19 @@ export function plusBox(account: Account | null, paid?: () => void): HTMLElement
   const look = async () => { if (!buy.isConnected) { clearInterval(watch); return; } if ((await me(true))?.plan === "plus") { clearInterval(watch); paid?.(); } };
   const buy = h("button.btn.btn-primary", { type: "button", onclick: () => {
     buy.disabled = true;
+    if (account?.essai && paid) { void api("/billing/checkout", { method: "POST", body: { plan } }).then(() => me(true)).then(paid, () => { buy.disabled = false; }); return; }
     const tab = paid ? window.open("", "_blank") : null;
     goToPayment("checkout", plan, tab).then(() => { if (!tab) return; note.textContent = tr("Le paiement est ouvert dans un autre onglet. Cette page se débloque toute seule après.", "Payment is open in another tab. This page unlocks by itself afterwards."); buy.disabled = false; clearInterval(watch); watch = window.setInterval(() => void look(), 4000); },
       () => { tab?.close(); buy.disabled = false; note.textContent = tr("Le paiement ne s'ouvre pas pour l'instant. Rien n'a été débité.", "Payment will not open right now. Nothing was charged."); });
   } });
   buy.disabled = !open;
   say();
-  return h("div.cl-plus", {}, h("div.cl-passes", {}, ...choices.map(([, b]) => b)), buy, h("p.cl-sure", {}, tr("Payé une seule fois. Pas d'abonnement. Remboursé sous 14 jours.", "Paid once. No subscription. Refunded within 14 days.")), note, list);
+  return h("div.cl-plus", {}, h("div.cl-passes", {}, ...choices.map(([, b]) => b)), buy, h("p.cl-sure", {}, account?.essai ? tr("Adresse d'essai : le bouton ouvre le Pass, rien n'est débité.", "Trial address: the button opens the Pass, nothing is charged.") : SURE), note, list);
 }
 
 /** Propose le Pass au moment où il sert, sans jamais bloquer le travail en cours. Vrai si l'accès est ouvert à la fin. */
 export async function needPlus(reason: string, pic?: Pic): Promise<boolean> {
-  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord : votre Pass sera lié à votre compte.", "Sign in first: your Pass will be tied to your account."), pic))) return false;
+  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord : votre Pass sera lié à votre compte.", "Sign in first: your Pass will be tied to your account."), pic, true))) return false;
   const account = await me();
   if (account?.plan === "plus") return true;
   return modal<boolean>(tr("Pass Cutova", "Cutova Pass"), (done) => [picture(pic), h("h2.cl-t", {}, passIcon(), tr("Pass Cutova", "Cutova Pass")), h("p", {}, reason), plusBox(account, () => done(true))], false, pic ? ".cl-duo" : "");

@@ -5,6 +5,7 @@ import { h, saveFile } from "../dom.ts";
 import { tr, isFrench } from "../../i18n/tr.ts";
 import { imgSrc, nm, tool as current, url } from "../../front/views.js";
 import { linkToken, modal, passwordField, plusBox, signInForm } from "./account.ts";
+import { welcome } from "./welcome.ts";
 import { localCard, localProjects } from "./local-projects.ts";
 import type { Kind } from "./project-bar.ts";
 import "./cloud.css";
@@ -54,10 +55,11 @@ export async function mountAccount(root: HTMLElement): Promise<void> {
   }
   if (!account) { const start = new URLSearchParams(location.search).get("mode") === "login" ? "login" : "signup"; signedOut(root, { start }); return; }
   const query = new URLSearchParams(location.search);
-  if (query.has("mode")) history.replaceState(null, "", location.pathname);
+  if (query.has("mode") || query.has("vue")) history.replaceState(null, "", location.pathname);
   if (query.get("plus") === "ok") view = "profile";
   const [{ projects }, { active_sessions }, devices] = await Promise.all([api<{ projects: Project[] }>("/projects"), api<{ active_sessions: Session[] }>("/auth/export"), deviceCreations()]);
   signedIn(root, account, projects, active_sessions, devices);
+  void welcome(query.get("vue") === "pass");
 }
 
 async function confirmAddress(token: string): Promise<void> {
@@ -71,7 +73,7 @@ async function confirmAddress(token: string): Promise<void> {
 
 function signedOut(root: HTMLElement, options: { start: "login" | "signup" | "reset"; token?: string; email?: string; lead?: string }, confirm = ""): void {
   // La page est rechargée une fois connecté : l'en-tête montre alors le compte. La confirmation doit d'abord dire son résultat.
-  const done = () => { if (confirm) void confirmAddress(confirm).then(() => me(true)).then(() => mountAccount(root)); else { history.replaceState(null, "", location.pathname); location.reload(); } };
+  const done = () => { if (confirm) void confirmAddress(confirm).then(() => me(true)).then(() => mountAccount(root)); else { history.replaceState(null, "", location.pathname + (view === "profile" ? "?vue=pass" : "")); location.reload(); } };
   const wall = h("div.ac-wall", { aria: { hidden: "true" } }, h("div", {}, ...WALL.map((column) => h("div", {}, ...column.map((n) => h("img", { src: `/app/modeles/${lang}/${n}.webp`, alt: "", decoding: "async" }))))));
   root.replaceChildren(h("div.ac-split", {}, h("div.ac-side", {}, signInForm(done, { page: true, ...options })), wall), h("div.ac", {}, onDevice()));
 }

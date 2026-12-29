@@ -44,7 +44,7 @@
         {
           "h2": "Texts written with AI",
           "paragraphs": [
-            "These features only run when you click them. Our AI provider, Anthropic, then receives only what is needed: for a resume, the text of the job ad and the content of your resume, without your name, contact details or photo; for an item listing, a reduced copy of the photo of the item; for a letter, the problem you describe, with the email addresses and phone numbers we detect removed. Do not write names or sensitive details in it. We do not keep these texts or photos on our servers, only the number of uses this month."
+            "These features only run when you click them. Our AI provider, Anthropic, then receives only what is needed: for a resume, the text of the job ad and the content of your resume, without your name, contact details or photo; for an item listing, a reduced copy of the photo of the item; for a letter, the problem you describe, with the email addresses and phone numbers we detect removed; for the assistant, your request, with the same details removed. A photo added to the assistant stays on your device. Do not write names or sensitive details in it. We do not keep these texts or photos on our servers, only the number of uses this month."
           ]
         },
         {
@@ -140,7 +140,7 @@
         {
           "h2": "Textes écrits avec l'IA",
           "paragraphs": [
-            "Ces fonctions ne se lancent que si vous cliquez dessus. Notre prestataire d'IA, Anthropic, reçoit alors seulement ce qu'il faut : pour un CV, le texte de l'offre et le contenu de votre CV, sans votre nom, vos coordonnées ni votre photo ; pour une annonce, une copie réduite de la photo de l'objet ; pour un courrier, le problème que vous racontez, sans les adresses e-mail et les numéros de téléphone que nous repérons. N'y écrivez pas de nom ni d'information sensible. Nous ne gardons ni ces textes ni ces photos sur nos serveurs, seulement le nombre d'utilisations du mois."
+            "Ces fonctions ne se lancent que si vous cliquez dessus. Notre prestataire d'IA, Anthropic, reçoit alors seulement ce qu'il faut : pour un CV, le texte de l'offre et le contenu de votre CV, sans votre nom, vos coordonnées ni votre photo ; pour une annonce, une copie réduite de la photo de l'objet ; pour un courrier, le problème que vous racontez, sans les adresses e-mail et les numéros de téléphone que nous repérons ; pour l'assistant, votre demande, sans ces mêmes coordonnées. Une photo ajoutée à l'assistant reste sur votre appareil. N'y écrivez pas de nom ni d'information sensible. Nous ne gardons ni ces textes ni ces photos sur nos serveurs, seulement le nombre d'utilisations du mois."
           ]
         },
         {

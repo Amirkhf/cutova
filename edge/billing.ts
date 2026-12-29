@@ -20,6 +20,14 @@ export async function plusUntil(db: D1Database, userId: string, now: number): Pr
 export { PLANS };
 export const canPay = (env: EdgeEnv): boolean => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 
+/** Adresse d'essai : le Pass s'ouvre sans payer. Impossible sur cutova.app, même si la variable y était posée par erreur. */
+export const essai = (env: EdgeEnv): boolean => env.ESSAI === "1" && /^https:\/\/[\w-]+\.cutova\.pages\.dev\/?$/.test(env.SITE_URL ?? "");
+/** Fin du Pass d'essai, gardée dans un cookie de cette adresse et jamais en base. */
+export const essaiUntil = (env: EdgeEnv, request: Request, now: number): number => {
+  const end = essai(env) ? Number(/(?:^|;\s*)essai_pass=(\d{13})(?:;|$)/.exec(request.headers.get("Cookie") ?? "")?.[1] ?? 0) : 0;
+  return end > now ? end : 0;
+};
+
 async function stripe<T>(env: EdgeEnv, path: string, form?: Record<string, string>, method = form ? "POST" : "GET"): Promise<T> {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, { method, headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) }, body: form && new URLSearchParams(form) });
   if (!res.ok) { console.error("stripe", path.split("/")[0], res.status); throw new HttpError(502, "payment_unavailable"); }
@@ -31,6 +39,12 @@ const payLimiter = new RateLimiter(20, 3_600_000);
 export async function billing(base: Ctx): Promise<Response> {
   if (base.request.method !== "POST") throw new HttpError(405, "method_not_allowed");
   const { user, env, db, path, now } = await signedIn(base);
+  if (essai(env) && path[0] === "checkout") {
+    const { plan } = await readJson(base.request, 500), days = PLANS[plan === "365" ? "365" : "30"].days;
+    const res = json({ essai: true });
+    res.headers.append("Set-Cookie", `essai_pass=${now + days * 864e5}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${days * 86400}`);
+    return res;
+  }
   if (!canPay(env)) throw new HttpError(503, "payment_not_configured");
   if (!payLimiter.allow(user.id, now)) throw new HttpError(429, "too_many");
   const home = `${siteUrl(env)}/${base.url.searchParams.get("lang") === "fr" ? "fr/compte/" : "account/"}`;

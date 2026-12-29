@@ -5,6 +5,7 @@ import { check, cleanInput } from "../../edge/ai-cv.ts";
 import { validSignature, webhook } from "../../edge/billing.ts";
 import { allowedImage, commonsFile, photos } from "../../edge/photos.ts";
 import { onRequest as ai } from "../../functions/api/ai/[[path]].ts";
+import { onRequest as meRoute } from "../../functions/api/auth/me.ts";
 import { onRequest as billing } from "../../functions/api/billing/[[path]].ts";
 import { testEnv } from "./edge-kit.ts";
 
@@ -62,6 +63,21 @@ describe("abonnement", () => {
     expect(sent).toContain(`client_reference_id=${user.id}`);
     expect((await k.call(billing, "POST", "/api/billing/checkout", {})).status).toBe(401);
   });
+  it("adresse d'essai : le Pass s'ouvre sans payer, sans rien écrire en base, et jamais sur cutova.app", async () => {
+    const pay = async (vars: Record<string, string>) => {
+      const k = testEnv(vars);
+      const { cookie } = await k.login("a@exemple.fr");
+      const site = vars.SITE_URL!;
+      const send = (path: string, method: string, c: string) => new Request(`${site}/api/${path}`, { method, headers: { Cookie: c, Origin: site, "X-Cutova": "1", "Content-Type": "application/json" }, ...(method === "POST" && { body: '{"plan":"30"}' }) });
+      const res = await billing({ request: send("billing/checkout", "POST", cookie), env: k.env, params: { path: ["checkout"] } } as never);
+      const pass = (res.headers.get("Set-Cookie") ?? "").split(";")[0];
+      const who = (c: string) => meRoute({ request: send("auth/me", "GET", c), env: k.env } as never).then((r) => r.json()) as Promise<{ plan: string }>;
+      return { status: res.status, plan: (await who(`${cookie}; ${pass || `essai_pass=${Date.now() + 1e9}`}`)).plan, without: (await who(cookie)).plan, rows: k.sql.prepare("SELECT COUNT(*) AS n FROM passes").get()?.n };
+    };
+    expect(await pay({ ESSAI: "1", SITE_URL: "https://essai-packs.cutova.pages.dev" })).toEqual({ status: 200, plan: "plus", without: "free", rows: 0 });
+    expect(await pay({ ESSAI: "1", SITE_URL: "https://cutova.app" })).toMatchObject({ status: 503, plan: "free" });
+    expect(await pay({ SITE_URL: "https://essai-packs.cutova.pages.dev" })).toMatchObject({ status: 503, plan: "free" });
+  });
   it("sans clés, le paiement est fermé", async () => {
     const k = testEnv();
     const { cookie } = await k.login("a@exemple.fr");
@@ -94,7 +110,7 @@ describe("réécriture de CV", () => {
     vi.stubGlobal("fetch", async (_: string, o: RequestInit) => { sent = String(o.body); return Response.json({ content: [{ type: "tool_use", input: { titre: "Conseillère", profil: "", skills: ["Vente"], exp: [] } }] }); });
     expect((await ask()).data.skills).toEqual(["Vente"]);
     expect(sent).not.toMatch(/secret@exemple|Martin/);
-    k.sql.prepare("UPDATE ai_usage SET count = 60").run();
+    k.sql.prepare("UPDATE ai_usage SET count = 200").run();
     expect((await ask()).status).toBe(429);
   });
   it("une panne ne coûte pas une demande", async () => {

@@ -2,7 +2,7 @@
 import { first, HttpError, json, readJson, run, signedIn, text, type Ctx } from "./http.ts";
 import { canOpen } from "./packs.ts";
 
-const PER_MONTH = 60;
+const PER_MONTH = 200;
 const MODEL = "claude-haiku-5-5";
 
 interface Row { a: string; b: string; c: string; d: string }

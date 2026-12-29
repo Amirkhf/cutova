@@ -105,6 +105,9 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
 
   const clearCtx = `__oauth_ctx=; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
+  // Compte créé à l'instant : la page d'arrivée présente le Pass, une seule fois.
+  if (user.created_at === now) returnTo += `${returnTo.includes("?") ? "&" : "?"}bienvenue=1`;
+
   const response = new Response(null, {
     status: 302,
     headers: { Location: returnTo, "Cache-Control": "no-store" },

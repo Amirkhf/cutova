@@ -58,7 +58,7 @@ export function photoPack({ root, side, stage, view, name, photo, cut }) {
     ouvert = await access('photo') === 'open'; const V = vig[quoi]; for (let i = 0; i < nb(); i++) { const s = await K().dessin(m, K().l[i], 320, 400); if (c !== last || V !== vig[quoi]) return; show(V[i], s) }
     if (ici >= 0) await choisir(ici); else await formats(); await page?.paint(); if (offert && !page) proposer();
   }, later = debounce(() => refresh().catch(e => { last = null; console.warn('pack', e) }), 400);
-  const proposer = () => nudge({ id: 'photo', pack: 'photo', title: quoi === 'portrait' ? t('Et en portrait pro\u00a0?', 'How about a pro portrait?') : t('C’est un objet à vendre\u00a0?', 'Is it something to sell?'), text: K().dit, pics: vig[quoi].slice(1, 4).map(c => mark(copie(c))), go: t('Voir en grand', 'See it larger'), act: () => { choisir(1).then(() => vue.scrollIntoView({ block: 'center' })).catch(fail) } });
+  const proposer = () => nudge({ id: 'photo', pack: 'photo', card: [card, vue], title: quoi === 'portrait' ? t('Et en portrait pro\u00a0?', 'How about a pro portrait?') : t('C’est un objet à vendre\u00a0?', 'Is it something to sell?'), text: K().dit, pics: vig[quoi].slice(1, 4).map(c => mark(copie(c))), go: t('Voir en grand', 'See it larger'), act: () => { choisir(1).then(() => vue.scrollIntoView({ block: 'center' })).catch(fail) } });
 
   /** Demande le texte : objet seul, sur blanc, 768 px au plus. Une toile réencodée ne garde aucune donnée de la photo d'origine. */
   async function write() {
