@@ -1,6 +1,6 @@
 /*
  * Design tokens — Cutova.
- * public/theme.js pose data-theme="dark" ou "light" sur <html> : choix de la personne, sinon réglage de l'appareil.
+ * public/theme.js pose data-theme="dark" ou "light" sur <html> : clair, sauf choix fait dans « Mon compte ».
  * Les feuilles (CV, rapport, lettre, facture, design, PDF) gardent les couleurs claires : l'export lit leurs couleurs.
  */
 

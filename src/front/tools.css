@@ -1,5 +1,5 @@
 [hidden]{display:none!important}
-.in-tool #lang,.in-tool .cta,.in-tool .foot{display:none}
+.in-tool .cta,.in-tool .foot{display:none}
 #tool{padding-block:clamp(18px,2.4vw,34px) 48px;min-height:calc(100dvh - 73px)}
 .t-head{display:flex;align-items:center;gap:14px;margin-bottom:clamp(16px,1.8vw,26px)}
 .t-head h1{position:static;margin:0;width:auto;font-size:clamp(27px,3vw,42px);line-height:1.05;letter-spacing:-.045em;font-weight:830}

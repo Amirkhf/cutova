@@ -3,7 +3,7 @@ import "./styles/base.css";
 import "./styles/site.css";
 import "./seo/seo.css";
 import "./ui/editors/editors.css";
-import { classicPath, HOME, resolveRoute, type Lang, type Tool } from "./catalog.ts";
+import { resolveRoute, type Lang, type Tool } from "./catalog.ts";
 import { initDropdowns } from "./ui/menu/dropdown.ts";
 import { headerHtml, toolPageHtml } from "./ui/site/views.ts";
 import { track } from "./core/analytics/analytics.ts";
@@ -36,12 +36,11 @@ export type Mount = (options: MountOptions) => HTMLElement;
 
 const route = resolveRoute(location.pathname);
 const { lang } = route;
-const languages = (["fr", "en"] as const).map((l) => ({ href: route.tool ? classicPath(route.tool, l) : HOME[l], label: l === "fr" ? "Français" : "English", lang: l, hreflang: l, current: l === lang }));
 
 /** Les pages publiées contiennent déjà leur HTML (seo/build.mjs) ; en dev, on le crée ici. */
 function ensureShell(html: string): void {
   const slot = document.querySelector("#site");
-  if (slot) slot.outerHTML = `${headerHtml(lang, languages, route.tool?.group)}${html}`;
+  if (slot) slot.outerHTML = `${headerHtml(lang, route.tool?.group)}${html}`;
   document.documentElement.lang = lang;
 }
 

@@ -103,20 +103,21 @@ test("l'accueil ne présente aucune violation axe", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("mode sombre : suit l'appareil, se change d'un clic, reste choisi, et les feuilles restent blanches", async ({ page }) => {
+test("mode clair pour tous, même sur un appareil réglé en sombre ; le choix sombre est gardé, et les feuilles restent blanches", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/fr/compte/");
   const html = page.locator("html");
-  const button = page.locator(".site-theme");
+  // L'ancien bouton de l'en-tête n'a plus d'effet : tout le monde repart du mode clair.
+  await page.addInitScript(() => localStorage.setItem("cutova-theme", "dark"));
+  for (const url of ["/fr/", "/fr/compte/", "/tools/", "/classic/fr/outils/facture-devis/"]) {
+    await page.goto(url);
+    await expect(html).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("#mode, #lang, .site-theme, .dd-lang")).toHaveCount(0);
+  }
+  await page.evaluate(() => localStorage.setItem("cutova-mode", "dark"));
+  await page.goto("/fr/compte/");
   await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("body")).toHaveCSS("color", "rgb(254, 254, 251)");
   await expect(page.locator(".btn-primary").first()).toHaveCSS("color", "rgb(255, 255, 255)");
-  await button.click();
-  await expect(html).toHaveAttribute("data-theme", "light");
-  await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "light");
-  await button.click();
   await page.goto("/classic/fr/outils/facture-devis/");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".inv")).toHaveCSS("background-color", "rgb(255, 255, 255)");

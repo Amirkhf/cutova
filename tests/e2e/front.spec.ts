@@ -31,7 +31,7 @@ const download = async (page: Page) => {
   return readFile(await file.path());
 };
 
-test("accueil : menus, familles d'outils, mode sombre, langue, Labo fermé sans compte", async ({ page }) => {
+test("accueil : menus, familles d'outils, ni mode ni langue dans l'en-tête, Labo fermé sans compte", async ({ page }) => {
   await page.goto("/fr/");
   await page.locator("#nav button").first().click();
   await expect(page.locator("#mega .menu a", { hasText: "Supprimer le fond" }).first()).toBeVisible();
@@ -41,12 +41,9 @@ test("accueil : menus, familles d'outils, mode sombre, langue, Labo fermé sans 
   await expect(page.locator("#mega")).toBeHidden();
   await page.locator('.cat[data-k="1"]').click();
   await expect(page.locator("#f1").getByRole("link", { name: "Signer un PDF" })).toBeVisible();
-  await page.locator("#mode").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("#mode, #lang")).toHaveCount(0);
   await expect(page.locator("#lab")).toHaveClass("off");
   await expect(page.locator(".gate").getByRole("link", { name: "Créer un compte" })).toHaveAttribute("href", "/fr/compte/?mode=signup");
-  await page.locator("#lang").click();
-  await page.waitForURL((u) => u.pathname === "/");
 });
 
 test("recherche de l'en-tête : outils et modèles en images, clavier, faute de frappe, toutes les pages", async ({ page }) => {

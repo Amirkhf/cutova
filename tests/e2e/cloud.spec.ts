@@ -163,6 +163,34 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   expect(bodies.join()).not.toMatch(/tramway|guitare|12345678/);
 });
 
+test("réglages du compte : sombre et anglais choisis, gardés sur tout le site, puis retour au clair et au français", async ({ browser }) => {
+  const page = await person(browser, "Zoé");
+  await page.goto(`${BASE}/fr/compte/`);
+  await page.getByRole("button", { name: "Réglages" }).click();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("button", { name: "Clair" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Sombre" }).click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Sombre" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "English" }).click();
+  await page.waitForURL(/\/account\//);
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/`);
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(`${BASE}/`);
+  await page.goto(`${BASE}/account/?vue=reglages`);
+  await page.getByRole("button", { name: "Light" }).click();
+  await page.getByRole("button", { name: "Français" }).click();
+  await page.waitForURL(/\/fr\/compte\//);
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/`);
+  await expect(page).toHaveURL(`${BASE}/fr/`);
+});
+
 test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mot de passe changé", async ({ page }) => {
   test.setTimeout(90_000);
   const id = randomUUID(), email = `${id}@test.fr`;

@@ -27,6 +27,9 @@ async function hreflangs(page: Page): Promise<Record<string, string>> {
   );
 }
 
+// « / » mène au français tant que l'anglais n'est pas choisi : ici on contrôle l'accueil anglais lui-même.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("cutova-langue", "en")));
+
 for (const { path, lang, hreflang, legal, index, count } of PAGES) {
   test(`SEO ${path} : langue, titre, description, canonical, hreflang réciproques, JSON-LD, h1`, async ({ page, request }) => {
     const external: string[] = [];
@@ -184,47 +187,28 @@ for (const [home, contact, label, sent, failed] of [["/fr/", "/fr/contact/", "No
   });
 }
 
-test("menu langue (archives) : 2 langues dans leur propre langue, langue active, même page dans l'autre langue", async ({ page }) => {
-  await page.goto("/classic/tools/remove-background/");
-  const trigger = page.locator(".site-header .dd-lang .dd-trigger").first();
-  await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  await trigger.click();
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  const links = page.locator("#dd-lang-panel a.dd-item");
-  await expect(links).toHaveText(["English", "Français"]);
-  await expect(page.locator('#dd-lang-panel a[aria-current="page"]')).toHaveAttribute("href", "/classic/tools/remove-background/");
-  await links.filter({ hasText: "Français" }).click();
-  await page.waitForURL((u) => u.pathname === "/classic/fr/outils/supprimer-fond-image/");
-});
-
-test("menus : clavier (flèches, Échap), clic en dehors, un seul ouvert, panneau dans l'écran à 360 px", async ({ page }) => {
+test("menus : clavier (flèches, Échap), clic en dehors, panneau dans l'écran à 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   for (const url of ["/classic/tools/remove-background/", "/classic/fr/outils/supprimer-fond-image/"]) {
     await page.goto(url);
     // Aucun débordement horizontal à 360 px (le bouton d'appel de l'en-tête est masqué sur mobile).
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
-    const lang = page.locator(".dd-lang .dd-trigger");
-    await lang.focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(lang).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator("#dd-lang-panel a.dd-item").first()).toBeFocused();
-    await page.keyboard.press("ArrowDown");
-    await expect(page.locator("#dd-lang-panel a.dd-item").nth(1)).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("ArrowUp");
-    await expect(page.locator("#dd-lang-panel a.dd-item").last()).toBeFocused();
-    const box = (await page.locator("#dd-lang-panel").boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(360);
-    await page.keyboard.press("Escape");
-    await expect(lang).toHaveAttribute("aria-expanded", "false");
-    await expect(lang).toBeFocused();
-    // Menu Outils (bouton « menu » sur mobile) : ouvre, ferme l'autre, se ferme au clic en dehors.
     const tools = page.locator(".dd-nav .dd-trigger");
-    await lang.click();
+    await tools.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(tools).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#dd-menu-panel a.dd-item").first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("#dd-menu-panel a.dd-item").nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.locator("#dd-menu-panel a.dd-item").last()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(tools).toHaveAttribute("aria-expanded", "false");
+    await expect(tools).toBeFocused();
+    // Le menu se ferme aussi au clic en dehors.
     await tools.click();
     await expect(tools).toHaveAttribute("aria-expanded", "true");
-    await expect(lang).toHaveAttribute("aria-expanded", "false");
     const toolsBox = (await page.locator(".dd-nav .dd-panel").boundingBox())!;
     expect(toolsBox.x).toBeGreaterThanOrEqual(0);
     expect(toolsBox.x + toolsBox.width).toBeLessThanOrEqual(360);
@@ -281,8 +265,9 @@ test("toutes les pages du sitemap : style du design system appliqué, en-tête v
   expect(failed).toEqual([]);
 });
 
-test("mode sombre sur toutes les sortes de pages quand le système est en sombre", async ({ browser }) => {
-  const context = await browser.newContext({ colorScheme: "dark" });
+test("mode sombre choisi : appliqué à toutes les sortes de pages", async ({ browser }) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => { localStorage.setItem("cutova-mode", "dark"); localStorage.setItem("cutova-langue", "en"); });
   const page = await context.newPage();
   for (const url of ["/", "/classic/tools/remove-background/", "/white-background/", "/fr/confidentialite/", "/stats/"]) {
     await page.goto(url);
