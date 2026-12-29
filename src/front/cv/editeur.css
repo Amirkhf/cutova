@@ -175,3 +175,5 @@ body:has(#cved,#dsed){overflow:hidden}body:has(#cved,#dsed) .cl-banner{position:
 .deux{background:var(--menu);border-radius:14px;padding:4px;margin-bottom:12px}.deux button{flex:1}.deux [aria-pressed=true]{background:var(--bg);font-weight:700}
 .lig legend{padding-right:120px;float:left;width:100%}.lig legend+*{clear:both}.lig .acts{position:absolute;right:0;top:-8px;display:flex}.acts button{width:38px;height:38px;display:grid;place-items:center;color:var(--soft)}.acts .u{width:17px;height:17px}.tri{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:8px}
 .f select{width:100%;height:46px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}}
+/* lettre : champs entre crochets à compléter (trous, editeur.js) */
+::highlight(trou){background-color:#ffe39a;color:#131113}

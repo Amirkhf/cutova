@@ -39,6 +39,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Packs Cutova Plus
 - « Vous en faites un, Cutova fait le reste » : le gratuit garde tous ses outils, le pack ajoute la suite toute faite. Socle : `src/front/packs/pack.js` (`packCard`, `access`, `unlock`, `askAi`, `mark`), un fichier par pack à côté. Serveur : `edge/packs.ts` (ouverture, premier pack offert 24 h), `edge/billing.ts` (Pass, paiement unique, prix dans `PLANS`), `edge/ai/run.ts` + une tâche par fichier. Table 0007 `passes`, `gifts`.
 - La carte du pack vient après le téléchargement gratuit, montre le vrai résultat avec le contenu de la personne, et ne promet que ce qui est prêt. Ni faux compte à rebours, ni case précochée. Toute donnée envoyée à l'IA est annoncée avant.
+- Pack « cv » (`packs/cv.js`, `edge/ai/cv.ts`) : panneau « Outils » du CV ; la note de correspondance reste gratuite, la lettre s'ouvre dans l'éditeur de lettre avec le style du CV. Pack « courrier » (`packs/courrier.js`, `edge/ai/courrier.ts`) : panneau « Courrier » de l'éditeur de lettre ; le serveur retire toute mention de loi et remet en champ `[entre crochets]` tout chiffre que la personne n'a pas donné. Le début montré avant l'ouverture est renvoyé avec la demande complète, pour que la lettre continue celle que la personne a lue. Les champs entre crochets sont surlignés à l'écran seulement.
 
 ## Modèle & licences
 - WebGPU : BiRefNet_lite (MIT). WASM : ormbg (Apache-2.0). Source unique : `src/core/model/models.json` (révision et SHA-256 figés).
