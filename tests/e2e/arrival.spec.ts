@@ -7,38 +7,36 @@ async function phone(browser: Browser, baseURL: string | undefined, locale: stri
   await context.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); // sinon la visite est écartée comme un essai
     navigator.sendBeacon = (_url, data) => {
-      if (location.pathname === "/" && /^fr/.test(navigator.language) && !document.referrer.startsWith(location.origin) && !localStorage.getItem("cutova-lang")) console.error("visite comptée deux fois"); void (data as Blob).text().then((b) => { (window as unknown as { sent: unknown[] }).sent = [...((window as unknown as { sent?: unknown[] }).sent ?? []), JSON.parse(b)]; }); return true; };
+      if (location.pathname === "/" && !document.referrer.startsWith(location.origin) && !localStorage.getItem("cutova-langue")) console.error("visite comptée deux fois"); void (data as Blob).text().then((b) => { (window as unknown as { sent: unknown[] }).sent = [...((window as unknown as { sent?: unknown[] }).sent ?? []), JSON.parse(b)]; }); return true; };
   });
   return context.newPage();
 }
 const sent = (page: Page) => page.evaluate(() => (window as unknown as { sent?: Record<string, string>[] }).sent ?? []);
 
-test("cutova.app s'ouvre en français sur un téléphone français, et le bouton EN est respecté", async ({ browser, baseURL }) => {
+for (const locale of ["fr-FR", "en-GB", "de-DE"]) {
+  test(`cutova.app s'ouvre en français, appareil réglé en ${locale} ; l'anglais choisi dans le compte est respecté`, async ({ browser, baseURL }) => {
+    const page = await phone(browser, baseURL, locale);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/fr\/$/);
+    await page.evaluate(() => localStorage.setItem("cutova-langue", "en"));
+    await page.goto("about:blank");
+    await page.goto("/");
+    await page.waitForTimeout(500);
+    expect(new URL(page.url()).pathname).toBe("/");
+    await page.context().close();
+  });
+}
+
+test("une page anglaise précise reste anglaise, et son logo mène à l'accueil anglais", async ({ browser, baseURL }) => {
   const page = await phone(browser, baseURL, "fr-FR");
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/fr\/$/);
-  await page.locator("#lang").click();
-  await expect(page).toHaveURL(/[^r]\/$/);
+  await page.goto("/tools/sign-pdf/");
   await page.waitForTimeout(500);
-  await expect(page).toHaveURL(/[^r]\/$/);
-  await page.goto("about:blank");
-  await page.goto("/");
+  expect(new URL(page.url()).pathname).toBe("/tools/sign-pdf/");
+  await page.locator("#head .logo").click();
+  await page.waitForURL((u) => u.pathname === "/");
   await page.waitForTimeout(500);
   expect(new URL(page.url()).pathname).toBe("/");
   await page.context().close();
-});
-
-test("les autres langues gardent l'anglais, et une page anglaise précise reste anglaise", async ({ browser, baseURL }) => {
-  const en = await phone(browser, baseURL, "en-GB");
-  await en.goto("/");
-  await en.waitForTimeout(500);
-  expect(new URL(en.url()).pathname).toBe("/");
-  await en.context().close();
-  const fr = await phone(browser, baseURL, "fr-FR");
-  await fr.goto("/tools/sign-pdf/");
-  await fr.waitForTimeout(500);
-  expect(new URL(fr.url()).pathname).toBe("/tools/sign-pdf/");
-  await fr.context().close();
 });
 
 for (const [name, app, referer, source] of [

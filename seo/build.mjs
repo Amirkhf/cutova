@@ -144,7 +144,7 @@ async function main() {
         toolPath: toolPath(toolById("remove-bg"), locale),
         page: { ...page, trademark: doc.id === "remove-bg-alternative", noCta: ["legal", "contact"].includes(doc.type), email: doc.email },
         breadcrumb,
-        header: front.headerHtml(L(locale), { other: doc.locales[locale === "fr" ? "en" : "fr"]?.path }),
+        header: front.headerHtml(L(locale)),
         footer: front.footerHtml(L(locale)),
         assets: pageAssets,
       });
@@ -179,7 +179,7 @@ async function main() {
     const alternates = Object.entries(paths).map(([l, p]) => ({ hreflang: site.locales[l].hreflang, href: url(p) }));
     const xDefault = url(paths.en);
     const head = headTags({ title, description, canonical, alternates, xDefault, ogLocale: site.locales[locale].ogLocale, siteName: site.brand, jsonLd, image });
-    await writeApp({ ...page, locale, path: paths[locale], assets: files, footer, head: hidden ? head.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex,nofollow" />') : head, header: header ?? front.headerHtml(L(locale), { home: first, other: paths[locale === "fr" ? "en" : "fr"] }) });
+    await writeApp({ ...page, locale, path: paths[locale], assets: files, footer, head: hidden ? head.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex,nofollow" />') : head, header: header ?? front.headerHtml(L(locale), { home: first }) });
     if (!hidden) (first ? homeEntries : sitemap).push({ locale, loc: canonical, alternates, xDefault });
   };
   const app = (locale, name, address, description) => webApplicationLd({ name, url: address, description, inLanguage: locale });
@@ -224,8 +224,7 @@ async function main() {
       // Archive de l'ancien éditeur : ouvre les projets et les liens de partage déjà créés.
       if (tool.mode === "word") continue; // outil né après l'ancien éditeur
       const old = pathsOf((l) => classicPath(tool, l));
-      const languages = ["en", "fr"].map((l) => ({ href: old[l], hreflang: l, lang: l, label: site.locales[l].languageName, code: l.toUpperCase(), current: l === locale }));
-      await publish({ paths: old, locale, hidden: true, header: siteHeader(locale, languages, tool.group), footer: footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) }), assets: classicAssets, main: toolPageHtml(tool, locale), title: `${text.name} | Cutova`, description: text.desc, jsonLd: [] });
+      await publish({ paths: old, locale, hidden: true, header: siteHeader(locale, tool.group), footer: footerHtml({ brand: site.brand, legal: linksOf(locale, ["legal"]) }), assets: classicAssets, main: toolPageHtml(tool, locale), title: `${text.name} | Cutova`, description: text.desc, jsonLd: [] });
     }
   }
   // Adresse inconnue : Cloudflare Pages renvoie ce fichier avec le code 404.

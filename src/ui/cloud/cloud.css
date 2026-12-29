@@ -88,6 +88,7 @@
 .ac-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px 0; border-top: 1px solid var(--line); }
 .ac-row > div { flex: 1 1 220px; overflow-wrap: anywhere; }
 .ac-row > :is(button, form) { flex: none; }
+.ac-row > .ac-pair { flex: 0 1 260px; margin: 0; }
 .ac-row strong { font-size: 18px; }
 .ac-plan { display: grid; gap: 14px; margin-top: 26px; padding: 26px; border-radius: 22px; background: var(--menu); }
 .ac-plan > div { display: grid; justify-items: start; gap: 14px; max-width: 460px; }

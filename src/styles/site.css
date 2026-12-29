@@ -3,12 +3,6 @@
 /* Une seule couleur de marque pour tout le site : --g (texte, icône) et --g-soft (fond). */
 :is(.g-image, .g-pdf, .g-doc, .g-design, .g-video) { --g: var(--color-accent); --g-soft: var(--color-tile); }
 
-/* Bouton clair / sombre (public/theme.js) : la lune en clair, le soleil en sombre. */
-.site-theme { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-border-subtle); border-radius: 50%; background: none; cursor: pointer; }
-.site-theme:hover { border-color: var(--color-border-strong); }
-.site-theme path:last-child, [data-theme="dark"] .site-theme path:first-child { display: none; }
-[data-theme="dark"] .site-theme path:last-child { display: inline; }
-
 /* ── En-tête ────────────────────────────────────────────────────────────── */
 .site-header {
   position: relative;
