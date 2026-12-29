@@ -19,7 +19,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Dégradés : `gradient.js`, un seul réglage (couleurs, droit ou rond, direction) pour l'éditeur de design et le fond d'une photo détourée. Le fond de page passe par `gradientTransform` : fabric ne sait pas le mesurer en pourcentage. `paint` (`design-more.js`) colore un élément ou les formes d'un groupe.
 - « Continuer avec ce fichier » : `suite-list.js` (quels outils proposer, selon l'outil quitté, le poids et le nombre de pages), `suite.js` (fenêtre), `carry` et `relay` (`core.js` : `save` donne le fichier à la fenêtre au lieu de le télécharger). Le fichier passe par le Labo (`lab.hand`, `?open=`), plusieurs à la fois avec `plus`. Le bouton est posé par `layout` sous `.side > .pill.main` ; `data-step` l'enlève quand ce bouton ne donne pas encore de fichier.
 - Suites d'outils : `design-more.js` (réglages, calques, PPTX, vidéo, GIF, photos), `docs-more.js` (`clean()`, CV Word, lettres), `pdf-word.js`, `video-more.js` (vitesse, fondus, rendu).
-- Éditeur vidéo : `src/front/video/` : `studio.js` (écran, deux pistes vidéo, panneaux, reprise), `dessin.js` (une seule image, à l'écran comme à l'export), `sortie.js` (MP4, GIF, son), `capture.js` (voix, caméra, écran), `contenu.js` (modèles, textes, éléments), `studio.css` (tout sous `#vided`). Pas de sous-titres automatiques : aucun modèle vocal choisi.
+- Éditeur vidéo : `src/front/video/` : `studio.js` (écran, deux pistes vidéo, panneaux, reprise), `dessin.js` (une seule image, à l'écran comme à l'export), `sortie.js` (MP4, GIF, son), `capture.js` (voix, caméra, écran), `contenu.js` (modèles, textes, éléments), `studio.css` (tout sous `#vided`). Sous-titres automatiques : dans le pack Vidéo seulement.
 - Safari et iPhone : pas de `ctx.filter` (flous, effets) : toujours `drawWith` (`canvas-filter.js`). Pas d'écriture WebP : `canWebp()`. Base locale : passer par `ask` (`core.js`), une écriture laissée ouverte bloque la page suivante. TikTok, Instagram et autres applis ignorent les téléchargements : `inapp.js` montre le fichier. Tests : `tests/e2e/phone.spec.ts`, et `playwright.browsers.config.ts` pour WebKit et Firefox.
 - Éditeurs de design et « Texte et prix sur photo » : même présentation que le CV. `cv/coque.js` et `cv/coque.css` (barres, panneau, fenêtres, `#dsed`), `design.js` les remplit ; l'habillage commun avec le CV est dans `cv/editeur.css` sous `:is(#cved,#dsed)`. Une création peut avoir un nom (`nom`).
 - Compte : `online.js` branche `projectBar` sur les outils qui posent `C.live` (documents, QR, graphiques, designs). Type serveur `app:<outil>`, adresses `?online=` et `#n=`. Tout contenu reçu passe par `safe-state.js` : y ajouter chaque nouveau champ qui est une liste ou un objet. Labo : créations de l'appareil (IndexedDB `cutova`) et projets en ligne.
@@ -39,9 +39,11 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Packs Cutova Plus
 - « Vous en faites un, Cutova fait le reste » : le gratuit garde tous ses outils, le pack ajoute la suite toute faite. Socle : `src/front/packs/pack.js` (`packCard`, `access`, `unlock`, `askAi`, `mark`), un fichier par pack à côté. Serveur : `edge/packs.ts` (ouverture, premier pack offert 24 h), `edge/billing.ts` (Pass, paiement unique, prix dans `PLANS`), `edge/ai/run.ts` + une tâche par fichier. Table 0007 `passes`, `gifts`.
 - La carte du pack vient après le téléchargement gratuit, montre le vrai résultat avec le contenu de la personne, et ne promet que ce qui est prêt. Ni faux compte à rebours, ni case précochée. Toute donnée envoyée à l'IA est annoncée avant.
+- Pack Vidéo : `packs/video.js` (écran posé sur l'éditeur, ouvert après le premier téléchargement), `packs/video-montage.js` (formats, débuts, couvertures : des projets ordinaires dérivés du montage). Limite : 10 minutes, 3 sur téléphone. État gardé dans `vid-k-<projet>`.
+- Voix : `src/core/speech/` (Whisper en WASM dans un worker, fermé à la fin). La langue doit être nette (plus de 50 %), sinon « aucune parole » : sans cela, Whisper invente du texte sur de la musique.
 
 ## Modèle & licences
-- WebGPU : BiRefNet_lite (MIT). WASM : ormbg (Apache-2.0). Source unique : `src/core/model/models.json` (révision et SHA-256 figés).
+- WebGPU : BiRefNet_lite (MIT). WASM : ormbg (Apache-2.0). Voix : Whisper small, base sur téléphone (Apache-2.0). Source unique : `src/core/model/models.json` (révision et SHA-256 figés).
 - Interdits : BRIA RMBG 1.4 / 2.0, `@imgly/background-removal`, GPL / AGPL sans accord écrit. Détail : `LICENSES.md`. Contrôle : `npm run check:licenses`.
 - Photos, sons, musiques : `public/photos/SOURCES.md`, `public/sounds/SOURCES.md`, `public/backgrounds/SOURCES.md`.
 
@@ -96,7 +98,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - Polices des feuilles PDF : paquets @fontsource v5 (fichiers `.woff`) ; la v6 n'a que du woff2, que fontkit ne sait pas réduire.
 - Les photos cherchées en ligne passent par notre serveur : la CSP reste fermée et l'adresse IP du visiteur n'est pas transmise.
 - Pas de faux connecteurs : Drive, Dropbox et iCloud passent par le sélecteur de fichiers du téléphone ou de l'ordinateur.
-- Pas de voix de synthèse ni de transcription automatique : aucun modèle sous licence claire n'est encore choisi.
+- Pas de voix de synthèse : aucun modèle sous licence claire n'est encore choisi.
 
 ## Mesures
 - À refaire avant la mise en ligne : Lighthouse et temps de détourage sur du matériel réel (anciennes mesures dans l'historique).
