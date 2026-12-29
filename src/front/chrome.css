@@ -62,7 +62,7 @@ a:hover>.im img,a:focus-visible>.im img{transform:scale(1.06)}
 @media(max-width:980px){#nav{display:none}#burger{display:grid;align-content:center}}
 @media(max-width:520px){.bar{gap:4px;height:64px}.end{gap:2px}.cta{display:none}#mega.list #megain{height:calc(100dvh - 65px)}}
 /* nombre de colonnes : la CSP interdit les styles écrits dans le HTML */
-[data-n="2"]{--n:2}[data-n="3"]{--n:3}[data-n="4"]{--n:4}[data-n="6"]{--n:6}
+[data-n="2"]{--n:2}[data-n="3"]{--n:3}[data-n="4"]{--n:4}[data-n="5"]{--n:5}[data-n="6"]{--n:6}
 .foot{background:#131113;color:#fff}
 .foot .w{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;padding-block:30px;font-size:16px}
 .foot .logo{margin-right:auto}.foot a:not(.logo){padding:10px 0;color:#b4bba6}.foot a:hover{color:#fff}

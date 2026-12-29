@@ -29,7 +29,7 @@ export async function assemble(pages) { // [{s,i,rot}] vers un nouveau PDF
   for (const p of pages) { if (!p.s) { d.addPage(p.size); continue } const l = got.get(p.s), [, c] = l.splice(l.findIndex(q => q[0] === p.i), 1)[0]; if (p.rot) c.setRotation(degrees((c.getRotation().angle + p.rot + 360) % 360)); d.addPage(c) } return d.save();
 }
 const PAPER = { a4: [595.28, 841.89], a3: [841.89, 1190.55], a5: [419.53, 595.28], letter: [612, 792] };
-async function fromImages(files, o) {
+export async function fromImages(files, o) {
   const { PDFDocument } = await L(), d = await PDFDocument.create(), mm = 72 / 25.4, per = +o.per || 1; let sheet, at = 0;
   for (const f of files) {
     let b, im; const c = f.c || await toCanvas(f, 5000), jpg = f.type === 'image/jpeg' && !f.rot; if (jpg && c.width <= 5000) { try { const raw = await f.arrayBuffer(); if (!exifRot(raw)) im = await d.embedJpg(raw) } catch { } }

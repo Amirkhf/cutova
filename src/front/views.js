@@ -11,10 +11,10 @@ export const img=(slug,L,lazy=1)=>`<img src="${imgSrc(slug,L)}" width="546" heig
 
 /* ---------- outils : [fr, slug fr, en, slug en] ---------- */
 export const C=[
-{cols:4,n:['Photo','Photo'],best:[0,0],g:[
- [['Retoucher','Edit'],['Supprimer le fond','supprimer-fond-image','Remove background','remove-background'],['Améliorer une photo','ameliorer-photo','Enhance a photo','enhance-photo'],['Flouter une zone','flouter-photo','Blur an area','blur-photo']],
+{cols:5,n:['Photo','Photo'],best:[0,0],g:[
+ [['Retoucher','Edit'],['Supprimer le fond','supprimer-fond-image','Remove background','remove-background'],['Améliorer une photo','ameliorer-photo','Enhance a photo','enhance-photo'],['Flouter une zone','flouter-photo','Blur an area','blur-photo'],['Photo à colorier','photo-a-colorier','Coloring page from photo','coloring-page']],
  [['Redimensionner','Resize'],['Agrandir une image','agrandir-image','Upscale an image','upscale-image'],['Compresser une image','compresser-image','Compress an image','compress-image'],['Convertir et redimensionner','convertir-image','Convert and resize','convert-image']],
- [['Vendre','Sell'],['Texte et prix sur photo','ajouter-texte-photo','Text and price on photo','add-text-to-photo'],['Logo transparent','logo-transparent','Transparent logo','transparent-logo']]]},
+ [['Vendre','Sell'],['Texte et prix sur photo','ajouter-texte-photo','Text and price on photo','add-text-to-photo'],['Photo avec mesures','photo-avec-mesures','Photo with measurements','photo-measurements'],['Logo transparent','logo-transparent','Transparent logo','transparent-logo']]]},
 {cols:6,n:['PDF','PDF'],best:[1,0],g:[
  [['Assembler','Arrange'],['Fusionner des PDF','fusionner-pdf','Merge PDFs','merge-pdf'],['Diviser un PDF','diviser-pdf','Split a PDF','split-pdf'],['Tourner et trier un PDF','organiser-pdf','Rotate and sort a PDF','organize-pdf'],['Filigrane et numéros','filigrane-pdf','Watermark and numbers','watermark-pdf']],
  [['Compléter','Complete'],['Signer un PDF','signer-pdf','Sign a PDF','sign-pdf'],['Écrire sur un PDF','ecrire-sur-pdf','Write on a PDF','edit-pdf'],['Protéger un PDF','proteger-pdf','Protect a PDF','protect-pdf'],['Déverrouiller un PDF','deverrouiller-pdf','Unlock a PDF','unlock-pdf']],
@@ -27,7 +27,7 @@ export const C=[
  [['Imprimer','Print'],['Créer une affiche','creer-affiche','Create a poster','poster-maker'],['Flyer A5','creer-flyer','A5 flyer','flyer-maker'],['Invitation','creer-invitation','Invitation','invitation-maker'],['Diplôme et attestation','creer-diplome','Certificate','certificate-maker'],['Carte de visite','carte-de-visite','Business card','business-card-maker']],
  [['Présenter','Present'],['Présentation','creer-presentation','Presentation','presentation-maker'],['Créer un graphique','creer-graphique','Create a chart','chart-maker'],['Code QR','code-qr','QR code','qr-code-generator'],['Miniature YouTube','miniature-youtube','YouTube thumbnail','youtube-thumbnail-maker'],['Bannière YouTube','banniere-youtube','YouTube banner','youtube-banner-maker'],['Bannière LinkedIn','banniere-linkedin','LinkedIn banner','linkedin-banner-maker']]]},
 {cols:4,n:['Vidéo','Video'],best:[0,0],g:[
- [['Monter','Edit'],['Montage vidéo','montage-video','Video editor','video-editor'],['Couper une vidéo','couper-video','Trim a video','trim-video'],['Vidéo verticale','video-verticale','Vertical video','vertical-video'],['Sous-titrer une vidéo','sous-titrer-video','Add subtitles','add-subtitles']],
+ [['Monter','Edit'],['Montage vidéo','montage-video','Video editor','video-editor'],['Couper une vidéo','couper-video','Trim a video','trim-video'],['Couper les silences','couper-silences','Remove silences','remove-silences'],['Vidéo verticale','video-verticale','Vertical video','vertical-video'],['Sous-titrer une vidéo','sous-titrer-video','Add subtitles','add-subtitles']],
  [['Exporter','Export'],['Compresser une vidéo','compresser-video','Compress a video','compress-video'],['Vidéo en GIF','video-en-gif','Video to GIF','video-to-gif'],['Extraire le son','extraire-audio-video','Extract audio','extract-audio']]]}];
 export const TOOLS=C.flatMap(c=>c.g.flatMap(g=>g.slice(1)));
 export const url=(t,L)=>`${INDEX[L]}${t[L*2+1]}/`, nm=(t,L)=>t[L*2], tool=slug=>TOOLS.find(t=>t[3]===slug);

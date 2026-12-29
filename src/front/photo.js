@@ -210,4 +210,4 @@ function profile(root, { k, doc }) {
   }
   start();
 }
-export default { 'remove-background': removeBg, 'upscale-image': upscale, 'compress-image': compressImg, 'convert-image': convertImg, 'blur-photo': flouter, 'enhance-photo': ameliorer, 'transparent-logo': logo, 'transparent-signature': signature, 'profile-photo': profile };
+export default { 'remove-background': removeBg, 'upscale-image': upscale, 'compress-image': compressImg, 'convert-image': convertImg, 'blur-photo': flouter, 'enhance-photo': ameliorer, 'photo-measurements': async (root, ctx) => (await import('./mesures.js')).mesures(root, ctx), 'coloring-page': async (root, ctx) => (await import('./coloriage.js')).coloriage(root, ctx), 'transparent-logo': logo, 'transparent-signature': signature, 'profile-photo': profile };
