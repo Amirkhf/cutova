@@ -1,5 +1,7 @@
 import { api, me, type Account, type ApiError } from "../../core/cloud/api.ts";
 import { euros as prix, PLANS } from "../../core/cloud/prix.ts";
+import { track } from "../../core/analytics/analytics.ts";
+import { pageOf } from "../../core/analytics/schema.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
@@ -222,7 +224,8 @@ export const PLUS_LIST = [
 /** Ouvre la page de paiement de Stripe. `tab` : onglet déjà ouvert au clic, pour ne pas perdre le travail en cours. */
 export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365" = "30", tab: Window | null = null): Promise<void> {
   const { url, essai } = await api<{ url: string; essai?: boolean }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: { plan } });
-  if (essai) { tab?.close(); location.assign(`${isFrench ? "/fr/compte/" : "/account/"}?plus=ok`); return; }
+  if (kind === "checkout") track({ type: "pay_open", page: pageOf(location.pathname), tool: "pass" });
+  if (essai) { tab?.close(); location.assign(`${isFrench ? "/fr/compte/" : "/account/"}pass/?plus=ok`); return; }
   // Seule adresse extérieure possible : celle de Stripe.
   if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) throw new Error("payment");
   if (tab) tab.location.href = url; else location.assign(url);
@@ -236,7 +239,7 @@ const euros = (cents: number): string => prix(cents, !isFrench);
 /** Choix du Pass. `paid` : appelé dès que le paiement est arrivé ; la page de paiement s'ouvre alors dans un autre onglet. */
 export function plusBox(account: Account | null, paid?: () => void): HTMLElement {
   const note = h("p.cl-note", { role: "status" });
-  const list = h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x)));
+  const list = h("details.cl-all", {}, h("summary", {}, tr("Tout ce que le Pass ouvre", "Everything the Pass opens")), h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x))));
   const open = !!account?.canPay, prices = account?.prices ?? { 30: PLANS["30"].cents, 365: PLANS["365"].cents };
   let plan: "30" | "365" = "30";
   const say = () => { buy.textContent = !open ? tr("Le paiement ouvre bientôt", "Payment opens soon") : `${tr("Payer", "Pay")} ${euros(prices[plan])}`; choices.forEach(([id, b]) => b.setAttribute("aria-pressed", String(id === plan))); };

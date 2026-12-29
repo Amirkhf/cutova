@@ -10,7 +10,7 @@ const D = {
   look: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/>',
   help: '<path d="M20 12a8 8 0 0 1-11.500 7.200L4 20l.9-4.400A8 8 0 1 1 20 12Z"/><path d="M9 10.500h6M9 13.500h4"/>',
   tools: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><path d="M16.750 13.500v6.500M13.500 16.750H20"/>',
-  plus: '<path d="M15 4 9 20M5 8h6M8 5v6M14 16h6"/>',
+  plus: '<path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4Z"/><path d="m14 6-4 12"/>',
   install: '<path d="M12 4v10M8 10.500l4 4 4-4M5 19h14"/>',
   out: '<path d="M14 5V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-1M10 12h11M17.500 8.500 21 12l-3.500 3.500"/>',
   next: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>', ok: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
@@ -34,7 +34,7 @@ export function openMenu(button, account, avatar, L, install) {
   box.innerHTML = `<div class="cm-main" role="menu" aria-label="${t('Mon compte', 'My account')}">
    <a class="cm-me" role="menuitem" tabindex="-1" href="${pageUrl('profile', L)}">${avatar}<span><b>${esc(account.name || t('Mon compte', 'My account'))}</b><small>${esc(account.email)}</small></span></a><hr>
    ${link('user', t('Mon compte', 'My account'), pageUrl('profile', L))}${link('tune', t('Paramètres', 'Settings'), pageUrl('plan', L))}${sub('look', SUBS.look[0], 'look')}${sub('help', SUBS.help[0], 'help')}${sub('tools', SUBS.tools[0], 'tools')}<hr>
-   ${link('plus', account.plan === 'plus' ? 'Cutova Plus' : t('Découvrir Cutova Plus', 'Discover Cutova Plus'), pageUrl('plan', L))}<hr>
+   ${link('plus', account.plan === 'plus' ? t('Mon Pass Cutova', 'My Cutova Pass') : t('Prendre le Pass Cutova', 'Get the Cutova Pass'), pageUrl('plan', L))}<hr>
    ${install ? act('install', t('Installer Cutova', 'Install Cutova'), 'install') : ''}${act('out', t('Se déconnecter', 'Log out'), 'out')}<p class="cm-no" role="status"></p></div><div class="cm-sub" role="menu" hidden></div>`;
   document.body.append(box);
   const main = box.firstElementChild, side = box.lastElementChild, items = m => [...m.querySelectorAll('[role^=menuitem]')];

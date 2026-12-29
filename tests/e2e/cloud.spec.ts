@@ -296,7 +296,7 @@ test("menu du compte : clavier, sous-menus, téléphone, axe", async ({ browser 
 
   for (const dark of [true, false]) for (const contrast of [false, true]) {
     await page.evaluate(([d, c]) => fetch("/api/auth/me", { method: "PATCH", headers: { "X-Cutova": "1", "Content-Type": "application/json" }, body: JSON.stringify({ prefs: { mode: d ? "dark" : "light", contrast: c, motion: "reduce" } }) }), [dark, contrast]);
-    for (const path of ["fr/compte", "fr/compte/profil", "fr/compte/securite", "fr/compte/accessibilite", "account/subscription"]) for (const width of [360, 768, 1024, 1440]) {
+    for (const path of ["fr/compte", "fr/compte/profil", "fr/compte/securite", "fr/compte/accessibilite", "account/pass"]) for (const width of [360, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${BASE}/${path}/`);
       await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast ? "more" : "normal");

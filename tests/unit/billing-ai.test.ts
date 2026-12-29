@@ -78,6 +78,25 @@ describe("abonnement", () => {
     expect(await pay({ ESSAI: "1", SITE_URL: "https://cutova.app" })).toMatchObject({ status: 503, plan: "free" });
     expect(await pay({ SITE_URL: "https://essai-packs.cutova.pages.dev" })).toMatchObject({ status: 503, plan: "free" });
   });
+  it("rétractation : remboursé une fois, dans les 14 jours, et seulement son propre Pass", async () => {
+    const k = testEnv(PAY), now = Date.now(), sent: [string, RequestInit][] = [];
+    const { user, cookie } = await k.login("a@exemple.fr"), other = await k.login("b@exemple.fr");
+    const pass = (id: string, who: string, age: number) => k.sql.prepare("INSERT INTO passes VALUES (?, ?, ?, ?, ?)").run(`cs_${id}`, who, `pi_${id}`, now + 1e9, now - age * 864e5);
+    pass("vieux", user.id, 20);
+    vi.stubGlobal("fetch", async (u: string, o: RequestInit) => { sent.push([u, o]); return Response.json({ id: "re_1" }); });
+    const ask = (c: string) => k.call(billing, "POST", "/api/billing/withdraw", { cookie: c, body: { lang: "fr" } });
+    expect((await ask(cookie)).status).toBe(404);
+    pass("neuf", user.id, 2);
+    expect((await ask(other.cookie)).status).toBe(404);
+    expect(sent).toHaveLength(0);
+    expect((await ask(cookie)).status).toBe(200);
+    expect(sent[0]![0]).toContain("/refunds");
+    expect(String(sent[0]![1].body)).toContain("payment_intent=pi_neuf");
+    expect((await ask(cookie)).status).toBe(404);
+    expect(sent).toHaveLength(1);
+    expect(k.sql.prepare("SELECT until FROM passes WHERE payment_intent = 'pi_neuf'").get()?.until).toBe(0);
+    expect(k.sql.prepare("SELECT count FROM visit_events WHERE type = 'pass_refunded'").get()?.count).toBe(1);
+  });
   it("sans clés, le paiement est fermé", async () => {
     const k = testEnv();
     const { cookie } = await k.login("a@exemple.fr");

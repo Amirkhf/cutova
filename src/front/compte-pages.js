@@ -6,7 +6,7 @@ export const GROUPS = [
     ['access', 'accessibilite', 'accessibility', 'Accessibilité', 'Accessibility', '<circle cx="12" cy="5" r="2"/><path d="M4 9h16M12 9v6M8 21l4-6 4 6"/>'],
   ] },
   { n: ['Paramètres', 'Settings'], pages: [
-    ['plan', 'abonnement', 'subscription', 'Abonnement', 'Subscription', '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>'],
+    ['plan', 'pass', 'pass', 'Mon Pass', 'My Pass', '<path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4Z"/><path d="m14 6-4 12"/>'],
   ] },
 ];
 const ROOT = ['/fr/compte/', '/account/'];

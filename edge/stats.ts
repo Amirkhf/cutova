@@ -139,6 +139,8 @@ function top(rows: Row[], type: string, key: keyof Row, limit = 10): { key: stri
   return [...map].map(([k, count]) => ({ key: k, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)).slice(0, limit);
 }
 
+const PASS_STEPS = ["offer_view", "offer_click", "pay_open", "pass_paid", "pass_refunded"] as const;
+
 export function aggregate(rows: Row[], period: Period, now: number, since: string | null = null) {
   const { current, previous } = periodRanges(period, now);
   const inRange = (r: Row, range: DayRange) => r.day >= range.start && r.day <= range.end;
@@ -169,6 +171,10 @@ export function aggregate(rows: Row[], period: Period, now: number, since: strin
     pages: pagesOf(cur),
     paths: pathsOf(cur),
     tools: top(cur, "tool_used", "tool"),
+    /** Le chemin du Pass, du premier regard au remboursement. */
+    pass: PASS_STEPS.map((key) => ({ key, count: sum(cur, (r) => r.type === key) })),
+    offersSeen: top(cur, "offer_view", "tool"),
+    offersClicked: top(cur, "offer_click", "tool"),
     formats: top(cur, "download", "format"),
     langs: top(cur, "page_view", "lang"),
     sources: top(cur.filter(arrived), "page_view", "source", SOURCES.length),

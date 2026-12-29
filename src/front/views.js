@@ -76,7 +76,7 @@ export const footerHtml=L=>`<footer class="foot"><div class="w">
 export const homeHtml=L=>`<main id="top">
 <section class="hero w">
  <div class="mark" aria-hidden="true"><span>Cutova</span><span>Cutova</span></div>
- <h1><b>${tt(L,"Tout pour créer et retoucher, gratuitement.","Everything to create and edit, for free.")}</b> <span>${tt(L,"50 outils photo, PDF, documents, design et vidéo. Sans compte.","50 photo, PDF, document, design and video tools. No account.")}</span></h1>
+ <h1><b>${tt(L,"Tout pour créer et retoucher, gratuitement.","Everything to create and edit, for free.")}</b> <span>${tt(L,`${TOOLS.length} outils photo, PDF, documents, design et vidéo. Sans compte.`,`${TOOLS.length} photo, PDF, document, design and video tools. No account.`)}</span></h1>
 </section>
 
 <section class="stage" aria-label="${tt(L,"Aperçu des outils","Tool preview")}"><div id="rail">${rail(L)}</div>

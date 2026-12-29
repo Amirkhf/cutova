@@ -139,7 +139,7 @@ test("export et suppression : réglages, photo et Google compris", async () => {
 
 test("adresses des pages de réglages", () => {
   expect(pageUrl("security", 0)).toBe("/fr/compte/securite/");
-  expect(pageUrl("plan", 1)).toBe("/account/subscription/");
+  expect(pageUrl("plan", 1)).toBe("/account/pass/");
   for (const [key] of PAGES) for (const L of [0, 1]) expect(pageAt(pageUrl(key, L))).toBe(key);
   expect(pageAt("/fr/compte/")).toBeUndefined();
 });
