@@ -1,9 +1,10 @@
 /** GET /api/auth/me — retourne l'utilisateur de la session courante.
- *  PATCH /api/auth/me — met à jour le nom de l'utilisateur. */
+ *  PATCH /api/auth/me — met à jour le nom et les réglages (`prefs`, seuls les champs envoyés changent). */
 import { getSessionUser, getSessionTokenFromRequest, isSameOriginRequest } from "../../../edge/auth.ts";
 import { canPay, isPlus } from "../../../edge/billing.ts";
 import { canProveEmail, LIMITS, usedBytes } from "../../../edge/projects.ts";
 import { first, HttpError, readJson, text } from "../../../edge/http.ts";
+import { checkPrefs } from "../../../edge/prefs.ts";
 import type { D1Database, EdgeEnv, PagesContext, User } from "../../../edge/types.ts";
 
 function json(data: unknown, status = 200): Response {
@@ -16,8 +17,9 @@ function json(data: unknown, status = 200): Response {
 /** Ce que l'écran doit savoir du compte. La formule est relue en base à chaque fois. */
 async function profile(db: D1Database, env: EdgeEnv, user: User, now: number) {
   const plus = await isPlus(db, user.id, now);
-  const own = await first<{ has: number }>(db, "SELECT password_hash IS NOT NULL AS has FROM users WHERE id = ?", user.id);
-  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), price: env.PLUS_PRICE_LABEL ?? "", ai: !!env.AI_API_KEY, reserve: canProveEmail(env), verified: !!user.verified, password: !!own?.has, mail: !!env.RESEND_API_KEY, session: user.session ?? "" };
+  const own = await first<{ has: number; prefs: string; photo: string }>(db, "SELECT password_hash IS NOT NULL AS has, prefs, photo FROM users WHERE id = ?", user.id);
+  const google = await first<{ email: string }>(db, "SELECT email FROM linked_accounts WHERE user_id = ? AND provider = 'google'", user.id);
+  return { id: user.id, email: user.email, name: user.name, created_at: user.created_at, plan: plus ? "plus" : "free", used: await usedBytes(db, user.id), quota: LIMITS[plus ? "plus" : "free"].total, canPay: canPay(env), price: env.PLUS_PRICE_LABEL ?? "", ai: !!env.AI_API_KEY, reserve: canProveEmail(env), verified: !!user.verified, password: !!own?.has, mail: !!env.RESEND_API_KEY, session: user.session ?? "", prefs: JSON.parse(own?.prefs ?? "{}") as unknown, photo: own?.photo.split("/").pop() ?? "", google: google?.email ?? "", googleOpen: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) };
 }
 
 async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise<Response> {
@@ -37,8 +39,10 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
     let body: Record<string, unknown>;
     try { body = await readJson(request, 2000); } catch (e) { return json({ error: "invalid_json" }, e instanceof HttpError ? e.status : 400); }
     const name = typeof body.name === "string" ? text(body.name, 100) : user.name;
-    await env.DB.prepare("UPDATE users SET name = ?, updated_at = ? WHERE id = ?")
-      .bind(name, now, user.id)
+    let prefs: Record<string, unknown> = {};
+    if (body.prefs !== undefined) try { prefs = checkPrefs(body.prefs); } catch { return json({ error: "invalid_prefs" }, 400); }
+    await env.DB.prepare("UPDATE users SET name = ?, prefs = json_patch(prefs, ?), updated_at = ? WHERE id = ?")
+      .bind(name, JSON.stringify(prefs), now, user.id)
       .run();
     return json(await profile(env.DB, env, { ...user, name }, now));
   }

@@ -1,6 +1,6 @@
 /*
  * Design tokens — Cutova.
- * public/theme.js pose data-theme="dark" ou "light" sur <html> : clair, sauf choix fait dans « Mon compte ».
+ * public/theme.js pose data-theme="dark" ou "light" sur <html> : clair, sauf choix de la personne.
  * Les feuilles (CV, rapport, lettre, facture, design, PDF) gardent les couleurs claires : l'export lit leurs couleurs.
  */
 
@@ -155,10 +155,30 @@
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-fast: 0ms;
-    --duration-base: 0ms;
-    --duration-slow: 0ms;
-  }
+/* Réglage « Réduire les animations », ou celui de l'appareil : public/theme.js. */
+:root[data-motion="reduce"] {
+  --duration-fast: 0ms;
+  --duration-base: 0ms;
+  --duration-slow: 0ms;
+}
+
+/* Réglage « Contraste renforcé » : au moins 7:1 pour le texte. */
+:root[data-contrast="more"] {
+  --color-text-secondary: #3d4438;
+  --color-accent: #3d4a30;
+  --color-success: #0a4d3c;
+  --color-error: #8a1a14;
+  --color-warn-ink: #5e3200;
+  --color-border-strong: #131113;
+  --color-border-subtle: #6b7260;
+}
+:root[data-theme="dark"][data-contrast="more"] {
+  --color-text-secondary: #d6dcca;
+  --color-accent: #fefefb;
+  --color-fill: #4a553e;
+  --color-success: #8ff0cc;
+  --color-error: #ffb3ab;
+  --color-warn-ink: #ffe0b0;
+  --color-border-strong: #fefefb;
+  --color-border-subtle: #9aa390;
 }

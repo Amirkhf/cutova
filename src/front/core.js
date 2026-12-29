@@ -3,6 +3,7 @@ import { tool as toolOf, url as toolUrl, nm as toolName } from './views.js';
 import { track } from '../core/analytics/analytics.ts';
 import { FORMATS, pageOf } from '../core/analytics/schema.ts';
 import { choices } from './suite-list.js';
+import { messageTime } from '../core/prefs.ts';
 export const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
 export const t = (fr, en) => lang() ? en : fr;
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -166,7 +167,7 @@ export const zip = async files => { // [[nom, blob]] ; noms dédoublonnés
 };
 
 /* ---- messages ---- */
-export function toast(m, bad, more) { document.querySelector('.toast')?.remove(); const e = h('div.toast' + (bad ? '.bad' : ''), { role: 'status' }, m, more); document.body.append(e); setTimeout(() => e.remove(), more ? 12e3 : bad ? 6500 : 3500) }
+export function toast(m, bad, more) { document.querySelector('.toast')?.remove(); const time = messageTime(more ? 12e3 : bad ? 6500 : 3500), stay = time === Infinity, e = h('div.toast' + (bad ? '.bad' : '') + (stay ? '.stay' : ''), { role: 'status' }, m, more, stay && !more?.querySelector?.('.ib') && h('button.toast-x', { type: 'button', 'aria-label': t('Fermer', 'Close'), onclick: () => e.remove() }, '×')); document.body.append(e); if (!stay) setTimeout(() => e.remove(), time) }
 /**
  * « Continuer avec ce fichier » (suite.js). `on` : quand il est posé, `save` lui donne le fichier au lieu de le télécharger.
  * `via` : outils déjà passés sur le fichier ouvert, à ne plus proposer.
@@ -305,14 +306,15 @@ export function drag(el, down) {
 }
 /* cadre de recadrage posé sur l'image ; renvoie l'image coupée (`cadre` : la partie gardée, de 0 à 1), ou null */
 export const RATIOS = () => [['0', t('Libre', 'Free')], ['1', '1:1'], ['0.8', '4:5'], ['1.5', '3:2'], [String(16 / 9), '16:9'], ['0.5625', '9:16']];
-export function cropper(stage, src) {
+/** `ratio` : proportions imposées, sans choix à l'écran. */
+export function cropper(stage, src, ratio = 0) {
   return new Promise(done => {
     const pv = canvas(1, 1), small = fit(src, 1600); pv.width = small.width; pv.height = small.height; pv.getContext('2d').drawImage(small, 0, 0);
     const sf = h('div', pv), W = src.width, H = src.height, box = new Boxes(sf, { onchange: () => say() }), out = h('b'); let b;
     const lay = r => { b?.node.remove(); box.items = []; let w = .8, hh = .8; if (r) { const k = Math.min(.92 * W / r, .92 * H); hh = k / H; w = k * r / W } b = { x: (1 - w) / 2, y: (1 - hh) / 2, w, h: hh, el: h('div', { style: { position: 'absolute', inset: 0 } }), ratio: r || null }; box.add(b); b.node.classList.add('cropbox') };
     const rect = () => { const x = clamp(b.x, 0, 1), y = clamp(b.y, 0, 1); return { x: x * W, y: y * H, w: Math.max(1, (Math.min(1, b.x + b.w) - x) * W), h: Math.max(1, (Math.min(1, b.y + b.h) - y) * H) } }, say = () => { if (!b) return; const r = rect(); out.textContent = `${Math.round(r.w)} × ${Math.round(r.h)} px` };
-    const end = v => { e.remove(); done(v) }, e = h('div.busy.crop', h('div', h('div.view', sf), seg(t('Proportions', 'Ratio'), RATIOS(), '0', v => { lay(+v); say() }), out, h('div.row', btn(t('Annuler', 'Cancel'), () => end(null), '.alt'), btn(t('Recadrer', 'Crop'), () => { const r = rect(); end(Object.assign(crop(src, r), { cadre: { x: r.x / W, y: r.y / H, w: r.w / W, h: r.h / H } })) }))));
-    stage.append(e); lay(0); say();
+    const end = v => { e.remove(); done(v) }, e = h('div.busy.crop', h('div', h('div.view', sf), !ratio && seg(t('Proportions', 'Ratio'), RATIOS(), '0', v => { lay(+v); say() }), out, h('div.row', btn(t('Annuler', 'Cancel'), () => end(null), '.alt'), btn(t('Recadrer', 'Crop'), () => { const r = rect(); end(Object.assign(crop(src, r), { cadre: { x: r.x / W, y: r.y / H, w: r.w / W, h: r.h / H } })) }))));
+    stage.append(e); lay(ratio); say();
   });
 }
 /* quart de tour et miroir */

@@ -89,7 +89,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px}output{color:v
 }
 }
 #tool #cved{
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+:root[data-motion=reduce] *,:root[data-motion=reduce] *::before{animation:none!important;transition:none!important}
 }
 #tool :is(#cved,#dsed){
 #tb .ca{flex-direction:column;gap:3px}#tb .ca b{font-size:17px;font-weight:700}.ca i{width:22px;height:6px;border-radius:3px;box-shadow:0 0 0 1px var(--soft)}
@@ -128,7 +128,7 @@ mark{background:#d5dfa6;color:#131113;border-radius:4px;padding:0 3px}#panel .ct
 #cvrail .duo2{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;--duo:light-dark(#d3dca9,#566048)}.duo2 .d{fill:var(--duo);stroke:none}#cvrail [aria-pressed=true] .duo2{--duo:light-dark(#77855f,#b4c07f)}
 }
 #tool #cved{
-@media(prefers-reduced-motion:reduce){.cats svg.co,.cats span img{animation:none!important;transition:none!important}}
+:root[data-motion=reduce] .cats svg.co,:root[data-motion=reduce] .cats span img{animation:none!important;transition:none!important}
 .cn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:12px 10px;margin-left:-10px;border-radius:16px}.cn:hover{background:var(--menu)}.cn>span:nth-child(2){flex:1}.cn b,.cn small{display:block}.cn small{font-size:13.5px;line-height:1.35;color:var(--soft)}.cn em{font-style:normal;font-weight:600;font-size:14px;display:flex;align-items:center;gap:4px;flex:none;border:1px solid var(--line);border-radius:11px;padding:8px 12px}.cn em.on{border-color:transparent;background:#e4e9c8;color:#131113}.cn em .u{width:14px;height:14px}
 .glo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.glo button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;border-radius:13px;background:var(--menu);font-weight:600}.glo b{font-size:20px;line-height:1}.glo .sw{width:22px;height:22px;border-radius:50%}
 .ort{background:var(--menu);border-radius:16px;padding:15px 16px;margin:4px 0 14px}.ort p{margin:4px 0 12px;color:var(--soft);line-height:1.4}#modal .ort .cta{margin:6px 0 0;height:44px}.oh{display:flex;justify-content:space-between;align-items:center;font-size:17px}.oh .pl{margin:0}.ort.bon{display:flex;gap:9px;align-items:center;padding:12px 16px}
@@ -146,7 +146,7 @@ mark{background:#d5dfa6;color:#131113;border-radius:4px;padding:0 3px}#panel .ct
 .an-flotte{animation:flotte 2.600s ease-in-out infinite}.an-bat{animation:bat 1.200s ease-in-out infinite}.an-tourne,.tr{animation:tourne 7s linear infinite;transform-origin:50% 50%}.tr{transform-box:view-box}.an-salue{animation:salue 1.600s ease-in-out infinite;transform-origin:60% 85%}.an-rebond{animation:rebond 1.100s cubic-bezier(.3,0,.5,1) infinite alternate}.an-cligne{animation:cligne 1.500s ease-in-out infinite}
 .trace{stroke-dasharray:100;animation:trace 2.400s ease-in-out infinite}.onde{transform-origin:50% 50%;animation:onde 2.400s ease-out infinite}.eq{transform-origin:50% 50%;transform-box:fill-box;animation:eq .900s ease-in-out infinite alternate}.o1{animation-delay:-.8s}.o2{animation-delay:-1.600s}.o3{animation-delay:-.3s}.o4{animation-delay:-.6s}
 
-@media(prefers-reduced-motion:reduce){.el *,.it *{animation:none!important}}
+:root[data-motion=reduce] .el *,:root[data-motion=reduce] .it *{animation:none!important}
 
 .chk{background:none}.pl{font-style:normal}.w{width:auto;max-width:none;margin:0}input,textarea{min-height:0;box-shadow:none}.find input,.sz input,.gens input{border:0;background:none;padding:0;height:auto}.find input{width:auto}.sz input{width:36px;flex:none}.any input{width:100%;height:100%;padding:0}img{max-width:none}
 }

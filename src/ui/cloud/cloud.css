@@ -49,26 +49,94 @@
 
 /* Page courte : le pied de page reste en bas de l'écran. */
 #account { min-height: calc(100dvh - 178px); }
+@media (min-width: 981px) { #account { min-height: calc(100dvh - 105px); } }
 
-/* Page « Mon compte », connecté : menu à gauche, contenu à droite. */
+/* Page « Mes créations ». */
 .ac { width: min(1320px, 100% - clamp(32px, 7vw, 96px)); margin: 0 auto; padding: 40px 0 80px; }
 .ac:not(:has(> :not([hidden]))) { display: none; }
-.ac h2 { margin: 0 0 20px; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -0.045em; line-height: 1.05; }
-.ac h3 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
 .ac p { margin: 0; }
-.ac-home { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: clamp(32px, 5vw, 72px); }
-.ac-menu { position: sticky; top: 104px; display: grid; gap: 26px; }
-.ac-menu h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.ac-menu .cl-note { overflow-wrap: anywhere; }
-.ac-menu nav { display: grid; gap: 4px; margin: 0 -14px; }
-.ac-menu nav button { min-height: 48px; padding: 0 14px; border-radius: 14px; font-size: 17px; font-weight: 600; text-align: left; }
-.ac-menu nav button:hover { background: var(--menu); }
-.ac-menu nav button[aria-pressed="true"] { background: var(--btn); color: var(--onbtn); }
-.ac-out { display: grid; justify-items: start; }
-.ac-out > * { display: flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ac-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 32px; margin-bottom: 32px; }
+.ac-top h1 { margin: 0; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -0.045em; line-height: 1.05; }
+.ac-room { width: min(260px, 100%); }
 .ac-meter { height: 8px; margin: 0 0 8px; overflow: hidden; border-radius: 9px; background: var(--line); }
 .ac-meter i { display: block; height: 100%; min-width: 4px; border-radius: 9px; background: var(--cut); }
-.ac-view > .cl-note { margin-bottom: 16px; padding: 12px 16px; border-radius: 14px; background: var(--menu); color: var(--ink); font-size: 16px; }
+.ac-made > .cl-note { margin-bottom: 16px; padding: 12px 16px; border-radius: 14px; background: var(--menu); color: var(--ink); font-size: 16px; }
+.ac-made > .cl-note:empty { display: none; }
+.ac-free { display: flex; align-items: center; margin-top: 10px; }
+
+/* Pages de réglages : menu à gauche, contenu au centre, la coupe du logo en haut. */
+.rg { display: grid; grid-template-columns: 262px minmax(0, 1fr); min-height: 100dvh; }
+.rg-menu { position: sticky; top: 0; align-self: start; display: grid; gap: 2px; max-height: 100dvh; padding: 22px 14px; overflow: auto; }
+.rg-menu p { margin: 18px 12px 8px; font-weight: 800; font-size: 18px; letter-spacing: -0.025em; }
+.rg-menu p:first-child { margin-top: 0; }
+.rg-menu a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 12px; border-radius: 12px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.rg-menu a:hover { background: var(--menu); }
+.rg-menu a[aria-current] { background: var(--btn); color: var(--onbtn); }
+.rg-menu .rg-in { margin-top: 14px; justify-content: center; border: 1px solid var(--line); }
+.rg-ic { flex: none; display: grid; }
+.rg-ic svg { width: 20px; height: 20px; }
+.rg-page { border-left: 1px solid var(--line); }
+.rg-top { position: relative; isolation: isolate; display: grid; place-items: center; padding: 92px 24px 22px; overflow: hidden; }
+.rg-top::before, .rg-top::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: 38%; height: 82px; background: var(--menu); clip-path: polygon(82px 0, 100% 0, 100% 100%, 0 100%); }
+.rg-top::after { width: calc(38% + 14px); background: var(--cut); clip-path: polygon(82px 0, 92px 0, 10px 100%, 0 100%); }
+.rg-top h1 { margin: 0; font-size: clamp(30px, 3.2vw, 42px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.05; text-align: center; }
+.rg-plus { position: absolute; top: 18px; right: 20px; min-height: 42px; background: var(--bg); }
+.rg-back { display: none; }
+.rg-body { display: grid; gap: 34px; width: min(760px, 100% - 48px); margin: 0 auto; padding: 22px 0 90px; }
+.rg-body p { margin: 0; }
+.rg-card h2 { margin: 0 0 12px; font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
+.rg-card > div { border: 1px solid var(--line); border-radius: 18px; }
+.rg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px 22px; }
+.rg-row + .rg-row { border-top: 1px solid var(--line); }
+.rg-row > div:first-child { flex: 1 1 240px; overflow-wrap: anywhere; }
+.rg-row > :not(:first-child) { flex: none; }
+.rg-row strong { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+.rg-row p { margin-top: 2px; color: var(--soft); font-size: 15px; line-height: 1.4; }
+.rg-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.rg .rg-row .rg-why { max-width: 170px; }
+.rg-row .btn, .rg-row select { min-height: 44px; }
+.rg-face { display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 50%; background: #8f9b7e; color: #131113; font-weight: 750; font-size: 20px; }
+.rg-face img { width: 100%; height: 100%; object-fit: cover; }
+.rg-list { width: 220px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+/* Interrupteur : le rond reste visible en clair et en sombre. */
+.rg-switch { position: relative; width: 52px; height: 32px; border-radius: 32px; background: var(--color-border-strong); transition: background 0.2s; }
+.rg-switch::before { content: ""; position: absolute; inset: -6px; }
+.rg-switch i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); transition: transform 0.2s; }
+.rg-switch[aria-checked="true"] { background: var(--color-accent); }
+.rg-switch[aria-checked="true"] i { transform: translateX(20px); }
+.rg-card > .rg-plan { display: grid; justify-items: start; gap: 12px; padding: 24px; }
+.rg-plan > strong { font-size: 28px; font-weight: 800; letter-spacing: -0.04em; }
+.rg-say { position: fixed; z-index: 30; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; width: max-content; max-width: min(520px, 92vw); padding: 6px 8px 6px 20px; border-radius: 16px; background: #131113; color: #fefefb; font-weight: 600; box-shadow: 0 0 0 2px #8f9b7e, 0 14px 40px #13111366; }
+.rg-say[hidden] { display: none; }
+.rg-say.bad { background: #7d1f17; }
+.rg-say button { flex: none; width: 40px; height: 40px; font-size: 22px; line-height: 1; }
+.rg-crop { position: relative; }
+.rg-crop .pill { min-height: 46px; padding: 0 22px; border-radius: 14px; background: var(--btn); color: var(--onbtn); font-weight: 650; }
+.rg-crop .pill.alt { background: var(--menu); color: var(--ink); }
+
+@media (max-width: 980px) {
+  .rg { display: block; min-height: calc(100dvh - 178px); }
+  .rg-menu { display: none; position: static; max-height: none; padding: 20px 16px 48px; }
+  .rg-menu a { min-height: 54px; font-size: 18px; }
+  .rg.list .rg-menu { display: grid; }
+  .rg.list .rg-page { display: none; }
+  .rg-page { border: 0; }
+  .rg-top { justify-items: start; padding: 12px 16px 6px; }
+  .rg-top::before { width: 46%; height: 60px; clip-path: polygon(60px 0, 100% 0, 100% 100%, 0 100%); }
+  .rg-top::after { width: calc(46% + 10px); height: 60px; clip-path: polygon(60px 0, 68px 0, 8px 100%, 0 100%); }
+  .rg-back { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-bottom: 14px; font-weight: 600; }
+  .rg-top h1 { text-align: left; }
+  /* L'offre reste dans le menu du compte. */
+  .rg-plus { display: none; }
+  .rg-body { width: calc(100% - 32px); padding: 16px 0 60px; }
+}
+@media (max-width: 560px) {
+  .rg-row { flex-wrap: wrap; padding: 16px; }
+  .rg-row:has(> .rg-switch) { flex-wrap: nowrap; }
+  .rg-row:has(> .rg-switch) > div:first-child { flex-basis: 0; }
+  .rg-list { width: 100%; }
+}
+
 .ac-projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px 20px; margin: 0; padding: 0; list-style: none; }
 .ac-projects li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: 8px; }
 .ac-projects a { display: contents; }
@@ -81,15 +149,6 @@
 .ac-projects button { min-height: 44px; color: var(--soft); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .ac-projects button:hover { color: var(--color-error); }
 .ac-empty { display: grid; justify-items: start; gap: 18px; padding: 36px; border-radius: 22px; background: var(--menu); }
-.ac-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px 0; border-top: 1px solid var(--line); }
-.ac-row > div { flex: 1 1 220px; overflow-wrap: anywhere; }
-.ac-row > :is(button, form) { flex: none; }
-.ac-row > .ac-pair { flex: 0 1 260px; margin: 0; }
-.ac-row strong { font-size: 18px; }
-.ac-plan { display: grid; gap: 14px; margin-top: 26px; padding: 26px; border-radius: 22px; background: var(--menu); }
-.ac-plan > div { display: grid; justify-items: start; gap: 14px; max-width: 460px; }
-.ac-name { display: flex; gap: 8px; max-width: 100%; }
-.ac-name input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 14px; border: 1px solid var(--soft); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; }
 .ac-local { margin-top: 48px; }
 .ac-local h2 { font-size: 24px; letter-spacing: -0.03em; }
 .ac-danger { color: var(--color-error); }
@@ -100,21 +159,11 @@
   .ac-wall { order: -1; height: 158px; margin: 0; clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%); }
   .ac-wall > div { gap: 10px; padding: 0 10px; clip-path: polygon(0 0, 100% 0, 100% calc(72% - 9px), 0 calc(100% - 9px)); }
   .ac-wall > div > div { gap: 10px; }
-  .ac-home { grid-template-columns: 1fr; }
-  /* Le contenu vient juste sous le menu ; la place utilisée et les liens passent après. */
-  .ac-home { gap: 22px; }
-  .ac-menu { display: contents; }
-  .ac-menu nav { margin: 0 0 10px; }
-  .ac-view { min-width: 0; margin-bottom: 14px; }
-  .ac-menu nav ~ * { order: 1; }
-  .ac-out { display: flex; flex-wrap: wrap; gap: 0 24px; }
 }
 @media (max-width: 520px) {
   .ac-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
   .ac-projects li { grid-template-columns: minmax(0, 1fr); }
   .ac-projects button { justify-self: start; }
-  .ac-name { width: 100%; }
-  .ac-row > form { flex: 1 1 100%; }
 }
 
 @media (max-width: 900px) { .cl-banner { justify-content: flex-start; font-size: 13px; } }

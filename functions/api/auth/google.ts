@@ -23,7 +23,7 @@ async function handle(request: Request, env: EdgeEnv): Promise<Response> {
   const stateEncoded = btoa(statePayload);
 
   // Le code_verifier et le state sont stockés dans le même cookie sécurisé
-  const cookiePayload = JSON.stringify({ state: stateEncoded, codeVerifier });
+  const cookiePayload = JSON.stringify({ state: stateEncoded, codeVerifier, link: url.searchParams.get("link") === "1" });
   const cookieValue = btoa(cookiePayload);
 
   const redirectUri = `${siteUrl}/api/auth/google/callback`;
