@@ -5,7 +5,7 @@ import { at, cle, FORMATS, oublier, paint, taille, total } from '../video/dessin
 import { images, melange, mp4 } from '../video/sortie.js';
 import { transcribe, weight } from '../../core/speech/speech-client.ts';
 import { levels, RATE, retime, toCues } from '../../core/speech/words.ts';
-import { access, mark, packCard } from './pack.js';
+import { access, mark, packCard, copie, ENLEVER } from './pack.js';
 import { cadrer, couper, couverture, debut, DEBUTS, empreinte, meilleur, paroles, trois, TROIS, voiles } from './video-montage.js';
 import './video.css';
 const { h, t, clamp, fail, btn, ibtn, I, kv } = C, TEL = matchMedia('(pointer:coarse)').matches, CALME = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -93,7 +93,7 @@ export async function ouvrir(hote, coque, D0, media0) {
   const compte = () => ({ have: 3 + DEBUTS.filter(possible).length + covs.length + (S.cues?.length ? 1 : 0), total: 10 });
   const phrases = () => S.cues.length > 1 ? t(`${S.cues.length} sous-titres écrits, à relire.`, `${S.cues.length} captions written, to be checked.`) : t('1 sous-titre écrit, à relire.', '1 caption written, to be checked.');
   const texteCarte = () => ({ ...compte(), title: S.cues?.length ? t('Votre vidéo est prête à publier partout', 'Your video is ready to post anywhere') : t('Et si vous la publiiez partout ?', 'Why not post it everywhere?'), text: t('Votre montage est déjà en 3 formats, avec d’autres débuts et des couvertures. Touchez-les pour les voir.', 'Your edit is already in 3 formats, with other openings and covers. Tap them to see.'), body: [S.cues?.length ? h('p.pk-ad', phrases()) : blocVoix(), !S.titre.trim() && h('p.hint', t('Avec un titre, vous verrez aussi le début « Titre plein écran ».', 'With a title, you will also see the “Full-screen title” opening.'))] });
-  function maj() { if (mort) return; if (ouvert) return tiroir(); if (!carte) { carte = packCard({ pack: 'video', reason: t('Débloquez vos sous-titres, vos 3 formats, vos débuts et vos couvertures.', 'Unlock your captions, your 3 formats, your openings and your covers.'), onOpen: () => { ouvert = true; montrer(); peindre(); tiroir(true) }, ...texteCarte() }); cote.replaceChildren(champ, carte) } else carte.set(texteCarte()) }
+  function maj() { if (mort) return; if (ouvert) return tiroir(); if (!carte) { carte = packCard({ pack: 'video', go: ENLEVER, pic: () => copie(toile), reason: t('Débloquez vos sous-titres, vos 3 formats, vos débuts et vos couvertures.', 'Unlock your captions, your 3 formats, your openings and your covers.'), onOpen: () => { ouvert = true; montrer(); peindre(); tiroir(true) }, ...texteCarte() }); cote.replaceChildren(champ, carte) } else carte.set(texteCarte()) }
 
   /* ---- pack ouvert ---- */
   const seul = h('div.kv-v'), nomFichier = (fmt, deb) => [nom(), fmt.replace(':', 'x'), deb && NOMS[deb].toLowerCase()].filter(Boolean).join(' ') + '.mp4', srt = () => new Blob([S.cues.map((c, i) => `${i + 1}\n${stamp(c.a)} --> ${stamp(c.e)}\n${c.s}\n`).join('\n')], { type: 'application/x-subrip' });
@@ -104,7 +104,7 @@ export async function ouvrir(hote, coque, D0, media0) {
     const r = await mp4(film(fmt, deb), taille(fmt, 1080), media, { check: () => b.check(), set: p => { const q = (i + p) / n; b.set(q, (n > 1 ? t(`Vidéo ${i + 1} sur ${n}`, `Video ${i + 1} of ${n}`) : t('Création de la vidéo', 'Creating the video')) + reste(t0, q)) } });
     if (r.muet) C.toast(t('Ce navigateur ne sait pas ajouter le son à une vidéo. Essayez Chrome ou Edge.', 'This browser cannot add sound to a video. Try Chrome or Edge.'), true); return r.blob;
   }
-  /** Un pack offert dure 24 heures : l'accès est revérifié avant chaque fichier. */
+  /** Un Pass a une fin : l'accès est revérifié avant chaque fichier. */
   const faire = f => async () => { if (await access('video') !== 'open') { ouvert = false; carte = null; montrer(); peindre(); return maj() } cancelAnimationFrame(boucle); const b = C.busy(el, t('Préparation…', 'Getting ready…')); try { await f(b) } finally { b.done(); if (!mort) montrer() } };
   const liste = () => [...TROIS.map(f => [f, S.deb]), ...['', ...DEBUTS.filter(possible)].filter(k => k !== S.deb).map(k => [S.fmt, k]).filter(([, k]) => k)], poids = () => liste().reduce((s, [f]) => { const [a, b] = taille(f, 1080); return s + a * b * 30 * .13 / 8 * (duree + 3) }, 0);
   const tout = faire(async b => { const l = liste(), z = [], t0 = performance.now(); for (const [i, [f, d]] of l.entries()) z.push([nomFichier(f, d), await fabriquer(f, d, b, i, l.length, t0)]); for (const i of covs.keys()) z.push([`${nom()} ${t('couverture', 'cover')} ${i + 1}.jpg`, await jpg(i)]); if (S.cues?.length) z.push([nom() + '.srt', srt()]); b.check(); await C.save(await C.zip(z), `${nom()} ${t('tous les formats', 'all formats')}.zip`) });

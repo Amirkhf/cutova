@@ -8,3 +8,4 @@
 .ph-im{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.ph-im figure{position:relative;grid-column:span 2;margin:0}.ph-im figure:nth-child(-n+2){grid-column:span 3}.ph-im canvas{display:block;width:100%;height:auto;border-radius:16px}.ph-im figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;font-weight:600;font-size:15px;line-height:1.2}
 .ph-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}#tool .ph .pill{justify-content:center}.ph .wide{width:100%}
 @media(max-width:960px){.ph{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.ph{border-radius:22px}.ph-im figure,.ph-im figure:nth-child(-n+2){grid-column:span 3}.ph-im figure:first-child{grid-column:1/-1}}
+.ph-big>.pill,.ph-big>button{width:100%;justify-content:center;margin-top:12px}

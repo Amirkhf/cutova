@@ -10,6 +10,7 @@ test("Tarifs : prix, liens et conditions d'accord entre eux", async ({ page }) =
   await page.locator("#prix").click();
   await expect(page).toHaveURL(/\/fr\/tarifs\/$/);
   await expect(page.locator(".ta-on")).toContainText("29,90");
+  await expect(page.locator(".ta-on")).toContainText("Remboursé sous 14 jours");
   await expect(page.locator(".ta-s")).toHaveCount(6);
   for (const path of ["/fr/tarifs/", "/fr/conditions/", "/fr/confidentialite/", "/pricing/", "/terms/"]) {
     await page.goto(path);
@@ -49,13 +50,14 @@ test("invitation : prénoms changés, la fête assortie se montre une fois avec 
   await expect(n).toHaveCount(0);
 });
 
-test("CV : la candidature est montrée sous les fichiers gratuits, avec le prix", async ({ page }) => {
+test("CV : la candidature est proposée à côté du PDF gratuit, avec le prix", async ({ page }) => {
   await offline(page);
   await page.goto("/fr/outils/creer-cv/");
   await page.locator("#sheet .pg").waitFor({ timeout: 20_000 });
   await page.locator("#dl").click();
-  await expect(page.locator("#modal .suite")).toContainText("4,99");
-  await page.getByRole("button", { name: "Voir ma candidature" }).click();
+  await expect(page.locator("#modal .paye")).toContainText("4,99");
+  await expect(page.locator("#cvrail .pass")).toHaveCount(1);
+  await page.getByRole("button", { name: "Avec la lettre" }).click();
   await expect(page.locator("#ad")).toBeFocused();
 });
 

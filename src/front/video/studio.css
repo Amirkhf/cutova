@@ -108,3 +108,6 @@ input[type=range]{width:100%;height:28px;accent-color:var(--ink);margin:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 }
 @keyframes recp{50%{opacity:.25}}
+.t-pass{display:flex;flex:none;align-items:center;gap:8px;height:44px;padding:0 10px;border-radius:12px;font-weight:650;white-space:nowrap}.t-pass:hover{background:var(--menu)}@media(max-width:1000px){.t-pass span{display:none}}
+#pop .paye{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:16px;background:var(--menu);text-align:left;font-weight:500;line-height:1.35}#pop .paye b,#pop .paye small{display:block}#pop .paye small{margin-top:3px;font-size:14px;font-weight:650}
+@media(max-width:520px){#exp span{display:none}}

@@ -2,7 +2,7 @@
 import * as C from '../core.js';
 import { film, toGif, toVideo } from '../design-more.js';
 import { nm, tool as toolOf, url as toolUrl } from '../views.js';
-import { access, mark, packCard, unlock } from './pack.js';
+import { access, avecPrix, copie, ENLEVER, mark, packCard, unlock } from './pack.js';
 import { lignes } from './fete-textes.js';
 import { lire, pieces } from './fete-pieces.js';
 import './fete.css';
@@ -20,7 +20,8 @@ export async function fete({ stage, lu, shot }) {
   const F = { noms: champ('noms', t('Prénoms ou nom de la fête', 'Names or name of the party')), date: champ('date', 'Date', t('Samedi 12 juin', 'Saturday 12 June')), heure: champ('heure', t('Heure', 'Time'), t('15 h', '3 pm')), lieu: champ('lieu', t('Lieu', 'Place')) };
   const form = h('details', { open: false }, h('summary', t('Vos textes, plats et invités', 'Your texts, dishes and guests')), h('div.fe-f', ...Object.values(F), ...PLATS.map(([k, l]) => liste(k, l, 2, t('Un plat par ligne', 'One dish per line'))), h('p.hint', t('Sans plat, le menu garde des lignes à remplir à la main.', 'With no dishes, the menu keeps lines to fill in by hand.')), liste('invites', t('Invités, pour les marque-places', 'Guests, for the place cards'), 4, t('Un prénom par ligne', 'One name per line'))));
   const donnees = () => ({ noms: val('noms'), date: val('date'), heure: val('heure'), lieu: val('lieu'), menu: PLATS.map(([k, l]) => [l, lignes(saisie[k], 12)]), invites: lignes(saisie.invites, 200) });
-  const carte = packCard({ pack: 'fete', title: t('Toute votre fête, assortie', 'Your whole party, to match'), text: t('Tirée de votre invitation. Touchez une vue pour l’agrandir.', 'Made from your invitation. Tap a view to enlarge it.'), have: 0, total: 7, reason: RAISON, onOpen: () => afficher() });
+  const carte = packCard({ pack: 'fete', title: t('Toute votre fête, assortie', 'Your whole party, to match'), text: t('Tirée de votre invitation. Touchez une vue pour l’agrandir.', 'Made from your invitation. Tap a view to enlarge it.'), have: 0, total: 7, go: ENLEVER, reason: RAISON, pic: () => image(), onOpen: () => afficher() });
+  let regard = 0; const image = () => { const v = (P[regard]?.vue || P[0]?.vue); return v && copie(v) };
   const tout = work(t('Tout télécharger (ZIP)', 'Download everything (ZIP)'), () => garde(async () => { const b = busy(stage, t('Création', 'Creating')), out = []; try { const L = await frais(); for (const [i, p] of L.entries()) { b.check(); b.set(i / L.length, p.n); out.push(...await fichiers(p, b, i / L.length, 1 / L.length)) } await save(await zip(out), nom() + '.zip') } finally { b.done() } }), '.main');
   const pret = h('div', { style: { display: 'grid', gap: '14px' } });
   /** Montre la carte, ou le pack ouvert. */
@@ -29,7 +30,7 @@ export async function fete({ stage, lu, shot }) {
     if (ouvert) { pret.replaceChildren(h('h3', t('Votre fête est prête', 'Your party is ready')), h('p.hint', t('Touchez une pièce pour l’imprimer, l’enregistrer ou la modifier.', 'Tap a piece to print, save or edit it.')), tout, decor()); el.replaceChildren(pret, form) }
     else { carte.set({ body: decor(), have: vus }); el.replaceChildren(carte, form) }
   }
-  const garde = async f => { if (await access('fete') !== 'open') { await afficher(); if (!await unlock('fete', RAISON)) return; await afficher() } await f() };
+  const garde = async f => { if (await access('fete') !== 'open') { await afficher(); if (!await unlock('fete', RAISON, image)) return; await afficher() } await f() };
   const poserVues = () => { for (const p of P) if (p.vue) { const c = canvas(p.vue.width, p.vue.height); c.getContext('2d').drawImage(p.vue, 0, 0); p.place.replaceChildren(ouvert ? c : mark(c)) } };
   const nom = () => (S.textes.noms || S.textes.titre ? val('noms') : '') || t('Fête', 'Party');
   /** Pages d'une pièce, dessinées une seule fois pour les mêmes textes. */
@@ -62,14 +63,14 @@ export async function fete({ stage, lu, shot }) {
     let p, n = 0, F = null, raf = 0, me = 0; const guet = new MutationObserver(l => { for (const m of l.flatMap(x => [...x.addedNodes])) if (m.className?.startsWith?.('toast')) { Object.assign(m.style, { top: '14px', bottom: 'auto' }); d.append(m) } }), vue = h('div.fe-v'), titre = h('h3', { role: 'status' }), bas = h('div.fe-b'), stop = () => { cancelAnimationFrame(raf); F?.stop(); F = null }, d = h('dialog.fe-d', { 'aria-label': t('Pièce de la fête', 'Party piece'), onclose: () => { me++; stop(); guet.disconnect(); d.remove() }, onclick: e => { if (e.target === d) d.close() }, onkeydown: e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); va(e.key === 'ArrowRight' ? 1 : -1) } } }, h('div', h('div.fe-t', titre, ibtn(I.left, t('Pièce précédente', 'Previous piece'), () => va(-1)), ibtn(I.right, t('Pièce suivante', 'Next piece'), () => va(1)), ibtn(I.x, t('Fermer', 'Close'), () => d.close())), vue, bas)), va = k => { i = (i + k + P.length) % P.length; n = 0; montrer().catch(fail) };
     const travail = (l, f, c) => work(l, () => garde(async () => { if (!d.isConnected) return; const b = busy(d.firstChild, t('Création', 'Creating')); try { await f(b) } finally { b.done() } }), c);
     async function montrer() {
-      const moi = ++me; stop(); p = P[i]; titre.textContent = p.n; const j = await pagesDe(p); if (moi !== me) return; if (n >= j.length) n = 0; const fini = ouvert, k = Math.min(fini ? 1.2 : .8, 1100 / Math.max(p.W, p.H));
+      const moi = ++me; stop(); p = P[regard = i]; titre.textContent = p.n; const j = await pagesDe(p); if (moi !== me) return; if (n >= j.length) n = 0; const fini = ouvert, k = Math.min(fini ? 1.2 : .8, 1100 / Math.max(p.W, p.H));
       if (p.film) { const f = await film(j, p.W, p.H, Math.min(k, 900 / p.H), { ...MO, out: false }); if (moi !== me) return f.stop(); F = f; vue.replaceChildren(F.out); const t0 = performance.now(), calme = matchMedia('(prefers-reduced-motion:reduce)').matches, joue = () => { if (moi !== me || !F) return; const c = F.draw(calme ? 4 : (performance.now() - t0) / 1000 % 5); if (!fini) mark(c); if (!calme) raf = requestAnimationFrame(joue) }; joue() }
       else { const c = await shot(j[n], p.W, p.H, k); if (moi !== me) return; c.setAttribute('role', 'img'); c.setAttribute('aria-label', p.n); vue.replaceChildren(fini ? c : mark(c)) }
       const fichier = x => `${p.n}, ${nom()}${x}`;
       bas.replaceChildren(...(fini ? [
         ...(j.length > 1 ? [btn(t(`Page ${n + 1} sur ${j.length}`, `Page ${n + 1} of ${j.length}`), () => { n = (n + 1) % j.length; montrer().catch(fail) }, '.alt')] : []),
         ...(p.film ? [travail(t('Vidéo MP4', 'MP4 video'), async b => save(await toVideo(await pagesDe(p), p.W, p.H, MO, b), fichier('.mp4'))), travail('GIF', async b => save(await toGif(await pagesDe(p), p.W, p.H, MO, b), fichier('.gif')), '.alt')] : [...(p.pdf || []).map((f, i) => travail(`PDF ${f[0]}`, async () => save(await pdf(await net(p), f), fichier('.pdf')), i ? '.alt' : '')), travail(j.length > 1 ? t('PNG de cette page', 'PNG of this page') : 'PNG', async () => save(await toBlob(await shot((await pagesDe(p))[n], p.W, p.H, p.mm ? 2 : 1)), fichier('.png')), p.pdf ? '.alt' : ''), btn(t('Modifier', 'Edit'), () => garde(() => modifier(p, n)).catch(fail), '.alt')])
-      ] : [btn(t('Récupérer cette pièce et les autres', 'Get this piece and the others'), () => garde(async () => { }).catch(fail).then(() => { if (d.isConnected) montrer().catch(fail) }))]));
+      ] : [btn(avecPrix(ENLEVER), () => garde(async () => { }).catch(fail).then(() => { if (d.isConnected) montrer().catch(fail) }))]));
     }
     // un message posé sur la page serait caché par la fenêtre : il la suit
     guet.observe(document.body, { childList: true }); document.body.append(d); d.showModal(); montrer().catch(fail);
@@ -85,6 +86,6 @@ export async function fete({ stage, lu, shot }) {
   }
   await dessiner();
   /** Trois pièces en petit, pour la proposition posée sur l'éditeur. */
-  const vues = () => P.slice(0, 3).map(p => { const c = canvas(p.vue.width, p.vue.height); c.getContext('2d').drawImage(p.vue, 0, 0); return c });
+  const vues = () => P.slice(0, 3).map(p => copie(p.vue));
   return { el, maj: redo, vues };
 }

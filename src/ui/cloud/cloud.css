@@ -149,3 +149,16 @@
 .ac-local .lp-do { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-text-secondary); }
 .ac-local .lp-do button { min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 700; cursor: pointer; }
 .ac-local .lp-do button:hover { color: var(--color-error); }
+/* fenêtre de paiement : à gauche ce que la personne veut garder, à droite le prix */
+.cl-t { display: flex; align-items: center; gap: 10px; }
+.cl-ps { display: inline-flex; }
+.cl-ps svg { width: 28px; height: 21px; }
+.cl-in .cl-sure { font-weight: 650; }
+.cl-pic { display: grid; place-items: center; min-height: 180px; padding: 16px; border-radius: 16px; background: var(--color-tint); }
+.cl-pic > * { display: block; max-width: 100%; max-height: 220px; width: auto; height: auto; border-radius: 10px; box-shadow: 0 12px 30px -14px #13111380; }
+@media (min-width: 760px) {
+  .cl-duo { width: min(820px, calc(100vw - 24px)); }
+  .cl-duo .cl-in:has(.cl-pic) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 28px; grid-template-rows: auto auto 1fr; }
+  .cl-duo .cl-pic { grid-row: 1 / 4; }
+  .cl-duo .cl-pic > * { max-height: 420px; }
+}

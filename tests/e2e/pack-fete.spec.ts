@@ -26,7 +26,7 @@ test("après le téléchargement gratuit : pack offert, textes corrigés, fichie
   await page.getByRole("button", { name: "Agrandir : Menu" }).click();
   await expect(page.locator(".fe-d").getByRole("button", { name: /PDF/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click();
   await expect(page.getByRole("heading", { name: "Votre fête est prête" })).toBeVisible();
   await page.getByText("Vos textes, plats et invités").click();
   await expect(page.getByLabel("Prénoms ou nom de la fête")).toHaveValue("Milo");
@@ -55,7 +55,7 @@ test("pack offert déjà utilisé : le Pass est proposé et rien ne s'ouvre", as
   test.setTimeout(90_000);
   await start(page, { pack: "cv", until: Date.now() + 864e5 }, "minuit");
   await page.locator("#cvrail").getByRole("button", { name: "Ma fête" }).click();
-  await page.getByRole("button", { name: "Tout débloquer · 4,99 €" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Enlever le filigrane · 4,99 €" }).click({ timeout: 60_000 });
   await expect(page.locator(".cl-modal")).toContainText("Votre invitation reste gratuite.");
   await page.keyboard.press("Escape");
   await expect(page.locator(".pk")).toBeVisible();

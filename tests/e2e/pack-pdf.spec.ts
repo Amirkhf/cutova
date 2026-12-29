@@ -51,7 +51,7 @@ test("offert : range, signale, corrige, puis rend un seul PDF complet", async ({
   await page.getByLabel("Place de tarte.pdf").selectOption({ label: "RIB" });
   await expect(slot(page, "RIB")).toContainText("tarte.pdf");
 
-  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click();
   await page.getByLabel("Votre nom").fill("Camille Exemple");
   await expect(page.getByRole("button", { name: "Copier la liste des pièces manquantes" })).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Télécharger mon dossier" }).click()]);
@@ -66,7 +66,7 @@ test("offert : range, signale, corrige, puis rend un seul PDF complet", async ({
 test("à payer : la fenêtre du Pass s'ouvre, rien n'est débloqué, la fusion reste gratuite", async ({ page }) => {
   test.setTimeout(60_000);
   await start(page, { pack: "photo", until: 1 });
-  await page.getByRole("button", { name: /^Tout débloquer/ }).click();
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click();
   await expect(page.getByRole("dialog")).toContainText("30 jours");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Télécharger mon dossier" })).toHaveCount(0);

@@ -20,7 +20,7 @@ const MAIL = { refus: false, objet: "Demande de remboursement", lettre: ["Le 12 
 async function kit(out: object) {
   const k = testEnv({ AI_API_KEY: "k" }), { user, cookie } = await k.login("a@exemple.fr"), sent: string[] = [];
   vi.stubGlobal("fetch", async (_: string, o: RequestInit) => { sent.push(String(o.body)); return Response.json({ content: [{ type: "tool_use", input: out }] }); });
-  return { ...k, user, sent, ask: (task: string, input: object, lang = "fr") => k.call(ai, "POST", `/api/ai/pack/${task}`, { cookie, body: { lang, input } }), adapt: () => k.call(ai, "POST", "/api/ai/cv", { cookie, body: { ad: AD, cv: CV } }), open: (pack: string) => k.call(packs, "POST", "/api/packs/open", { cookie, body: { pack } }) };
+  return { ...k, user, sent, ask: (task: string, input: object, lang = "fr") => k.call(ai, "POST", `/api/ai/pack/${task}`, { cookie, body: { lang, input } }), adapt: () => k.call(ai, "POST", "/api/ai/cv", { cookie, body: { ad: AD, cv: CV } }), open: (pack: string) => k.sql.prepare("INSERT INTO gifts (user_id, pack, until) VALUES (?, ?, ?)").run(user.id, pack, Date.now() + 864e5) };
 }
 
 describe("pack cv", () => {

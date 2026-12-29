@@ -45,7 +45,7 @@ test("offert : décors, annonce, photos en pleine qualité", async ({ page }) =>
   expect(image.includes("Exif")).toBe(false);
   await expect(page.locator("#tool")).not.toContainText("Semelle blanche");
 
-  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click();
   await page.getByLabel("Pointure").fill("40");
   await page.getByLabel("Pointure").fill("41");
   await page.getByLabel("État", { exact: true }).selectOption({ label: "Bon état" });
@@ -66,7 +66,7 @@ test("à payer : le Pass est proposé, rien ne s'ouvre, le gratuit reste", async
   test.setTimeout(200_000);
   await start(page, true);
   // descendre soi-même jusqu'aux décors suffit à effacer la fenêtre
-  await page.getByRole("button", { name: /Tout débloquer/ }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click({ timeout: 15_000 });
   await expect(page.locator(".pk-n")).toHaveCount(0);
   const pass = page.getByRole("dialog", { name: "Pass Cutova" });
   await expect(pass).toContainText("4,99");

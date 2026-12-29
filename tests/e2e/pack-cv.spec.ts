@@ -46,7 +46,7 @@ test("CV : note gratuite, début de lettre, pack offert, lettre dans l'éditeur,
   await expect(page.locator(".pk")).toContainText("C'est ce que je fais depuis cinq ans");
   await expect(page.locator("#panel")).not.toContainText("Assurances Rivage, je suis");
   expect(sent.join("")).not.toMatch(/Lina|Benali|@/);
-  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
+  await page.getByRole("button", { name: /^Avoir ma candidature complète/ }).click();
   await expect(page.getByRole("heading", { name: "Votre entretien" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Appliquer/ })).toBeVisible();
   await expect(page.locator(".pkb summary")).toHaveCount(9);
@@ -67,7 +67,7 @@ test("CV : premier pack déjà pris, le Pass est proposé et rien ne s'ouvre", a
   await serve(page, "photo");
   await writeCv(page);
   await page.getByRole("button", { name: "Préparer ma candidature" }).click();
-  await page.getByRole("button", { name: /Tout débloquer · 4,99/ }).click();
+  await page.getByRole("button", { name: /^Avoir ma candidature complète · 4,99/ }).click();
   await expect(page.locator("dialog.cl-modal")).toContainText("Pass Cutova");
   await page.keyboard.press("Escape");
   await expect(page.locator(".pk")).toBeVisible();
@@ -86,7 +86,7 @@ test("Courrier : refus d'une menace, trois lettres, champs remplis une fois, PDF
   await page.getByRole("button", { name: "Écrire mon courrier" }).click();
   await expect(page.locator(".pk")).toContainText("Demande de remboursement");
   await expect(page.locator("#panel")).not.toContainText("copie du contrat");
-  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
+  await page.getByRole("button", { name: /^Avoir mes 3 lettres/ }).click();
   await expect(page.locator("#page")).toContainText("[numéro de client]");
   await expect(page.locator("#panel")).toContainText("La copie du contrat");
   expect(sent.join("")).not.toContain("06 12");

@@ -49,13 +49,21 @@ const cats=L=>C.map((c,k)=>`<button class="cat" data-k="${k}" aria-expanded="fal
 /* ---------- labo : exemples floutés derrière la porte ---------- */
 export const DEMO=[['resume-builder','CV Lina Benali.pdf','Resume Lina Benali.pdf',0],['poster-maker','Affiche Nuit Soul.png','Nuit Soul poster.png',0],['add-subtitles','Moka sous-titré.mp4','Moka subtitled.mp4',1],['invoice-generator','Facture 2026-001.pdf','Invoice 2026-001.pdf',1],['remove-background','Portrait détouré.png','Portrait cutout.png',3],['merge-pdf','Dossier complet.pdf','Full file.pdf',4],['youtube-thumbnail-maker','Miniature 30 jours.png','30 days thumbnail.png',6],['cover-letter','Lettre Librairie.pdf','Bookshop letter.pdf',8],['business-card-maker','Carte Lison.pdf','Lison card.pdf',11],['compress-image','Portrait 60 Ko.jpg','Portrait 60 KB.jpg',15],['chart-maker','Ventes par mois.png','Monthly sales.png',19],['video-to-gif','Moka.gif','Moka.gif',23]].map((d,id)=>({id,k:d[0],n:[d[1],d[2]],ago:d[3]}));
 
+/* ---------- Pass ---------- */
+/** Symbole du Pass Cutova : un billet coupé comme le logo. Le même partout où quelque chose est payant, et seulement là. */
+export const PASS='<svg class="pass" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M3 1h11.6l-3.4 16H3a2 2 0 0 1-2-2v-4a2 2 0 0 0 0-4V3a2 2 0 0 1 2-2Z"/><path fill="#8f9b7e" d="M16.6 1H21a2 2 0 0 1 2 2v4a2 2 0 0 0 0 4v4a2 2 0 0 1-2 2h-7.8Z"/></svg>';
+/** Prix du Pass, écrit dans la langue. */
+export const prixPass=L=>euros(PLANS['30'].cents,!!L);
+/** Lien vers le Pass dans la barre d'un éditeur ; nouvel onglet, pour ne pas quitter sa création. */
+export const passLink=L=>`<a class="t-pass" href="${PRICING[L]}" target="_blank" title="${tt(L,"Pass Cutova","Cutova Pass")}" aria-label="${tt(L,"Pass Cutova","Cutova Pass")}">${PASS}<span>${tt(L,"Pass Cutova","Cutova Pass")}</span></a>`;
+
 /* ---------- pages ---------- */
 /** `home` : page d'accueil ; `other` : même page dans l'autre langue. */
 export const headerHtml=(L,{home=false,other=HOME[1-L]}={})=>`<header id="head">
  <div class="w bar">
   <a class="logo" href="${home?"#top":HOME[L]}" aria-label="Cutova"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 0h21L0 28V7a7 7 0 0 1 7-7Z" fill="var(--ink)"/><path d="M30 4v19a7 7 0 0 1-7 7H4Z" fill="var(--cut)"/></svg>cutova</a>
   <nav id="nav" aria-label="${tt(L,"Outils","Tools")}">${C.map(c=>`<button aria-expanded="false" aria-controls="mega">${c.n[L]}</button>`).join("")}</nav>
-  <div class="end"><a id="prix" href="${PRICING[L]}">${tt(L,"Tarifs","Pricing")}</a><button id="find" aria-expanded="false" aria-controls="mega" title="${tt(L,"Chercher un outil","Search tools")} (Ctrl K)">${FIND}<span>${tt(L,"Chercher","Search")}</span></button><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
+  <div class="end"><a id="prix" href="${PRICING[L]}" aria-label="${tt(L,"Pass Cutova et tarifs","Cutova Pass and pricing")}">${PASS}<span>${tt(L,"Pass Cutova","Cutova Pass")}</span><b>${prixPass(L)}</b></a><button id="find" aria-expanded="false" aria-controls="mega" title="${tt(L,"Chercher un outil","Search tools")} (Ctrl K)">${FIND}<span>${tt(L,"Chercher","Search")}</span></button><a id="me" href="${home?"":HOME[L]}#lab" aria-label="${tt(L,"Se connecter","Log in")}">${USER}</a><button id="mode" class="site-theme" aria-label="${tt(L,"Mode sombre","Dark mode")}">${MOON}</button><a id="lang" href="${other}" hreflang="${L?"fr":"en"}" lang="${L?"fr":"en"}" title="${L?"Français":"English"}">${L?"FR":"EN"}</a><a class="cta" href="${home?"":HOME[L]}#outils">${tt(L,"Commencer","Get started")}</a><button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button></div>
  </div>
  <div id="mega"><div><div id="megain"></div></div></div>
 </header>

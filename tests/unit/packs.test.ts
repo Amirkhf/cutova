@@ -40,13 +40,15 @@ describe("Pass", () => {
   });
 });
 
-describe("premier pack offert", () => {
-  it("un seul par compte, pour un seul pack, pendant 24 heures", async () => {
+describe("ouverture d'une suite", () => {
+  it("demande un Pass : rien n'est donné en entier ; un accès posé à la main vaut pour sa suite, jusqu'à sa fin", async () => {
     const k = testEnv(), { cookie, user } = await k.login("a@exemple.fr");
     const open = (pack: string) => k.call(packs, "POST", "/api/packs/open", { cookie, body: { pack } });
     expect((await k.call(packs, "POST", "/api/packs/open", { body: { pack: "photo" } })).status).toBe(401);
     expect((await open("inconnu")).status).toBe(400);
-    expect((await open("photo")).data.by).toBe("gift");
+    expect((await open("photo")).status).toBe(402);
+    expect(k.sql.prepare("SELECT count(*) AS n FROM gifts").get()).toEqual({ n: 0 });
+    k.sql.prepare("INSERT INTO gifts (user_id, pack, until) VALUES (?, 'photo', ?)").run(user.id, Date.now() + 864e5);
     expect((await open("photo")).status).toBe(200);
     expect((await open("fete")).status).toBe(402);
     k.sql.prepare("UPDATE gifts SET until = 1").run();

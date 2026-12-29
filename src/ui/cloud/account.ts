@@ -3,6 +3,7 @@ import { euros as prix, PLANS } from "../../core/cloud/prix.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
+import { PASS } from "../../front/views.js";
 import "./cloud.css";
 
 const here = (): string => location.pathname + location.search;
@@ -189,10 +190,19 @@ export function signInForm(onIn: () => void, { page = false, start = "signup", t
   return form;
 }
 
+/** Image de ce que la personne veut garder : sa photo, son CV, son invitation. Posée dès qu'elle est prête, la fenêtre n'attend pas. */
+export type Pic = () => HTMLElement | null | undefined | Promise<HTMLElement | null | undefined>;
+function picture(pic?: Pic): HTMLElement | null {
+  if (!pic) return null;
+  const box = h("div.cl-pic", { aria: { hidden: "true" } });
+  Promise.resolve().then(pic).then((c) => { if (c) box.append(c); else box.remove(); }, () => box.remove());
+  return box;
+}
+
 /** Demande une connexion ; vrai si la personne est connectée à la fin. */
-export async function signIn(reason: string): Promise<boolean> {
+export async function signIn(reason: string, pic?: Pic): Promise<boolean> {
   if (await me()) return true;
-  return modal<boolean>(tr("Se connecter", "Sign in"), (done) => [h("h2", {}, tr("Se connecter ou créer un compte", "Sign in or create an account")), h("p", {}, reason), signInForm(() => done(true))], false);
+  return modal<boolean>(tr("Se connecter", "Sign in"), (done) => [picture(pic), h("h2", {}, tr("Se connecter ou créer un compte", "Sign in or create an account")), h("p", {}, reason), signInForm(() => done(true))], false);
 }
 
 export const PLUS_LIST = [
@@ -209,16 +219,19 @@ export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365
   if (tab) tab.location.href = url; else location.assign(url);
 }
 
+/** Le symbole du Pass, le même que dans tout le site. */
+function passIcon(): HTMLElement { const s = h("span.cl-ps"); s.innerHTML = PASS; return s; }
+
 const euros = (cents: number): string => prix(cents, !isFrench);
 /** Choix du Pass. `paid` : appelé dès que le paiement est arrivé ; la page de paiement s'ouvre alors dans un autre onglet. */
 export function plusBox(account: Account | null, paid?: () => void): HTMLElement {
   const note = h("p.cl-note", { role: "status" });
   const list = h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x)));
-  if (!account?.canPay) return h("div.cl-plus", {}, list, h("p.cl-note", {}, tr(`${euros(PLANS["30"].cents)} pour 30 jours ou ${euros(PLANS["365"].cents)} pour un an, payés une seule fois. Le paiement ouvre bientôt. Les outils, eux, restent gratuits.`, `${euros(PLANS["30"].cents)} for 30 days or ${euros(PLANS["365"].cents)} for a year, paid once. Payment opens soon. The tools themselves stay free.`)));
+  const open = !!account?.canPay, prices = account?.prices ?? { 30: PLANS["30"].cents, 365: PLANS["365"].cents };
   let plan: "30" | "365" = "30";
-  const say = () => { buy.textContent = `${tr("Payer", "Pay")} ${euros(account.prices[plan])}`; choices.forEach(([id, b]) => b.setAttribute("aria-pressed", String(id === plan))); };
-  const choice = (id: "30" | "365", name: string, small: string) => [id, h("button.cl-pass", { type: "button", onclick: () => { plan = id; say(); } }, h("span", {}, h("b", {}, name), h("small", {}, small)), h("strong", {}, euros(account.prices[id])))] as const;
-  const choices = [choice("30", tr("30 jours", "30 days"), tr("Payé une fois", "Paid once")), choice("365", tr("Un an", "One year"), tr(`Soit ${euros(Math.round(account.prices["365"] / 12))} par mois`, `That is ${euros(Math.round(account.prices["365"] / 12))} a month`))];
+  const say = () => { buy.textContent = !open ? tr("Le paiement ouvre bientôt", "Payment opens soon") : `${tr("Payer", "Pay")} ${euros(prices[plan])}`; choices.forEach(([id, b]) => b.setAttribute("aria-pressed", String(id === plan))); };
+  const choice = (id: "30" | "365", name: string, small: string) => [id, h("button.cl-pass", { type: "button", onclick: () => { plan = id; say(); } }, h("span", {}, h("b", {}, name), h("small", {}, small)), h("strong", {}, euros(prices[id])))] as const;
+  const choices = [choice("30", tr("30 jours", "30 days"), tr("Payé une fois", "Paid once")), choice("365", tr("Un an", "One year"), tr(`Soit ${euros(Math.round(prices["365"] / 12))} par mois`, `That is ${euros(Math.round(prices["365"] / 12))} a month`))];
   let watch = 0;
   const look = async () => { if (!buy.isConnected) { clearInterval(watch); return; } if ((await me(true))?.plan === "plus") { clearInterval(watch); paid?.(); } };
   const buy = h("button.btn.btn-primary", { type: "button", onclick: () => {
@@ -227,14 +240,15 @@ export function plusBox(account: Account | null, paid?: () => void): HTMLElement
     goToPayment("checkout", plan, tab).then(() => { if (!tab) return; note.textContent = tr("Le paiement est ouvert dans un autre onglet. Cette page se débloque toute seule après.", "Payment is open in another tab. This page unlocks by itself afterwards."); buy.disabled = false; clearInterval(watch); watch = window.setInterval(() => void look(), 4000); },
       () => { tab?.close(); buy.disabled = false; note.textContent = tr("Le paiement ne s'ouvre pas pour l'instant. Rien n'a été débité.", "Payment will not open right now. Nothing was charged."); });
   } });
+  buy.disabled = !open;
   say();
-  return h("div.cl-plus", {}, list, h("div.cl-passes", {}, ...choices.map(([, b]) => b)), h("p", {}, tr("Pas d'abonnement. Remboursé sous 14 jours si cela ne vous sert pas.", "No subscription. Refunded within 14 days if it is not useful to you.")), buy, note);
+  return h("div.cl-plus", {}, h("div.cl-passes", {}, ...choices.map(([, b]) => b)), buy, h("p.cl-sure", {}, tr("Payé une seule fois. Pas d'abonnement. Remboursé sous 14 jours.", "Paid once. No subscription. Refunded within 14 days.")), note, list);
 }
 
 /** Propose le Pass au moment où il sert, sans jamais bloquer le travail en cours. Vrai si l'accès est ouvert à la fin. */
-export async function needPlus(reason: string): Promise<boolean> {
-  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord : votre Pass sera lié à votre compte.", "Sign in first: your Pass will be tied to your account.")))) return false;
+export async function needPlus(reason: string, pic?: Pic): Promise<boolean> {
+  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord : votre Pass sera lié à votre compte.", "Sign in first: your Pass will be tied to your account."), pic))) return false;
   const account = await me();
   if (account?.plan === "plus") return true;
-  return modal<boolean>(tr("Pass Cutova", "Cutova Pass"), (done) => [h("h2", {}, tr("Pass Cutova", "Cutova Pass")), h("p", {}, reason), plusBox(account, () => done(true))], false);
+  return modal<boolean>(tr("Pass Cutova", "Cutova Pass"), (done) => [picture(pic), h("h2.cl-t", {}, passIcon(), tr("Pass Cutova", "Cutova Pass")), h("p", {}, reason), plusBox(account, () => done(true))], false, pic ? ".cl-duo" : "");
 }

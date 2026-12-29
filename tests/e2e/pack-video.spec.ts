@@ -26,7 +26,7 @@ test("offert : aperçu puis fichiers", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await expect(page.locator(".pk-bar .on")).toHaveCount(10);
   await expect(page.getByRole("button", { name: /Tout télécharger/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Tout récupérer · 0 € la première fois" }).click();
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click();
   await expect(page.getByRole("heading", { name: "Vos vidéos sont prêtes" })).toBeVisible();
   const get = async (name: RegExp) => { const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).click()]); return readFileSync(await d.path()); };
   await page.locator(".kv-c textarea").first().fill("Une phrase corrigée.");
@@ -38,7 +38,7 @@ test("offert : aperçu puis fichiers", async ({ page }) => {
 test("à payer : la fenêtre s'ouvre, rien n'est débloqué", async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, { pack: "cv", until: 1 });
-  await page.getByRole("button", { name: /Tout débloquer/ }).click();
+  await page.getByRole("button", { name: /^Enlever le filigrane/ }).click();
   await expect(page.getByRole("dialog", { name: "Pass Cutova" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".pk")).toBeVisible();
