@@ -183,3 +183,7 @@ body:has(#cved,#dsed){overflow:hidden}body:has(#cved,#dsed) .cl-banner{position:
 @container app (max-width:1000px){.t-pass span{display:none}}
 @container app (max-width:520px){#dl span{display:none}}
 #tool #cvrail i:has(em){position:relative}#tool #cvrail i em{position:absolute;right:-3px;top:-4px;width:19px;height:19px;border-radius:50%;background:#e4e9c8;color:#131113;display:grid;place-items:center}
+/* modèles du Pass */
+.th{position:relative}.pass-m{position:absolute;z-index:1;right:8px;bottom:34px;display:grid;place-items:center;width:38px;height:30px;border-radius:9px;background:#fefefb;color:#131113;box-shadow:0 2px 8px #13111333}.pass-m .pass{width:23px;height:17px;margin:0}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.reserve{display:flex;gap:14px;padding:16px;margin:0 0 14px;border-radius:18px;background:#e7eacb;color:#131113}.reserve>.pass{flex:none;width:34px;height:26px;margin-top:2px}.reserve b{font-size:17.5px;line-height:1.25;letter-spacing:-.02em}.reserve p{margin:5px 0 8px;line-height:1.4}#modal .lien{justify-content:flex-start;padding:4px 0;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#modal .ch em.prx{background:#131113;color:#fefefb}

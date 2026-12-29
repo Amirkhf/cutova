@@ -6,11 +6,13 @@ import * as C from '../core.js';
 import { h, lang, t } from '../core.js';
 import { api, me } from '../../core/cloud/api.ts';
 import { needPlus, signIn } from '../../ui/cloud/account.ts';
+import { unlock } from '../packs/pack.js';
 import { matchAd } from '../../ui/tools/cv-builder/cv-match.ts';
 import { cvBase as cvBase0, cvDef, cvFit, cvPdf, draft, FIT, known, pdf as enBytes, roundPic, sampleFor, saved } from '../docs.js';
 import { cvWord } from '../docs-more.js';
 import { cvFonts, cvReady, NEW } from '../templates/cv.js';
 import { deep } from '../templates/cv-parts.js';
+import { premium } from '../premium.js';
 import { ofType, STYLES, thumb as vignette } from '../templates/list.js';
 import { EN } from './en.js';
 import { ANIMS, DEGRADES, FORMANIM, FORMES, FR, formeSvg, GRAPHES, ICONES, ILLUS, LIGNES, MOUV, ui } from './formes.js';
@@ -26,6 +28,8 @@ const EMPLOI = /candidat|recrut|embauch|\bpostes?\b|\bemploi|\bstages?\b|alterna
 
 const TITRES_CV = { profile: 'Profil', exp: 'Expériences', edu: 'Formation', skills: 'Compétences', langs: 'Langues', hobbies: 'Centres d’intérêt', certs: 'Certifications' };
 const idCv = () => Date.now().toString(36) + (Math.random() * 1e4 | 0), liste1 = s => String(s || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean), lignes = s => String(s || '').split('\n').map(x => x.replace(/^[•\-–*]\s*/, '').trim()).filter(Boolean);
+/** Documents faits avec un modèle devenu payant ensuite. */
+const CLE_ANCIENS = 'modeles-anciens';
 const vide = () => ({ name: '', title: '', email: '', phone: '', city: '', web: '', profile: '', exp: [], edu: [], skills: [], langs: [], hobbies: [], certs: [] });
 /** Mots propres au genre ouvert : « votre CV » devient « votre lettre ». */
 let dico = [];
@@ -44,7 +48,7 @@ const poses = st => { const range = u => { if (!/^data:/.test(u || '')) return u
 const versPoses = S => ({ mv: S.mv, ...(S.gr?.length ? { gr: S.gr } : {}), els: S.els.map(e => ({ ...e, ...(e.k === 'img' ? { ref: src(e.ref) } : {}), ...(e.img ? { img: src(e.img) } : {}) })) });
 function depuisSt(st) {
   const s = st.s || {}, cvBase = cvBase0;
-  return { id: s.id || idCv(), nom: s.nom || '', own: !!st.own, tpl: String(known(s.tpl) ?? 'galerie'), col: s.col || null, font: s.f || s.hf ? [s.hf || cvBase(known(s.tpl) ?? 'galerie').hf, s.f || cvBase(known(s.tpl) ?? 'galerie').f] : null, z: s.zoom || 1, photo: s.photo !== false, une: s.one !== false, ord: s.ord || '', off: s.off ? s.off.split(' ') : [], ad: s.ad || '', ...contenu(st.d || {}), ...poses(st) }
+  return { id: s.id || idCv(), nom: s.nom || '', own: !!st.own, tpl: String(known(s.tpl) ?? 'boutique'), col: s.col || null, font: s.f || s.hf ? [s.hf || cvBase(known(s.tpl) ?? 'boutique').hf, s.f || cvBase(known(s.tpl) ?? 'boutique').f] : null, z: s.zoom || 1, photo: s.photo !== false, une: s.one !== false, ord: s.ord || '', off: s.off ? s.off.split(' ') : [], ad: s.ad || '', ...contenu(st.d || {}), ...poses(st) }
 }
 /** Et le retour. `court` : seulement ce qu'il faut pour dessiner. */
 function versSt(S, court) {
@@ -57,11 +61,11 @@ const COQUE = `<div id="app"><header id="top"><a class="logo" href="${lang() ? '
 export default async function editeur(root, { k: outil, doc, tpl }) {
   const G = outil === 'resume-builder' ? null : (await import('./genres.js')).default[outil]; dico = G ? lang() ? G.words : G.mots : [];
   const TITRES = G?.titres || TITRES_CV, cvBase = G ? G.base : cvBase0, rang = G ? { liste: G.cle + 's', un: G.cle + ':' } : { liste: 'cvs', un: 'cv:' };
-  const lireSt = st => G ? { id: st?.id || idCv(), nom: st?.nom || '', own: !!st, photo: true, ord: '', ad: '', ...G.depuis(st), ...poses(st) } : depuisSt(st || { d: {}, s: { tpl: 'galerie' } }), ecrireSt = S => G ? { ...G.vers(S), ...versPoses(S) } : versSt(S);
+  const lireSt = st => G ? { id: st?.id || idCv(), nom: st?.nom || '', own: !!st, photo: true, ord: '', ad: '', ...G.depuis(st), ...poses(st) } : depuisSt(st || { d: {}, s: { tpl: 'boutique' } }), ecrireSt = S => G ? { ...G.vers(S), ...versPoses(S) } : versSt(S);
   /* rubrique d'un texte marqué, pour la lettre et la facture */
   const rubrique = p => { const [a, b] = p.split('.'); return a === 'lbl' ? G.etiquettes?.[b] || (TITRES[b] ? b : 'sum') : G.blocs[a] || a };
   const L = lang(), coque = h('div', { id: 'cved' }), $ = s => coque.querySelector(s), box = document.querySelector('.t-on'), ote = [], ecoute = (e, n, f, o) => { e.addEventListener(n, f, o); ote.push(() => e.removeEventListener(n, f, o)) };
-  let S = lireSt(doc?.state || await saved(outil)); if (!G && tpl != null && known(tpl) != null && known(tpl) !== known(S.tpl)) Object.assign(S, { tpl: String(known(tpl)), col: null });
+  let S = lireSt(doc?.state || await saved(outil)); const tplNeuf = tpl != null && known(tpl) !== known(S.tpl); if (!G && tpl != null && known(tpl) != null && known(tpl) !== known(S.tpl)) Object.assign(S, { tpl: String(known(tpl)), col: null });
   const exemple = async () => Object.assign(S, contenu(await sampleFor(known(S.tpl)))); if (!S.own && !G) await exemple(); await C.loadFaces();
   put(coque, COQUE); root.append(coque); const feuille = new CSSStyleSheet(); document.adoptedStyleSheets = [...document.adoptedStyleSheets, feuille]; if (box) $('#top').insertBefore(box, $('#dl'));
   const poig = h('button', { id: 'poig', type: 'button', tabIndex: -1, hidden: true, title: t('Glisser pour déplacer', 'Drag to move'), 'aria-label': t('Glisser pour déplacer', 'Drag to move') }); poig.innerHTML = ui('move');
@@ -78,6 +82,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     ...(G ? {} : { linkedin: ['LinkedIn', 'Mettre votre profil dans le CV', 'Ajouter'],
     calendly: ['Calendly', 'Mettre un lien de rendez-vous dans le CV', 'Ajouter'] })
   };
+  let ditPass = false, anciens = new Set(await C.kv.get(CLE_ANCIENS) || []);
   let tab = new URLSearchParams(location.search).get('onglet') === 'outils' && (!G || G.pack) ? 'outils' : 'modeles', cat = '', all = '', q = '', filtre = '', sel = null, secSel = null, txtSel = null, bloc = null, multi = null, plusieurs = false, seul = null, zoom = 0, k = 1, recE = [{ k: 'forme', ref: 'Rond' }, { k: 'ligne', ref: 'Trait' }, { k: 'icone', ref: 'phone' }, { k: 'ill', ref: 'laptop' }], H = [], hi = -1, ad = S.ad || '', items = [], plus = false, ia = null, dlApres = false, liste = [], nPages = 1, mort = false;
   const nz = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), phone = () => app.clientWidth < 760, get = p => p.split('.').reduce((o, x) => o?.[x], S.d), set = (p, v) => { const a = p.split('.'), l = a.pop(); a.reduce((o, x) => o[x], S.d)[l] = v }, sorte = () => !!NEW[S.tpl] && !G;
 
@@ -178,7 +183,9 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
 
   /* ---- panneaux ---- */
   const search = (ph) => `<label class="find">${ui('search')}<input id="q" type="search" placeholder="${ph}" aria-label="Chercher" value="${esc(q)}" autocomplete="off"></label>`;
-  const thumb = (id, n, a = 'tpl', v = id) => `<button class="th" data-a="${a}" data-v="${v}" aria-pressed="${a === 'tpl' ? id === S.tpl : v === S.id}"><span class="pv"${G ? ` data-tp="${id}"` : ''}>${G ? '' : `<img src="${vignette('cv', id, L)}" alt="" loading="lazy" decoding="async">`}</span><span class="nm" data-nt>${esc(n)}</span></button>`;
+  /** Modèle du Pass, pas encore ouvert pour cette personne. Un document fait avant le 29/12/2026 garde le sien. */
+  const reserve = id => premium(G ? G.cle : 'cv', id), ferme = () => reserve(S.tpl) && !plus && !anciens.has(`${S.id}:${S.tpl}`);
+  const thumb = (id, n, a = 'tpl', v = id) => `<button class="th" data-a="${a}" data-v="${v}" aria-pressed="${a === 'tpl' ? id === S.tpl : v === S.id}"><span class="pv"${G ? ` data-tp="${id}"` : ''}>${G ? '' : `<img src="${vignette('cv', id, L)}" alt="" loading="lazy" decoding="async">`}</span>${a === 'tpl' && reserve(id) ? `<em class="pass-m" title="Pass Cutova">${PASS}</em>` : ''}<span class="nm" data-nt>${esc(n)}${a === 'tpl' && reserve(id) ? `<i class="vh">, Pass Cutova</i>` : ''}</span></button>`;
   const tile = it => { const i = items.push(it) - 1, n = it.k === 'ill' || it.k === 'icone' ? (L ? it.ref.replaceAll('-', ' ') : FR[it.ref] || it.ref) : it.k === 'img' ? PNOM[it.ref] || 'Votre image' : it.ref; return `<button class="it k-${it.k}" data-item="${i}" aria-label="${esc(n)}" title="${esc(n)}"><span class="a ${it.an ? 'an-' + it.an : ''}">${dessin({ ...it, c: it.k === 'forme' || it.k === 'ligne' || it.k === 'icone' ? 'currentColor' : it.c || '#5f6b51', w: it.k === 'ligne' ? 74 : it.k === 'mot' ? 80 : undefined })}</span></button>` };
   const CATS = {
     formes: { n: 'Formes', g: () => Object.fromEntries(Object.entries(FORMES).map(([g, l]) => [g, l.map(f => ({ k: 'forme', ref: f.n }))])) },
@@ -197,8 +204,8 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   const D = (n, h, o) => `<details name="inf" ${o ? 'open' : ''}><summary>${n}${ui('chevron-down')}</summary><div>${h}</div></details>`;
   const V = {
     modeles() {
-      const g = S.font || [cvBase(S.tpl).hf, cvBase(S.tpl).f], tous = G ? G.modeles : ofType('cv'), l = G ? tous : tous.filter(m => (!filtre || m.st.includes(filtre)) && nz(m.n.join(' ') + ' ' + m.kw).includes(nz(q)));
-      return (G ? `<h2>Modèles</h2>` : search('Métier, style, nom du modèle') + `<div class="chips">${[['', 'Tous'], ...Object.keys(STYLES).filter(s => tous.some(m => m.st.includes(s))).map(s => [s, STYLES[s][0]])].map(([v, f]) => `<button data-a="fil" data-v="${v}" aria-pressed="${v === filtre}">${f}</button>`).join('')}</div>`) + `<div class="glo"><button data-a="p-gcol"><i class="sw" style="background:${S.col || cvBase(S.tpl).col}"></i>Couleur</button><button data-a="p-gfont"><b style="font-family:Cu${g[0]}">Aa</b>Police</button></div><div class="scroll"><div class="row"><h3>${t(l.length + (l.length > 1 ? ' modèles' : ' modèle'), l.length + (l.length === 1 ? ' template' : ' templates'))}</h3></div><div class="ths">${l.map(m => thumb(m.id, m.n[L])).join('')}</div>${l.length ? '' : '<p class="note">Aucun modèle trouvé. Essayez « étudiant » ou « cuisine ».</p>'}</div>`;
+      const g = S.font || [cvBase(S.tpl).hf, cvBase(S.tpl).f], tous = G ? G.modeles : ofType('cv'), l = G ? tous : tous.filter(m => (!filtre || (filtre === 'pass' ? reserve(m.id) : filtre === 'libre' ? !reserve(m.id) : m.st.includes(filtre))) && nz(m.n.join(' ') + ' ' + m.kw).includes(nz(q)));
+      return (G ? `<h2>Modèles</h2>` : search('Métier, style, nom du modèle') + `<div class="chips">${[['', 'Tous'], ['pass', t('Avec le Pass', 'With the Pass')], ['libre', t('Gratuits', 'Free')], ...Object.keys(STYLES).filter(s => tous.some(m => m.st.includes(s))).map(s => [s, STYLES[s][0]])].map(([v, f]) => `<button data-a="fil" data-v="${v}" aria-pressed="${v === filtre}">${f}</button>`).join('')}</div>`) + `<div class="glo"><button data-a="p-gcol"><i class="sw" style="background:${S.col || cvBase(S.tpl).col}"></i>Couleur</button><button data-a="p-gfont"><b style="font-family:Cu${g[0]}">Aa</b>Police</button></div><div class="scroll"><div class="row"><h3>${t(l.length + (l.length > 1 ? ' modèles' : ' modèle'), l.length + (l.length === 1 ? ' template' : ' templates'))}</h3></div><div class="ths">${l.map(m => thumb(m.id, m.n[L])).join('')}</div>${l.length ? '' : '<p class="note">Aucun modèle trouvé. Essayez « étudiant » ou « cuisine ».</p>'}</div>`;
     },
     infos() {
       if (G) return `<h2>Mes infos</h2><p class="note">Remplissez ici, ou écrivez directement sur le CV.</p><div class="scroll">${G.infos(E, S)}</div>`;
@@ -282,7 +289,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   const A = {
     tab: v => { q = ''; cat = all = ''; tab = tab === v && phone() ? '' : v; sel = phone() ? null : sel; if (phone()) secSel = null; show(); els() }, fold: () => { tab = tab ? '' : last; show() },
     undo: () => go(-1), redo: () => go(1),
-    tpl: async v => { S.tpl = v; S.col = null; S.font = null; at = 3; sel = secSel = null; cv.scrollTo(0, 0); show(1); if (S.own || G) { draw(); return save() } await exemple(); if (mort) return; H = [JSON.stringify(S)]; hi = 0; mark(); nomme(); draw(); show(1); draft(outil, { ...versSt(S), own: false }) }, fil: v => { filtre = v; show() },
+    tpl: async v => { S.tpl = v; if (ferme() && !ditPass) { ditPass = true; toast(t('Modèle du Pass Cutova. Essayez-le librement.', 'A Cutova Pass template. Try it freely.')) } S.col = null; S.font = null; at = 3; sel = secSel = null; cv.scrollTo(0, 0); show(1); if (S.own || G) { draw(); return save() } await exemple(); if (mort) return; H = [JSON.stringify(S)]; hi = 0; mark(); nomme(); draw(); show(1); draft(outil, { ...versSt(S), own: false }) }, fil: v => { filtre = v; show() },
     cat: v => { cat = v; show() }, back: () => { if (all) all = ''; else cat = ''; show() }, all: v => { all = v; show() }, nx: (v, b) => b.previousElementSibling.scrollBy({ left: 220, behavior: 'smooth' }),
     'p-col': (v, b) => openPop(b, swatches('ecol', encre().c)), ecol: v => { regle({ c: v }); choisi('.sws button', v) },
     'p-font': async () => { pop.hidden = true; try { await (await import('../font-picker.js')).openPicker({ value: encre().f, full: true }, async f => { await C.needFonts([f]); regle({ f }) }) } catch (e) { C.fail(e) } },
@@ -315,7 +322,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     bloc: () => { bloc = dep() !== secSel; bar() },
     b0: () => { const p = place(); delete p.x; delete p.y; pop.hidden = true; chg() }, inv: () => { const w = S.d.name.trim().split(/\s+/); if (w.length > 1) S.inv ? w.unshift(w.pop()) : w.push(w.shift()); S.inv = !S.inv; S.d.name = w.join(' '); chg() },
     'z-': () => { zoom = Math.max(.25, k - .1); size() }, 'z+': () => { zoom = Math.min(2, k + .1); size() }, z0: () => { zoom = 0; size() },
-    dl: () => { dialog(); fautesVue() }, postuler: () => { modal.hidden = true; tab = 'outils'; show(); $('#ad')?.focus() }, pdf: (v, b) => sortie(b, async () => [await enPdf(), 'pdf']), word: (v, b) => sortie(b, async () => { if (G) return [await G.word(S), 'docx']; const st = versSt(S, 1), m = cvBase(S.tpl); return [await cvWord(st.d, { col: NEW[S.tpl] ? deep(S.col || m.col) : S.col || m.col, font: m.f, title: m.hf, photo: S.photo }, st.s), 'docx'] }),
+    dl: () => { dialog(); fautesVue() }, 'tpl-libre': async () => { await A.tpl(G ? 'line' : 'boutique'); A.dl() }, postuler: () => { modal.hidden = true; tab = 'outils'; show(); $('#ad')?.focus() }, pdf: (v, b) => sortie(b, async () => [await enPdf(), 'pdf']), word: (v, b) => sortie(b, async () => { if (G) return [await G.word(S), 'docx']; const st = versSt(S, 1), m = cvBase(S.tpl); return [await cvWord(st.d, { col: NEW[S.tpl] ? deep(S.col || m.col) : S.col || m.col, font: m.f, title: m.hf, photo: S.photo }, st.s), 'docx'] }),
     img: (v, b) => sortie(b, async () => { const d = await C.openPdf(new Uint8Array(await (await enPdf()).arrayBuffer())), c = await C.pageCanvas(await d.getPage(1), 1800); d.destroy(); return [await C.toBlob(c, 'image/png'), 'png'] }),
     corr: v => { corrige(v); fautesVue() }, plusf: async () => { dlApres = true; await A.plus() },
     plus: async () => { await needPlus(t('Corriger les fautes en un clic fait partie du Pass Cutova.', 'Fixing mistakes in one click is part of the Cutova Pass.'), enImage); await compte(true); if (plus && dlApres) A.dl(); dlApres = false },
@@ -388,9 +395,14 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     // la ligne payante, juste après le PDF gratuit
     const mot = !G ? [t('Avec la lettre', 'With the letter'), t('Votre CV adapté à l’offre, la lettre assortie, la relance et les questions d’entretien.', 'Your resume tailored to the ad, the matching letter, the follow-up and the interview questions.')] : G.pack && !EMPLOI.test(`${S.d.subj} ${S.d.body}`) ? [t('Avec la relance et le dernier rappel', 'With the reminder and the final notice'), t('Les trois courriers d’une réclamation, prêts à envoyer.', 'The three letters of a complaint, ready to send.')] : null;
     const avec = mot ? `<button class="ch paye" data-a="postuler">${PASS}<span data-nt><b>${mot[0]}</b>${mot[1]}<small>${t(`Pass Cutova : ${prixPass(0)}, une seule fois`, `Cutova Pass: ${prixPass(1)}, paid once`)}</small></span></button>` : '';
-    const T = t('Télécharger le CV', 'Download the resume'), vides = G?.cle === 'lettre' ? new Set(JSON.stringify(S.d).match(TROU)).size : 0; put(modal, `<div role="dialog" aria-modal="true" aria-label="${T}"><div class="row"><h2>${T}</h2><button data-a="close" aria-label="Fermer">${ui('x')}</button></div><div id="fautes" aria-live="polite"></div>${vides ? `<div class="ort">${t(`${vides} champ${vides > 1 ? 's' : ''} entre crochets à compléter avant l’envoi.`, `${vides} bracketed field${vides > 1 ? 's' : ''} to fill in before sending.`)}</div>` : ''}${[['pdf', 'PDF', 'Pour postuler et imprimer. Le texte reste lisible par les logiciels de tri.', 'file-text', 'Conseillé'], ['word', 'Word', 'Pour le modifier dans Word. Les formes ajoutées n’y sont pas.', 'file-text'], ['img', 'Image', 'Pour un message ou un réseau social.', 'image']].filter(x => x[0] !== 'word' || !G || G.word).map(([a, n, d, i, b]) => `<button class="ch" data-a="${a}">${ui(i)}<span><b>${n}</b>${d}</span>${b ? `<em>${b}</em>` : ''}</button>${a === 'pdf' ? avec : ''}`).join('')}<button class="ch" data-a="suite">${ui('layers')}<span><b>${t('Continuer avec ce PDF', 'Continue with this PDF')}</b>${t('Le compresser, le signer, le fusionner ou le mettre en ZIP, sans le télécharger.', 'Compress, sign, merge or zip it, without downloading it.')}</span></button></div>`); modal.hidden = false; modal.querySelector('.ch').focus()
+    const T = t('Télécharger le CV', 'Download the resume'), vides = G?.cle === 'lettre' ? new Set(JSON.stringify(S.d).match(TROU)).size : 0; put(modal, `<div role="dialog" aria-modal="true" aria-label="${T}"><div class="row"><h2>${T}</h2><button data-a="close" aria-label="Fermer">${ui('x')}</button></div>${ferme() ? `<div class="reserve" data-nt>${PASS}<div><b>${t('Vous avez choisi un modèle du Pass', 'You picked a Pass template')}</b><p>${t(`Avec le Pass à ${prixPass(0)}, vous le téléchargez, et tous les autres aussi. Payé une seule fois.`, `With the Pass at ${prixPass(1)}, you download it, and all the others too. Paid once.`)}</p><button class="lien" data-a="tpl-libre">${t('Garder mon texte dans un modèle gratuit', 'Keep my text in a free template')}</button></div></div>` : ''}<div id="fautes" aria-live="polite"></div>${vides ? `<div class="ort">${t(`${vides} champ${vides > 1 ? 's' : ''} entre crochets à compléter avant l’envoi.`, `${vides} bracketed field${vides > 1 ? 's' : ''} to fill in before sending.`)}</div>` : ''}${[['pdf', 'PDF', 'Pour postuler et imprimer. Le texte reste lisible par les logiciels de tri.', 'file-text', 'Conseillé'], ['word', 'Word', 'Pour le modifier dans Word. Les formes ajoutées n’y sont pas.', 'file-text'], ['img', 'Image', 'Pour un message ou un réseau social.', 'image']].filter(x => x[0] !== 'word' || !G || G.word).map(([a, n, d, i, b]) => `<button class="ch" data-a="${a}">${ui(i)}<span><b>${n}</b>${d}</span>${ferme() ? `<em class="prx" data-nt>${prixPass(L)}</em>` : b ? `<em>${b}</em>` : ''}</button>${a === 'pdf' ? avec : ''}`).join('')}<button class="ch" data-a="suite">${ui('layers')}<span><b>${t('Continuer avec ce PDF', 'Continue with this PDF')}</b>${t('Le compresser, le signer, le fusionner ou le mettre en ZIP, sans le télécharger.', 'Compress, sign, merge or zip it, without downloading it.')}</span></button></div>`); modal.hidden = false; modal.querySelector('.ch').focus()
   }
-  async function sortie(b, f) { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { const [x, ext] = await f(); modal.hidden = true; await C.save(x, `${titre()}.${ext}`, { tool: outil, state: ecrireSt(S) }); if (!G && !vuPack) { vuPack = true; tab = 'outils'; show() } } catch (e) { C.fail(e) } b.disabled = false; b.classList.remove('wait') }
+  /** Vrai quand le fichier peut sortir : modèle gratuit, ou Pass ouvert. */
+  async function permis() {
+    if (!ferme()) return true; const vue = modal.hidden; modal.hidden = true;
+    const ok = await unlock('cv', t('Ce modèle fait partie du Pass Cutova. Les autres restent gratuits.', 'This template is part of the Cutova Pass. The others stay free.'), enImage); await compte(true); modal.hidden = vue; return ok;
+  }
+  async function sortie(b, f) { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { if (!await permis()) return; const [x, ext] = await f(); modal.hidden = true; await C.save(x, `${titre()}.${ext}`, { tool: outil, state: ecrireSt(S) }); if (!G && !vuPack) { vuPack = true; tab = 'outils'; show() } } catch (e) { C.fail(e) } finally { b.disabled = false; b.classList.remove('wait') } }
   /** Sans réglage particulier, le PDF est celui du modèle. Sinon, il est construit à partir de la page affichée. */
   async function enPdf() {
     const st = G ? null : versSt(S, 1), libre = S.els.length || Object.values(S.mv?.[S.tpl] || {}).some(p => Object.keys(p).length);
@@ -500,6 +512,8 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   }
   const compte = async neuf => { const a = await me(neuf); if (mort) return; plus = a?.plan === 'plus' || !!a?.gift && a.gift.pack === (G ? G.pack : 'cv') && a.gift.until > Date.now(); show(1) };
   C.live.read = () => ecrireSt(S); C.live.title = titre;
+  // Première ouverture depuis les modèles du Pass : les documents déjà faits gardent leur modèle.
+  if (!await C.kv.get(CLE_ANCIENS + rang.un)) { const l = [...await C.kv.get(rang.liste) || [], ...S.own && !tplNeuf ? [{ id: S.id, tpl: S.tpl }] : []].filter(x => reserve(x.tpl)).map(x => `${x.id}:${x.tpl}`); anciens = new Set([...anciens, ...l]); C.kv.put(CLE_ANCIENS, [...anciens]); C.kv.put(CLE_ANCIENS + rang.un, 1) }
   C.kv.get(rang.liste).then(l => { if (Array.isArray(l) && !mort) { liste = l; if (tab === 'mescv') show(1) } }); compte(); C.needFonts(['DMSans', 'Bricolage', 'Caveat', 'Shrikhand', 'Instrument', 'Syne']).catch(() => { });
   H = [JSON.stringify(S)]; hi = 0; mark(); nomme(); if (phone()) tab = ''; show(); draw(); const ro = new ResizeObserver(() => size()); ro.observe(cv);
   await new Promise(ok => { const f = () => pret.c || mort ? ok() : setTimeout(f, 30); f() });

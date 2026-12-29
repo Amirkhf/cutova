@@ -1,4 +1,4 @@
-/** Cinq décors dessinés sur l'appareil, et l'objet détouré posé dedans. Mesures en `u` : 1/900 du petit côté de l'image. */
+/** Neuf décors dessinés sur l'appareil, et l'objet détouré posé dedans. Mesures en `u` : 1/900 du petit côté de l'image. */
 import { drawWith } from '../canvas-filter.js';
 import { canvas, clamp, fit, toCanvas } from '../core.js';
 
@@ -100,6 +100,34 @@ const DRAW = {
     x.fillStyle = grad(x, hy, H, '#3a1f0c59', '#3a1f0c14', '#fff0d912'); x.fillRect(0, hy, W, H - hy); glow(x, W, H, W * .2, hy + (H - hy) * .3, 560 * u, '#fff3dd4d');
     // plinthe
     const p = 46 * u; x.fillStyle = grad(x, hy - p, hy, '#fbfaf6', '#efece4'); x.fillRect(0, hy - p, W, p); x.fillStyle = '#b9b2a2'; x.fillRect(0, hy - p - 1.5 * u, W, 1.5 * u); x.fillStyle = '#d8d3c7'; x.fillRect(0, hy - p + 9 * u, W, 1.2 * u); blurred(x, W, H, 7 * u, y => { y.fillStyle = '#2a160a'; y.fillRect(-W, hy, 3 * W, 9 * u) }, .75);
+  } },
+  marbre: { ink: '#2b2a2c', k: .9, bg(x, W, H, { hy, u }) {
+    x.fillStyle = grad(x, 0, hy, '#e6e2db', '#d5cfc5'); x.fillRect(0, 0, W, hy); glow(x, W, H, W * .75, hy * .15, 900 * u, '#ffffff8c');
+    x.fillStyle = grad(x, hy, H, '#e2e1e0', '#f7f7f6'); x.fillRect(0, hy, W, H - hy);
+    // veines : trois grandes, en biais et continues, avec quelques fines qui s'en détachent ; même tirage à chaque fois
+    let s = 5; const rnd = (a, b) => a + (b - a) * ((s = s * 16807 % 2147483647) / 2147483647), L = [], h = H - hy;
+    for (const [a, g] of [[-.25, 1], [.22, .7], [.7, .85]]) { const P = [[a * W, hy - 4]]; for (let i = 1; i <= 9; i++) P.push([a * W + (i / 9) * W * .55 + rnd(-26, 26) * u, hy + h * i / 9 + rnd(-8, 8) * u]); L.push([P, g]); for (const i of [2, 5, 7]) { const [X, Y] = P[i], d = rnd(-1, 1) > 0 ? 1 : -.6, B = [[X, Y]]; for (let k = 1; k <= 4; k++) B.push([X + d * k * 62 * u + rnd(-14, 14) * u, Y + k * 17 * u + rnd(-9, 9) * u]); L.push([B, .4 * g]) } }
+    const trace = (y, l, e) => { y.strokeStyle = '#6b6e76'; y.lineCap = y.lineJoin = 'round'; for (const [P, g] of L) { y.globalAlpha = g * e; y.lineWidth = l * g * u; y.beginPath(); y.moveTo(...P[0]); for (let i = 1; i < P.length - 1; i++) y.quadraticCurveTo(...P[i], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); y.lineTo(...P.at(-1)); y.stroke() } };
+    x.save(); x.beginPath(); x.rect(0, hy, W, h); x.clip(); blurred(x, W, H, 16 * u, y => trace(y, 34, .3)); blurred(x, W, H, 1.6 * u, y => trace(y, 3.4, .5)); x.restore();
+    blurred(x, W, H, 6 * u, y => { y.fillStyle = '#55504a'; y.fillRect(-W, hy - 2 * u, 3 * W, 5 * u) }, .45);
+  } },
+  rose: { ink: '#7a2f3a', k: .8, bg(x, W, H, { hy, u, left, w, base }) {
+    cove(x, W, H, hy, u, ['#f3c6c4', '#eab0ae'], ['#eeb9b6', '#f8d9d5']); const cx = clamp(left + w / 2, W * .3, W * .7);
+    // un grand soleil de papier, derrière l'objet
+    x.save(); x.fillStyle = grad(x, hy - 700 * u, hy, '#f9ddd8', '#f3c3bf'); x.shadowColor = '#8c3f4640'; x.shadowBlur = 30 * u; x.shadowOffsetY = 8 * u; x.beginPath(); x.arc(cx, Math.min(hy - 230 * u, base - 420 * u), 310 * u, 0, 7); x.fill(); x.restore(); glow(x, W, H, 0, 0, 900 * u, '#fff6f04d');
+  } },
+  feuillage: { ink: '#4a4030', k: .8, bg(x, W, H, { hy, u }) {
+    cove(x, W, H, hy, u, ['#f1e9da', '#e5dac6'], ['#e8decb', '#f6efe2']);
+    // ombre de palmes sur le mur : le soleil passe derrière une plante
+    const palme = (y, X, Y, L, a) => { y.save(); y.translate(X, Y); y.rotate(a); for (let i = 0; i < 17; i++) { const q = i / 16, l = L * .5 * Math.sin(Math.PI * (.12 + q * .8)); for (const s of [-1, 1]) { y.save(); y.translate(q * L, 0); y.rotate(s * (1.05 - q * .55)); y.beginPath(); y.moveTo(0, 0); y.quadraticCurveTo(l * .5, -s * l * .1 - 13 * u, l, 0); y.quadraticCurveTo(l * .5, -s * l * .1 + 13 * u, 0, 0); y.fill(); y.restore() } } y.fillRect(0, -2 * u, L, 4 * u); y.restore() };
+    blurred(x, W, H, 9 * u, y => { y.fillStyle = '#6e5f45'; palme(y, -60 * u, hy - 330 * u, 780 * u, -.5); palme(y, -90 * u, hy - 120 * u, 640 * u, -.12); palme(y, W + 60 * u, hy - 760 * u, 760 * u, 2.5) }, .33); glow(x, W, H, W, 0, 1000 * u, '#fffaf066');
+  } },
+  beton: { ink: '#0d0e10', k: 1.05, bg(x, W, H, { hy, u }) {
+    x.fillStyle = grad(x, 0, hy, '#777a7c', '#8d9091'); x.fillRect(0, 0, W, hy); x.fillStyle = grad(x, hy, H, '#5e6163', '#8b8e8f'); x.fillRect(0, hy, W, H - hy);
+    let s = 5; const rnd = (a, b) => a + (b - a) * ((s = s * 16807 % 2147483647) / 2147483647); blurred(x, W, H, 60 * u, y => { for (let i = 0; i < 46; i++) { y.fillStyle = i % 2 ? '#ffffff' : '#25282a'; y.globalAlpha = rnd(.02, .09); y.beginPath(); y.ellipse(rnd(0, W), rnd(0, H), rnd(120, 420) * u, rnd(60, 200) * u, rnd(0, 3), 0, 7); y.fill() } });
+    // rayon de lumière en biais, et les trous de coffrage
+    blurred(x, W, H, 22 * u, y => { y.fillStyle = '#fff4df'; quad(y, [[W * .1, -20], [W * .62, -20], [W * .98, H], [W * .3, H]]) }, .3); for (const X of [.14, .86]) for (const Y of [.2, .62]) { x.fillStyle = '#4a4d4f'; x.beginPath(); x.arc(W * X, hy * Y, 9 * u, 0, 7); x.fill(); x.fillStyle = '#a5a8a9'; x.beginPath(); x.arc(W * X + 1.5 * u, hy * Y + 2.5 * u, 7.5 * u, 0, 7); x.fill(); x.fillStyle = '#5c5f61'; x.beginPath(); x.arc(W * X, hy * Y, 6.5 * u, 0, 7); x.fill() }
+    blurred(x, W, H, 8 * u, y => { y.fillStyle = '#17191b'; y.fillRect(-W, hy - 2 * u, 3 * W, 8 * u) }, .6);
   } },
   ville: { ink: '#050507', k: 1.15, bg(x, W, H, { hy, u }, pic) {
     const q = Math.max(W * 1.1 / pic.width, hy * 1.08 / pic.height), w = pic.width * q, h = pic.height * q, X = (W - w) * .62, Y = hy - h;

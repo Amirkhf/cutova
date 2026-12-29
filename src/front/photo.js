@@ -73,7 +73,7 @@ function removeBg(root, ctx) {
     side.append(...dressUi(o, soon),
       group(t('Retoucher', 'Retouch'), seg(t('Pinceau', 'Brush'), [['none', t('Aucun', 'None')], ['erase', t('Effacer', 'Erase')], ['keep', t('Restaurer', 'Restore')]], mode, v => { mode = v; pv.style.cursor = v === 'none' ? '' : 'crosshair' }), range(t('Taille', 'Size'), { min: 8, max: 160, value: sz, unit: ' px' }, v => sz = v), range('Zoom', { min: 100, max: 400, step: 25, value: 100, unit: ' %' }, zoom), range(t('Adoucir les bords', 'Soften edges'), { min: 0, max: 30, value: 0 }, v => { soft = v; dirty = true; soon() }), h('div.row', ub, btn(t('Tout recommencer', 'Start over'), () => { undo.push(copyOf(r.mask)); ub.disabled = false; back(auto) }, '.alt'))),
       group(null, fmt(type, v => type = v), again(start)), work(t('Télécharger', 'Download'), async () => { const x = scene(); await save(await toBlob(x, type, .93), `${base(f.name)} ${t('sans fond', 'cutout')}.${EXT[type]}`, { tool: k, thumb: x }); vendu = true; pack?.show() }, '.main'));
-    import('./packs/photo.js').then(m => { pack = m.photoPack({ root, side, stage, name: base(f.name), photo: src, cut: now }); if (vendu) pack.show() }).catch(e => console.warn('pack', e));
+    import('./packs/photo.js').then(m => { pack = m.photoPack({ root, side, stage, view, name: base(f.name), photo: src, cut: now }); if (vendu) pack.show() }).catch(e => console.warn('pack', e));
   }
   start(); return () => kill?.();
 }

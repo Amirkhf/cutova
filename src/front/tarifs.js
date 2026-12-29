@@ -2,6 +2,8 @@
 import { euros, PLANS } from '../core/cloud/prix.ts';
 import { ACCOUNT, INDEX, PASS, tool, TOOLS, url } from './views.js';
 import { TOTAL } from './templates/page-url.js';
+import { NB_PREMIUM } from './premium.js';
+const LIBRES = TOTAL - NB_PREMIUM.cv;
 
 const M = euros(PLANS['30'].cents, false), A = euros(PLANS['365'].cents, false), m = euros(PLANS['30'].cents, true), a = euros(PLANS['365'].cents, true);
 export const HEAD = [
@@ -33,7 +35,7 @@ const tuile = ([im, slug, un, reste, onglet], L) => `<a class="ta-s" href="${url
 export const pricingHtml = (L, extra = '') => `<main id="main" class="ta w">
 <h1>${L ? 'The tools are free.<br>The Pass does the rest for you.' : 'Les outils sont gratuits.<br>Le Pass fait la suite à votre place.'}</h1>
 <div class="ta-p">
- <section><h2>${L ? 'Free' : 'Gratuit'}</h2><p class="ta-e">${euros(0, !!L).replace(/[.,]00/, '')}</p>${liste(L ? [`All ${TOOLS.length} tools and ${TOTAL} templates`, 'Full quality, no watermark', 'No account needed'] : [`Les ${TOOLS.length} outils et les ${TOTAL} modèles`, 'En pleine qualité, sans filigrane', 'Sans compte'])}<a class="pill alt" href="${INDEX[L]}">${L ? 'Choose a tool' : 'Choisir un outil'}</a></section>
+ <section><h2>${L ? 'Free' : 'Gratuit'}</h2><p class="ta-e">${euros(0, !!L).replace(/[.,]00/, '')}</p>${liste(L ? [`All ${TOOLS.length} tools and ${LIBRES} templates`, 'Full quality, no watermark', 'No account needed'] : [`Les ${TOOLS.length} outils et ${LIBRES} modèles`, 'En pleine qualité, sans filigrane', 'Sans compte'])}<a class="pill alt" href="${INDEX[L]}">${L ? 'Choose a tool' : 'Choisir un outil'}</a></section>
  <section class="ta-on"><h2>${PASS}${L ? 'Cutova Pass' : 'Pass Cutova'}</h2><p class="ta-e">${L ? m : M} <span>${L ? 'once, for 30 days' : 'une fois, pour 30 jours'}</span></p>${liste(L ? ['5 selling photos, with the listing written', 'The whole party to match your invitation', 'The resume tailored to the ad, the letter and interview prep', '3 complaint letters, up to the final notice', '3 video formats, 3 openings and captions', 'The PDF dossier in order, missing documents flagged', '5 GB instead of 100 MB, and editing of shared projects', `Or ${a} for a whole year`] : ['5 photos de vente, avec l’annonce écrite', 'Toute la fête assortie à votre invitation', 'Le CV adapté à l’offre, la lettre et l’entretien', '3 courriers de réclamation, jusqu’au dernier rappel', '3 formats vidéo, 3 débuts et les sous-titres', 'Le dossier PDF rangé, pièces manquantes signalées', '5 Go au lieu de 100 Mo, et la modification des projets partagés', `Ou ${A} pour un an entier`])}<a class="pill" href="${ACCOUNT[L]}?vue=pass">${L ? 'Get the Pass' : 'Prendre le Pass'}</a><p class="ta-n">${L ? 'Paid once. No subscription. Refunded within 14 days.' : 'Payé une seule fois. Pas d’abonnement. Remboursé sous 14 jours.'}</p></section>
 </div>
 <h2 class="ta-h">${L ? 'You make one. Cutova makes the rest.' : 'Vous en faites un. Cutova fait le reste.'}</h2>
