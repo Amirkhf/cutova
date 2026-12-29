@@ -30,6 +30,10 @@ const jpeg = (page: Page, data: Uint8Array) => page.evaluate(async (b) => { cons
 test("offert : décors, annonce, photos en pleine qualité", async ({ page }) => {
   test.setTimeout(200_000);
   const sent = await start(page, false);
+  const mot = page.locator(".pk-n");
+  await expect(mot).toContainText("4,99");
+  await mot.getByRole("button", { name: "Voir les 5 décors" }).click();
+  await expect(mot).toHaveCount(0);
   await page.getByRole("button", { name: "Voir en grand : Parquet" }).click();
   await expect(page.getByRole("dialog", { name: "Décor en grand" })).toContainText("Parquet");
   await page.keyboard.press("Escape");
@@ -61,7 +65,9 @@ test("offert : décors, annonce, photos en pleine qualité", async ({ page }) =>
 test("à payer : le Pass est proposé, rien ne s'ouvre, le gratuit reste", async ({ page }) => {
   test.setTimeout(200_000);
   await start(page, true);
-  await page.getByRole("button", { name: /Tout débloquer/ }).click();
+  // descendre soi-même jusqu'aux décors suffit à effacer la fenêtre
+  await page.getByRole("button", { name: /Tout débloquer/ }).click({ timeout: 15_000 });
+  await expect(page.locator(".pk-n")).toHaveCount(0);
   const pass = page.getByRole("dialog", { name: "Pass Cutova" });
   await expect(pass).toContainText("4,99");
   expect(await pass.evaluate((d) => getComputedStyle(d).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");

@@ -32,7 +32,7 @@ export function photoPack({ root, side, stage, name, photo, cut }) {
   const refresh = async () => {
     if (!vu) return; const c = cut(); if (c === last) return; last = c; m = measure(c, photo); const non = !!m && !force && personne(m.cut); doubt.hidden = !non; card.hidden = hint.hidden = !m || non; if (!m || non) return;
     for (let i = 0; i < DECORS.length; i++) { const s = await render(m, DECORS[i], 320, 400); if (c !== last) return; show(thumbs[i], s); if (i % 2 === 0) pile[i / 2].getContext('2d').drawImage(thumbs[i], 0, 0, 80, 100) }
-    await page?.paint(); if (!page) nudge({ id: 'photo', pack: 'photo', title: t('C’est un objet à vendre ?', 'Is it something to sell?'), text: ai ? t('Le voici dans 5 décors, avec le titre et la description de l’annonce.', 'Here it is in 5 scenes, with a title and description for the listing.') : text0(), pics: pile.map(p => { const c = canvas(80, 100); c.getContext('2d').drawImage(p, 0, 0); return c }), go: t('Voir les 5 décors', 'See the 5 scenes'), act: () => hint.click() });
+    await page?.paint(); if (!page) nudge({ id: 'photo', pack: 'photo', card, title: t('C’est un objet à vendre ?', 'Is it something to sell?'), text: ai ? t('Le voici dans 5 décors, avec le titre et la description de l’annonce.', 'Here it is in 5 scenes, with a title and description for the listing.') : text0(), pics: pile.map(p => { const c = canvas(80, 100); c.getContext('2d').drawImage(p, 0, 0); return c }), go: t('Voir les 5 décors', 'See the 5 scenes'), act: () => hint.click() });
   }, later = debounce(() => refresh().catch(e => { last = null; console.warn('pack', e) }), 400);
 
   /** Un décor en grand, avec la marque « Aperçu ». */

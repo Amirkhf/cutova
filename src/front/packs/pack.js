@@ -60,8 +60,10 @@ export function packCard(o) {
 export async function nudge(o) {
   const cle = 'cutova-n-' + o.id, vu = () => { try { return sessionStorage.getItem(cle) } catch { return null } };
   if (vu() || document.querySelector('dialog[open],.pk-n')) return; const s = await access(o.pack).catch(() => 'gift'); if (vu() || document.querySelector('.pk-n')) return; try { sessionStorage.setItem(cle, '1') } catch { /* navigation privée */ }
-  const end = () => el.remove(), el = h('aside.pk-n', { role: 'status' }, o.pics?.length ? h('span.pk-p', { 'aria-hidden': 'true' }, o.pics) : null, h('div', h('b', o.title), h('p', o.text), h('small', cout(s))), h('button.pill', { type: 'button', onclick: () => { end(); o.act() } }, o.go), ibtn(I.x, t('Non merci', 'No thanks'), end));
-  document.querySelector('.toast:not(.bad)')?.remove(); document.body.append(el); return el;
+  // la carte annoncée arrive à l'écran : la fenêtre s'efface, sinon elle couvrirait ses boutons
+  const io = o.card && new IntersectionObserver(l => l.some(e => e.isIntersecting) && end(), { threshold: .25 });
+  const end = () => { io?.disconnect(); el.remove() }, el = h('aside.pk-n', { role: 'status' }, o.pics?.length ? h('span.pk-p', { 'aria-hidden': 'true' }, o.pics) : null, h('div', h('b', o.title), h('p', o.text), h('small', cout(s))), h('button.pill', { type: 'button', onclick: () => { end(); o.act() } }, o.go), ibtn(I.x, t('Non merci', 'No thanks'), end));
+  document.querySelector('.toast:not(.bad)')?.remove(); document.body.append(el); io?.observe(o.card); return el;
 }
 /** Marque « Aperçu » posée sur une toile tant que le pack est fermé. */
 export function mark(c) {
