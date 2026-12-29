@@ -93,6 +93,8 @@ test("CV : écrire sur la page, changer de modèle, déplacer, télécharger", a
   expect(one[0].text).toContain("Mathis Garnier CHEF DE PARTIE");
   for (const [p, x] of [["name.0", "Zoé"], ["name.1", "Lefort"]]) { await page.locator(`#sheet [data-p='${p}']`).click(); await page.keyboard.press("ControlOrMeta+a"); await page.keyboard.type(x); }
   await page.locator("#sheet [data-p=title]").click();
+  // Après le premier téléchargement, le panneau montre la suite (pack « cv ») : les modèles restent à un clic.
+  await page.locator("#cvrail [data-v=modeles]").click();
   await page.locator(".th[data-v=code]").click();
   await expect(page.locator("#sheet [data-p='name.1']")).toHaveText("Lefort");
   // Le nom déplacé et une illustration ajoutée : le texte du PDF reste du texte.

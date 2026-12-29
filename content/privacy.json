@@ -1,7 +1,7 @@
 {
   "id": "privacy",
   "type": "legal",
-  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-27.",
+  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-29.",
   "locales": {
     "en": {
       "path": "/privacy/",
@@ -15,7 +15,7 @@
         {
           "h2": "Your files",
           "paragraphs": [
-            "Background removal, photo editing, PDFs and video editing happen in your browser. These files are not sent to our servers and we cannot see them. The AI models for photo editing are downloaded to your device and work there."
+            "Background removal, photo editing, PDFs and video editing happen in your browser. These files are not sent to our servers and we cannot see them. One exception, only when you click: the item photo sent to the AI to write a listing, described below. The AI models for photo editing are downloaded to your device and work there."
           ]
         },
         {
@@ -38,13 +38,13 @@
         {
           "h2": "Paying for Cutova Plus",
           "paragraphs": [
-            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe customer ID, the subscription status and its end date."
+            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe payment and customer IDs, the length of your Pass and its end date, and which pack you opened for free."
           ]
         },
         {
-          "h2": "Tailoring a resume with AI",
+          "h2": "Texts written with AI",
           "paragraphs": [
-            "This only runs when you click it. The text of the job ad and the content of your resume are then sent to our AI provider, Anthropic. Your name, contact details and photo are not sent. We do not keep these texts on our servers, only the number of uses this month."
+            "These features only run when you click them. Our AI provider, Anthropic, then receives only what is needed: for a resume, the text of the job ad and the content of your resume, without your name, contact details or photo; for an item listing, a reduced copy of the photo of the item; for a letter, the problem you describe, with the email addresses and phone numbers we detect removed. Do not write names or sensitive details in it. We do not keep these texts or photos on our servers, only the number of uses this month."
           ]
         },
         {
@@ -94,7 +94,7 @@
         {
           "h2": "Changes",
           "paragraphs": [
-            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-28."
+            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-29."
           ]
         }
       ]
@@ -111,7 +111,7 @@
         {
           "h2": "Vos fichiers",
           "paragraphs": [
-            "Le détourage, la retouche, les PDF et le montage vidéo se font dans votre navigateur. Ces fichiers ne sont pas envoyés à nos serveurs et nous ne pouvons pas les voir. Les modèles d'IA de retouche sont téléchargés sur votre appareil et travaillent chez vous."
+            "Le détourage, la retouche, les PDF et le montage vidéo se font dans votre navigateur. Ces fichiers ne sont pas envoyés à nos serveurs et nous ne pouvons pas les voir. Une seule exception, et seulement si vous cliquez : la photo d'objet envoyée à l'IA pour écrire une annonce, décrite plus bas. Les modèles d'IA de retouche sont téléchargés sur votre appareil et travaillent chez vous."
           ]
         },
         {
@@ -134,13 +134,13 @@
         {
           "h2": "Paiement de Cutova Plus",
           "paragraphs": [
-            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement l'identifiant client Stripe, l'état de l'abonnement et sa date de fin."
+            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement les identifiants du paiement et du client Stripe, la durée de votre Pass et sa date de fin, et le pack que vous avez ouvert gratuitement."
           ]
         },
         {
-          "h2": "Adapter un CV avec l'IA",
+          "h2": "Textes écrits avec l'IA",
           "paragraphs": [
-            "Cette fonction ne se lance que si vous cliquez dessus. Le texte de l'annonce et le contenu de votre CV sont alors envoyés à notre prestataire d'IA, Anthropic. Votre nom, vos coordonnées et votre photo ne sont pas envoyés. Nous ne gardons pas ces textes sur nos serveurs, seulement le nombre d'utilisations du mois."
+            "Ces fonctions ne se lancent que si vous cliquez dessus. Notre prestataire d'IA, Anthropic, reçoit alors seulement ce qu'il faut : pour un CV, le texte de l'offre et le contenu de votre CV, sans votre nom, vos coordonnées ni votre photo ; pour une annonce, une copie réduite de la photo de l'objet ; pour un courrier, le problème que vous racontez, sans les adresses e-mail et les numéros de téléphone que nous repérons. N'y écrivez pas de nom ni d'information sensible. Nous ne gardons ni ces textes ni ces photos sur nos serveurs, seulement le nombre d'utilisations du mois."
           ]
         },
         {
@@ -190,7 +190,7 @@
         {
           "h2": "Modifications",
           "paragraphs": [
-            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-28."
+            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-29."
           ]
         }
       ]

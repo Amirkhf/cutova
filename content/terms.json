@@ -1,7 +1,7 @@
 {
   "id": "terms",
   "type": "legal",
-  "$comment": "Conditions d'utilisation — Phase 1 : mention compte optionnel. Toutes les 5 locales à jour. Mise à jour 2026-12-27.",
+  "$comment": "Conditions d'utilisation — Phase 1 : mention compte optionnel. Toutes les 5 locales à jour. Mise à jour 2026-12-29.",
   "locales": {
     "en": {
       "path": "/terms/",
@@ -34,14 +34,14 @@
         {
           "h2": "Cutova Plus",
           "paragraphs": [
-            "The price, length and renewal are shown before payment. The plan renews automatically and you can stop it at any time from “My account”; it stays active until the end of the paid period.",
-            "If you are a consumer in the European Union, you have 14 days to change your mind. Write to contact@cutova.app."
+            "The Pass is paid once. Its price and length are shown before payment. It never renews by itself: when it ends, nothing more is charged and you keep the files you downloaded. Your first pack is free for 24 hours, without a card.",
+            "If the Pass is not useful to you, you have 14 days after payment to ask for a full refund, even if you used it. Write to contact@cutova.app. The Pass ends when the refund is made."
           ]
         },
         {
-          "h2": "AI help for resumes",
+          "h2": "Texts written with AI",
           "paragraphs": [
-            "The AI suggests wording based on what you wrote. Read every suggestion: you are responsible for the accuracy of your resume. No tool can guarantee an interview."
+            "The AI suggests texts for resumes, cover letters, item listings and letters, based on what you give it. It can be wrong. Read every text before you send or publish it: you are responsible for it. The letters are writing help, not legal advice, and no tool can guarantee an interview, a sale or an answer."
           ]
         },
         {
@@ -61,7 +61,7 @@
           "paragraphs": [
             "Applicable law and competent courts: French law applies. French courts have jurisdiction, subject to any mandatory consumer-protection rules of your country of residence.",
             "Contact: contact@cutova.app",
-            "Last update: 2026-12-27"
+            "Last update: 2026-12-29"
           ]
         }
       ]
@@ -97,14 +97,14 @@
         {
           "h2": "Cutova Plus",
           "paragraphs": [
-            "Le prix, la durée et le renouvellement sont affichés avant le paiement. L'abonnement se renouvelle automatiquement et s'arrête quand vous voulez depuis « Mon compte » ; il reste actif jusqu'à la fin de la période payée.",
-            "Si vous êtes un consommateur dans l'Union européenne, vous avez 14 jours pour changer d'avis. Écrivez à contact@cutova.app."
+            "Le Pass se paie une seule fois. Son prix et sa durée sont affichés avant le paiement. Il ne se renouvelle jamais tout seul : à la fin, rien d'autre n'est prélevé et vous gardez les fichiers téléchargés. Votre premier pack est offert pendant 24 heures, sans carte bancaire.",
+            "Si le Pass ne vous sert pas, vous avez 14 jours après le paiement pour demander un remboursement complet, même si vous l'avez utilisé. Écrivez à contact@cutova.app. Le Pass s'arrête quand le remboursement est fait."
           ]
         },
         {
-          "h2": "Aide de l'IA pour les CV",
+          "h2": "Textes écrits avec l'IA",
           "paragraphs": [
-            "L'IA propose des formulations à partir de ce que vous avez écrit. Relisez chaque proposition : vous êtes responsable de l'exactitude de votre CV. Aucun outil ne peut garantir un entretien."
+            "L'IA propose des textes pour les CV, les lettres de motivation, les annonces et les courriers, à partir de ce que vous lui donnez. Elle peut se tromper. Relisez chaque texte avant de l'envoyer ou de le publier : vous en êtes responsable. Les courriers sont une aide à la rédaction, pas un conseil juridique, et aucun outil ne peut garantir un entretien, une vente ou une réponse."
           ]
         },
         {
@@ -124,7 +124,7 @@
           "paragraphs": [
             "Droit applicable et tribunaux compétents : le droit français s'applique. Les tribunaux français sont compétents, sous réserve des règles impératives de protection du consommateur de votre pays de résidence.",
             "Contact : contact@cutova.app",
-            "Dernière mise à jour : 2026-12-27"
+            "Dernière mise à jour : 2026-12-29"
           ]
         }
       ]
