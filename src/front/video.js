@@ -111,4 +111,4 @@ const audio = (root, ctx) => begin(root, ctx, async (s, { stage, side }, go) => 
 
 /* ---------- montage : son propre écran, chargé à part ---------- */
 const montage = async (root, ctx) => (await import('./video/studio.js')).default(root, ctx);
-export default { 'video-editor': montage, 'trim-video': trim, 'remove-silences': async (root, ctx) => (await import('./video/silences.js')).silences(root, ctx), 'vertical-video': vertical, 'add-subtitles': subs, 'compress-video': compress, 'video-to-gif': gif, 'extract-audio': audio };
+export default { 'video-editor': montage, 'trim-video': trim, 'teleprompter': async (root, ctx) => (await import('./video/teleprompteur.js')).teleprompteur(root, ctx), 'remove-silences': async (root, ctx) => (await import('./video/silences.js')).silences(root, ctx), 'vertical-video': vertical, 'add-subtitles': subs, 'compress-video': compress, 'video-to-gif': gif, 'extract-audio': audio };

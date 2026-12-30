@@ -34,9 +34,9 @@ const download = async (page: Page) => {
 test("accueil : menus, familles d'outils, ni mode ni langue dans l'en-tête, Labo fermé sans compte", async ({ page }) => {
   await page.goto("/fr/");
   await page.locator("#nav button").first().click();
-  await expect(page.locator("#mega .menu a", { hasText: "Supprimer le fond" }).first()).toBeVisible();
-  await page.locator("#mega .menu a", { hasText: "Agrandir" }).hover();
-  await expect(page.locator(".m-pre b")).toHaveText("Agrandir une image");
+  await expect(page.locator("#mega .vo-l a", { hasText: "Supprimer le fond" }).first()).toBeVisible();
+  await page.locator("#mega .vo-l a", { hasText: "Agrandir" }).hover();
+  await expect(page.locator(".vo-p img")).toHaveAttribute("src", /upscale-image/);
   await page.keyboard.press("Escape");
   await expect(page.locator("#mega")).toBeHidden();
   await page.locator('.cat[data-k="1"]').click();
@@ -89,8 +89,8 @@ test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await expect(page.locator("#megain").getByRole("link", { name: "Signer", exact: true }).first()).toBeVisible();
 });
 
-/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts, silences : nouveaux-outils.spec.ts). */
-const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences"];
+/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts, silences, téléprompteur, candidatures : nouveaux-outils.spec.ts). */
+const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences", "teleprompter", "job-tracker"];
 for (const tool of TOOLS) {
   test(`${tool.id} : s'ouvre et ${SPECIAL.includes(tool.id) ? "ne signale aucune erreur" : "donne un fichier"}`, async ({ page }) => {
     test.setTimeout(120_000);

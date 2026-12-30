@@ -3,17 +3,17 @@ import * as C from '../core.js';
 import { mb } from '../video.js';
 const { h, t } = C;
 export const peutFilmerEcran = () => !!navigator.mediaDevices?.getDisplayMedia && !matchMedia('(pointer:coarse)').matches;
-const demander = c => { if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw Error(t('Ce navigateur ne permet pas d’enregistrer.', 'This browser cannot record.')); return navigator.mediaDevices.getUserMedia(c) };
-const SON = { echoCancellation: true, noiseSuppression: true };
+export const demander = c => { if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw Error(t('Ce navigateur ne permet pas d’enregistrer.', 'This browser cannot record.')); return navigator.mediaDevices.getUserMedia(c) };
+export const SON = { echoCancellation: true, noiseSuppression: true };
 /** Un fichier de MediaRecorder n'a souvent ni durée ni index : on le range dans un fichier propre, sans le recompresser. */
-async function propre(blob, audio) {
+export async function propre(blob, audio) {
   try {
     const m = await mb(), target = new m.BufferTarget(), webm = /webm/.test(blob.type), input = new m.Input({ source: new m.BlobSource(blob), formats: m.ALL_FORMATS }), output = new m.Output({ format: webm ? new m.WebMOutputFormat() : new m.Mp4OutputFormat({ fastStart: 'in-memory' }), target }), c = await m.Conversion.init({ input, output, showWarnings: false });
     if (!c.isValid) throw Error('conversion'); await c.execute(); blob = new Blob([target.buffer], { type: `${audio ? 'audio' : 'video'}/${webm ? 'webm' : 'mp4'}` });
   } catch (e) { console.warn('enregistrement', e) }
   return new File([blob], (audio ? 'voix' : 'enregistrement') + (/webm/.test(blob.type) ? '.webm' : '.mp4'), { type: blob.type });
 }
-const magneto = (flux, audio) => { const l = [], type = (audio ? ['audio/webm;codecs=opus', 'audio/mp4'] : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']).find(x => MediaRecorder.isTypeSupported(x)), r = new MediaRecorder(flux, { mimeType: type, ...(audio ? {} : { videoBitsPerSecond: 8e6 }) }); r.ondataavailable = e => { if (e.data.size) l.push(e.data) }; const fin = new Promise(ok => { r.onstop = () => ok(new Blob(l, { type: (r.mimeType || type).split(';')[0] })) }); return { r, fin } };
+export const magneto = (flux, audio) => { const l = [], type = (audio ? ['audio/webm;codecs=opus', 'audio/mp4'] : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']).find(x => MediaRecorder.isTypeSupported(x)), r = new MediaRecorder(flux, { mimeType: type, ...(audio ? {} : { videoBitsPerSecond: 8e6 }) }); r.ondataavailable = e => { if (e.data.size) l.push(e.data) }; const fin = new Promise(ok => { r.onstop = () => ok(new Blob(l, { type: (r.mimeType || type).split(';')[0] })) }); return { r, fin } };
 /**
  * `genre` : voix, camera, ecran ou duo. Rend { principal, camera } ou null si la personne annule.
  * `debut` est appelé quand l'enregistrement commence vraiment, `fin` quand il s'arrête.

@@ -2,6 +2,7 @@
 import { HOME, USER, esc } from './views.js';
 import { PAGE } from './templates/page-url.js';
 import { card, list, preview } from './menu.js';
+import { depot } from './volet.js';
 import { initFind, panel } from './search.js';
 import { me } from '../core/cloud/api.ts';
 import { adopt } from '../core/prefs.ts';
@@ -13,22 +14,36 @@ export const calm = { get matches() { return document.documentElement.dataset.mo
 
 export function initChrome() {
 /* ---------- menu de l'en-tête ---------- */
-let mega=null,ptr='',timer;const nav=$('nav');
-const setMega=m=>{clearTimeout(timer);if(m===mega)return;mega=m;$('mega').classList.toggle('on',m!==null);$('mega').classList.toggle('list',m==='all'||m==='find'&&innerWidth<=980);$('mega').classList.toggle('s',m==='find');$('find').setAttribute('aria-expanded',m==='find');$('scrim').classList.toggle('on',m!==null);
+let mega=null,ptr='',timer,ouvre,vx=0;const nav=$('nav'),root=document.documentElement;
+// volet gardé ouvert : la page se décale. Seulement s'il reste de la place, et jamais dans un outil.
+const large=()=>innerWidth>=1200&&!document.body.classList.contains('in-tool');let pin=root.dataset.volet&&large()?+root.dataset.volet:null;
+const epingle=k=>{pin=k;if(k===null)delete root.dataset.volet;else root.dataset.volet=k;try{k===null?localStorage.removeItem('cutova-volet'):localStorage.setItem('cutova-volet',k)}catch{/* navigation privée */}};
+// pas la place pour l'aperçu sous la liste : on l'enlève plutôt que de le couper
+const tient=()=>{const v=$('megain').querySelector('.vo');if(!v)return;v.classList.remove('sans');v.classList.toggle('sans',v.scrollHeight>v.clientHeight+1)};addEventListener('resize',tient);
+const dessine=m=>{$('megain').innerHTML=card(m,L,large()?pin!==null:null);const e=$('megain');e.ondrop=e.ondragover=e.ondragleave=null;depot(e,m,L,()=>dessine(m));tient();const b=$('pin');if(b)b.onclick=()=>{epingle(pin===null?m:null);b.setAttribute('aria-pressed',pin!==null);if(pin===null)setMega(null)}};
+const setMega=m=>{clearTimeout(timer);clearTimeout(ouvre);if(m===null&&pin!==null)m=pin;if(m===mega)return;if(pin!==null&&typeof m==='number'&&m!==pin)epingle(m);mega=m;$('mega').classList.toggle('on',m!==null);$('mega').classList.toggle('list',m==='all'||m==='find'&&innerWidth<=980);$('mega').classList.toggle('s',m==='find');$('find').setAttribute('aria-expanded',m==='find');$('scrim').classList.toggle('on',m==='find'||m==='all'&&innerWidth<=980);
  nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-expanded',i===m));$('burger').setAttribute('aria-expanded',m==='all');document.querySelector('#head .cta').setAttribute('aria-expanded',m==='all');
- if(m!==null)$('megain').innerHTML=m==='all'?list(L):m==='find'?panel(L):card(m,L);if(m==='find')initFind($('megain'),L)};
+ if(m!==null)$('megain').innerHTML=m==='all'?list(L):m==='find'?panel(L):'';if(m==='find')initFind($('megain'),L);else if(typeof m==='number')dessine(m)};
 // l'outil survolé, ou atteint au clavier, s'affiche dans l'aperçu
-const pick=e=>{const a=e.target.closest('[data-s]'),p=$('megain').querySelector('.m-pre');if(!a||!p||a.classList.contains('cur'))return;$('megain').querySelector('.cur')?.classList.remove('cur');a.classList.add('cur');p.innerHTML=preview(a.dataset.s,L)};
+const pick=e=>{const a=e.target.closest('[data-s]'),p=$('megain').querySelector('.vo-p');if(!a||!p||a.classList.contains('cur'))return;$('megain').querySelector('.cur')?.classList.remove('cur');a.classList.add('cur');p.innerHTML=preview(a.dataset.s,L)};
 $('mega').addEventListener('pointerover',pick);$('mega').addEventListener('focusin',pick);
 const idx=e=>[...nav.children].indexOf(e.target.closest('button'));
-nav.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&mega!=='find'&&idx(e)>=0)setMega(idx(e))});
+// Au survol, on attend un peu : traverser la barre n'ouvre rien. Volet ouvert et souris qui va vers lui : on attend plus, pour qu'il ne change pas en route.
+$('head').addEventListener('pointermove',e=>{vx=e.movementX>Math.abs(e.movementY)*.5?1:0},{passive:true});
+nav.addEventListener('pointerover',e=>{const i=idx(e);if(e.pointerType!=='mouse'||mega==='find'||mega==='all'||i<0)return;clearTimeout(ouvre);if(i!==mega)ouvre=setTimeout(()=>setMega(i),pin!==null?1e9:typeof mega!=='number'?250:vx?350:80)});
+nav.addEventListener('pointerout',e=>{if(!nav.contains(e.relatedTarget))clearTimeout(ouvre)});
+// un fichier que l'on fait glisser sur une famille l'ouvre
+nav.addEventListener('dragover',e=>{const i=idx(e);if(i>=0){e.preventDefault();setMega(i)}});
 nav.addEventListener('pointerdown',e=>ptr=e.pointerType);
 nav.onclick=e=>{const i=idx(e);if(i<0)return;setMega(mega===i&&!(ptr==='mouse'&&e.detail)?null:i)};
-$('head').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mega!=='all'&&mega!=='find')timer=setTimeout(()=>setMega(null),180)});$('head').addEventListener('pointerenter',()=>clearTimeout(timer));
+// Clic ailleurs : le volet se ferme. (Le voile gris ne sert plus qu'à la recherche et au téléphone.)
+addEventListener('pointerdown',e=>{if((typeof mega==='number'&&pin===null||mega==='all'&&innerWidth>980)&&!$('head').contains(e.target))setMega(null)});
+$('head').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&typeof mega==='number'&&pin===null&&!$('megain').querySelector('.vo-f'))timer=setTimeout(()=>setMega(null),320)});$('head').addEventListener('pointerenter',()=>clearTimeout(timer));
 $('find').onclick=()=>{setMega(mega==='find'?null:'find');if(mega!=='find')$('find').focus()};$('burger').onclick=()=>setMega(mega==='all'?null:'all');$('scrim').onclick=()=>setMega(null);
 document.querySelector('#head .cta').onclick=()=>setMega(mega==='all'?null:'all');
-addEventListener('keydown',e=>{if(!$('find')||!nav.isConnected)return;if(e.key==='Escape'){if(mega==='find')$('find').focus();setMega(null)}else if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!document.querySelector('dialog[open],#cved')){e.preventDefault();setMega('find')}});addEventListener('pageshow',()=>setMega(null));addEventListener('hashchange',()=>setMega(null));
-addEventListener('resize',()=>{if(typeof mega==='number'&&innerWidth<=980)setMega(null)});
+addEventListener('keydown',e=>{if(!$('find')||!nav.isConnected)return;if(e.key==='Escape'){if(mega==='find')$('find').focus();else if(typeof mega==='number'){if($('megain').contains(document.activeElement))nav.children[mega]?.focus();if(pin!==null)epingle(null)}setMega(null)}else if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!document.querySelector('dialog[open],#cved')){e.preventDefault();setMega('find')}});addEventListener('pageshow',()=>setMega(null));addEventListener('hashchange',()=>setMega(null));
+addEventListener('resize',()=>{if(pin!==null&&!large()){const k=pin;epingle(null);try{localStorage.setItem('cutova-volet',k)}catch{/* navigation privée */}}if(typeof mega==='number'&&innerWidth<=980)setMega(null)});
+if(pin!==null)setMega(pin);else delete root.dataset.volet;
 
 // page en cours, dans la barre
 for(const a of document.querySelectorAll('#lieux a')){const p=a.pathname;if(location.pathname===p||p===PAGE[L]&&location.pathname.startsWith(p))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}

@@ -9,6 +9,8 @@
     root.dataset.theme = dark ? "dark" : "light";
     root.dataset.contrast = more.contrast === true ? "more" : "normal";
     root.dataset.motion = more.motion === "reduce" || (more.motion !== "full" && still.matches) ? "reduce" : "full";
+    // Volet du menu gardé ouvert (src/front/chrome.js) : la page laisse sa place dès l'affichage.
+    try { const v = localStorage.getItem("cutova-volet"); if (/^[0-4]$/.test(v ?? "") && !root.dataset.volet) root.dataset.volet = v; } catch { /* navigation privée */ }
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#131113" : "#fefefb");
   };
   apply();

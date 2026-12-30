@@ -19,6 +19,7 @@ const P = { // outil quitté : la suite, du plus utile au moins utile
   'qr-code-generator': 'jpg-to-pdf convert-image',
 }, V = {
   'video-editor': 'compress-video add-subtitles vertical-video extract-audio', 'trim-video': 'vertical-video remove-silences add-subtitles compress-video video-to-gif', 'vertical-video': 'add-subtitles compress-video trim-video',
+  'teleprompter': 'remove-silences add-subtitles vertical-video compress-video',
   'remove-silences': 'add-subtitles vertical-video compress-video extract-audio',
   'add-subtitles': 'compress-video vertical-video video-to-gif', 'compress-video': 'trim-video add-subtitles video-to-gif extract-audio',
 };
