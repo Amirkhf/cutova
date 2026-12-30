@@ -75,7 +75,7 @@ Une question : une seule phrase courte et simple, qui vouvoie et nomme le poste 
 /* ---------- écriture ---------- */
 export const redaction: Task = {
   // Le texte du CV est ce que la personne achète : il est écrit par un modèle plus fort que les autres demandes.
-  pack: "cv", max: 120_000, tries: 0, model: "claude-sonnet-5-6",
+  pack: "cv", max: 120_000, tries: 0, mois: 30, model: "claude-sonnet-5-6",
   ask: (input, lang) => ({
     tokens: 12_000, schema: obj({ titre: str, profil: str, skills: strs, exp: list({ i: { type: "integer" }, taches: strs }), pourquoi: str }),
     system: `Tu écris le CV d'une personne à partir de ses réponses. Il doit être bien lu par les logiciels de tri (ATS) et donner envie au recruteur d'appeler.

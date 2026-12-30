@@ -18,6 +18,8 @@ export interface Task {
   tries?: number;
   /** Essais gratuits comptés à part, pour ne pas user ceux des autres demandes. */
   compteur?: string;
+  /** Limite par mois avec le Pass, comptée à part. Sinon, la limite commune. */
+  mois?: number;
   /** Modèle plus fort, pour cette demande seulement. Il ne permet pas d'imposer un outil : la réponse suit alors `output_config`. */
   model?: string;
   /** Prépare la demande. Lève HttpError(400) si elle est inutilisable. `input` vient du navigateur : tout y est à contrôler. */
@@ -46,7 +48,7 @@ export async function aiTask(base: Ctx): Promise<Response> {
   if (!full && task.tries === 0) throw new HttpError(402, "plan_required");
 
   // Le compteur monte avant l'appel : des demandes lancées ensemble ne peuvent pas dépasser la limite.
-  const month = (full ? "" : `essai ${task.compteur ? `${task.compteur} ` : ""}`) + new Date(now).toISOString().slice(0, 7), limit = full ? PER_MONTH : task.tries ?? TRIES;
+  const month = (full ? (task.mois ? `${name} ` : "") : `essai ${task.compteur ? `${task.compteur} ` : ""}`) + new Date(now).toISOString().slice(0, 7), limit = full ? task.mois ?? PER_MONTH : task.tries ?? TRIES;
   const used = (await first<{ count: number }>(db, "INSERT INTO ai_usage (user_id, month, count) VALUES (?, ?, 1) ON CONFLICT (user_id, month) DO UPDATE SET count = count + 1 RETURNING count", user.id, month))!.count;
   const refund = () => run(db, "UPDATE ai_usage SET count = count - 1 WHERE user_id = ? AND month = ?", user.id, month);
   if (used > limit) { await refund(); throw full ? new HttpError(429, "ai_quota", { max: limit }) : new HttpError(402, "plan_required"); }

@@ -30,6 +30,14 @@ describe("demandes à l'IA", () => {
     expect(k.sent[0].model).toBe("claude-sonnet-5-6");
     expect(k.sent[0].tool_choice).toBeUndefined();
   });
+  it("avec le Pass : 30 CV par mois, sans toucher aux autres demandes", async () => {
+    const k = await kit(ECRIT); k.open();
+    for (let n = 0; n < 30; n++) expect((await k.ask("cv-redaction", { cv: CV })).status).toBe(200);
+    const trop = await k.ask("cv-redaction", { cv: CV });
+    expect([trop.status, trop.data.error]).toEqual([429, "ai_quota"]);
+    expect(k.sent).toHaveLength(30);
+    expect((await k.ask("cv-precisions", { cv: CV })).status).toBe(200);
+  });
   it("une réponse coupée ou refusée ne rend rien", async () => {
     const k = await kit(ECRIT, "max_tokens"); k.open();
     expect((await k.ask("cv-redaction", { cv: CV })).status).toBe(502);
