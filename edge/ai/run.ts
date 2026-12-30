@@ -4,6 +4,7 @@ import { canOpen, type Pack } from "../packs.ts";
 import { task as assistant } from "./assistant.ts";
 import { task as courrier } from "./courrier.ts";
 import { task as cv } from "./cv.ts";
+import { lecture, precisions, redaction } from "./guide.ts";
 import { task as pdf } from "./pdf.ts";
 import { task as photo } from "./photo.ts";
 import { task as video } from "./video.ts";
@@ -15,6 +16,10 @@ export interface Task {
   max: number;
   /** Essais gratuits par mois, sans le Pass. */
   tries?: number;
+  /** Essais gratuits comptés à part, pour ne pas user ceux des autres demandes. */
+  compteur?: string;
+  /** Modèle plus fort, pour cette demande seulement. Il ne permet pas d'imposer un outil : la réponse suit alors `output_config`. */
+  model?: string;
   /** Prépare la demande. Lève HttpError(400) si elle est inutilisable. `input` vient du navigateur : tout y est à contrôler. */
   ask(input: Record<string, unknown>, lang: "fr" | "en"): { system: string; content: Block[]; schema: Record<string, unknown>; tokens: number };
   /** Contrôle et borne la réponse du modèle. */
@@ -22,7 +27,7 @@ export interface Task {
   /** Ce que voit une personne qui n'a pas ouvert le pack : un début, jamais le tout. */
   teaser(result: Record<string, unknown>): Record<string, unknown>;
 }
-const TASKS: Record<string, Task | null> = { assistant, photo, courrier, cv, video, pdf };
+const TASKS: Record<string, Task | null> = { assistant, photo, courrier, cv, video, pdf, "cv-lecture": lecture, "cv-precisions": precisions, "cv-redaction": redaction };
 const MODEL = "claude-haiku-5-5", PER_MONTH = 200, TRIES = 3;
 
 /** POST /api/ai/{tâche} : corps { lang, input }. Réponse { full, result }. */
@@ -41,7 +46,7 @@ export async function aiTask(base: Ctx): Promise<Response> {
   if (!full && task.tries === 0) throw new HttpError(402, "plan_required");
 
   // Le compteur monte avant l'appel : des demandes lancées ensemble ne peuvent pas dépasser la limite.
-  const month = (full ? "" : "essai ") + new Date(now).toISOString().slice(0, 7), limit = full ? PER_MONTH : task.tries ?? TRIES;
+  const month = (full ? "" : `essai ${task.compteur ? `${task.compteur} ` : ""}`) + new Date(now).toISOString().slice(0, 7), limit = full ? PER_MONTH : task.tries ?? TRIES;
   const used = (await first<{ count: number }>(db, "INSERT INTO ai_usage (user_id, month, count) VALUES (?, ?, 1) ON CONFLICT (user_id, month) DO UPDATE SET count = count + 1 RETURNING count", user.id, month))!.count;
   const refund = () => run(db, "UPDATE ai_usage SET count = count - 1 WHERE user_id = ? AND month = ?", user.id, month);
   if (used > limit) { await refund(); throw full ? new HttpError(429, "ai_quota", { max: limit }) : new HttpError(402, "plan_required"); }
@@ -51,12 +56,17 @@ export async function aiTask(base: Ctx): Promise<Response> {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": env.AI_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-      body: JSON.stringify({ model: env.AI_MODEL || MODEL, max_tokens: tokens, system, tools: [{ name: "rendre", description: "Rend le résultat.", input_schema: schema }], tool_choice: { type: "tool", name: "rendre" }, messages: [{ role: "user", content }] }),
-      signal: AbortSignal.timeout(60_000),
+      body: JSON.stringify({
+        model: task.model || env.AI_MODEL || MODEL, max_tokens: tokens, system, messages: [{ role: "user", content }],
+        ...(task.model ? { output_config: { effort: "medium", format: { type: "json_schema", schema } } } : { tools: [{ name: "rendre", description: "Rend le résultat.", input_schema: schema }], tool_choice: { type: "tool", name: "rendre" } }),
+      }),
+      signal: AbortSignal.timeout(task.model ? 120_000 : 60_000),
     });
     if (!res.ok) throw new Error(`ai ${res.status}`);
     answered = true;
-    const out = ((await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] }).content?.find((c) => c.type === "tool_use")?.input;
+    const answer = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string; input?: Record<string, unknown> }[] };
+    if (task.model && answer.stop_reason !== "end_turn") throw new Error(`ai stop ${answer.stop_reason}`);
+    const out = task.model ? (JSON.parse(answer.content?.filter((c) => c.type === "text").map((c) => c.text).join("") || "null") as Record<string, unknown> | null) : answer.content?.find((c) => c.type === "tool_use")?.input;
     if (!out) throw new Error("ai empty");
     const result = task.clean(out, input);
     return json({ full, result: full ? result : task.teaser(result) });

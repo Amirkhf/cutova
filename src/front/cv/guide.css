@@ -1,0 +1,25 @@
+/* Parcours « Créer mon CV avec l'IA » (guide.js) */
+#tool #cved{
+.gd-e{padding:18px;border-radius:20px;background:#e7eacb;color:#131113;margin-bottom:22px}.gd-e h3{font-size:20px;line-height:1.2;letter-spacing:-.03em}.gd-e p{margin:8px 0 14px;line-height:1.4}.gd-e .cta{margin:0;justify-content:center;background:#131113;color:#fefefb}
+.gd>h3{margin:22px 0 10px}.gd>.fin{display:flex;gap:9px;align-items:center;font-weight:650}
+.gd-w{list-style:none;margin:0;padding:0;display:grid;gap:12px}.gd-w li{font-weight:450;line-height:1.4;color:var(--soft)}.gd-w b{display:block;color:var(--ink);font-weight:650}
+.gd-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.gd-s button{font-size:14px}.gd-s img{display:block;width:100%;aspect-ratio:794/1123;object-fit:cover;border-radius:8px;margin-bottom:6px;box-shadow:0 0 0 1px var(--line)}.gd-s [aria-pressed=true]{font-weight:700}.gd-s [aria-pressed=true] img{box-shadow:0 0 0 3px var(--ink)}
+.gd-c{display:flex;gap:12px;margin:16px 0 20px}.gd-c button{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px #8888}.gd-c [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px}
+.gd .cta.full{justify-content:center;margin-bottom:10px}.gd .alt.full{margin-bottom:10px}.gd-b{margin-top:16px}.gd .lien{padding:8px 0;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+
+.gd-v{position:absolute;inset:0;z-index:11;background:var(--bg);display:flex;flex-direction:column}
+.gd-v>header{display:flex;align-items:center;gap:16px;padding:12px 18px;width:min(760px,100%);margin:0 auto}.gd-v>header>i{width:44px}.gd-i{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px}.gd-i:hover{background:var(--menu)}
+.gd-av{flex:1;height:8px;border-radius:4px;background:var(--menu);overflow:hidden}.gd-av i{display:block;height:100%;border-radius:4px;background:var(--cut);transition:width .3s}
+.gd-p{flex:1;min-height:0;overflow-y:auto;padding:clamp(20px,7vh,76px) 20px 0;animation:gd .25s ease-out}.gd-p .drop{height:auto;min-height:0;padding:30px 20px;display:grid;justify-items:center;align-content:center;gap:8px;margin-bottom:16px}
+.gd-p form{width:min(540px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column}.gd-p h2{font-size:clamp(27px,5vw,36px);line-height:1.12;letter-spacing:-.04em;text-wrap:balance}.gd-p h2:focus{outline:0}.gd-a{margin:12px 0 26px;font-size:17px;font-weight:450;line-height:1.45;color:var(--soft)}
+.gd-p .f{margin-bottom:18px}.gd-p .f span{display:flex;justify-content:space-between;font-size:15px;font-weight:600;margin-bottom:7px;color:var(--ink)}.gd-p .f em{font-style:normal;font-weight:450;color:var(--soft)}
+.gd-p .f :is(input,textarea){display:block;width:100%;border:1.5px solid var(--line);border-radius:14px;background:none;padding:13px 15px;font-size:17px;font-weight:450;line-height:1.4;resize:vertical}.gd-p .f :is(input,textarea):focus{outline:0;border-color:var(--blue)}.gd-p .f [aria-invalid=true]{border-color:#c0392b}.gd-p .f ::placeholder{color:var(--soft);opacity:.75}
+.gd-er{color:light-dark(#a8281a,#ff9d8f);font-weight:600;min-height:22px;margin:0 0 10px}
+.gd-p footer{position:sticky;bottom:0;margin-top:auto;padding:14px 0 max(18px,env(safe-area-inset-bottom));background:var(--bg);display:grid;gap:4px}.gd-p footer .cta{height:54px;justify-content:center;font-size:17px}.gd-p footer .lien{min-height:44px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+.gd-ch{display:grid;gap:10px}.gd-ch button{text-align:left;padding:15px 18px;border:1.5px solid var(--line);border-radius:16px;font-size:17px}.gd-ch b{display:block;font-weight:600}.gd-ch small{font-size:14.5px;color:var(--soft)}.gd-ch button:hover{background:var(--menu)}.gd-ch [aria-pressed=true]{border-color:var(--ink);background:var(--menu)}
+.gd-m{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:22px}.gd-m button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:13px}.gd-m [aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:transparent}
+.gd-l{display:grid;gap:12px;margin-bottom:14px}.gd-l details{border:1.5px solid var(--line);border-radius:18px;padding:0 16px}.gd-l summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:54px;cursor:pointer;list-style:none}.gd-l summary::-webkit-details-marker{display:none}.gd-l [open]>summary .u{transform:rotate(180deg)}.gd-x{color:var(--soft);padding:4px 0 16px;text-decoration:underline;text-underline-offset:3px}
+.gd-r{margin:0 0 18px}.gd-r div{display:grid;grid-template-columns:130px 1fr auto;gap:12px;align-items:center;min-height:52px;border-bottom:1px solid var(--line)}.gd-r dt{color:var(--soft)}.gd-r dd{margin:0;font-weight:600;overflow-wrap:anywhere}.gd-r button{min-height:44px;color:var(--blue)}
+}
+@keyframes gd{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){#tool #cved .gd-p{animation:none}}
