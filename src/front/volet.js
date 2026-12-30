@@ -7,7 +7,7 @@ import { track } from '../core/analytics/analytics.ts';
 export const famille = (type, k) => type === 'application/pdf' ? 1 : type.startsWith('video/') ? 4 : type.startsWith('image/') ? (k === 1 ? 1 : 0) : -1;
 const PDF_IMAGE = ['jpg-to-pdf', 'merge-pdf'], PLUSIEURS = ['compress-image', 'convert-image', 'remove-background', 'coloring-page', 'jpg-to-pdf', 'merge-pdf'];
 /** Outils qui prennent ces fichiers. */
-export const outils = (k, type, n) => C[k].g.flatMap(g => g.slice(1)).map(x => x[3]).filter(s => s !== 'teleprompter' && (k !== 1 || (type === 'application/pdf' ? s !== 'jpg-to-pdf' : PDF_IMAGE.includes(s))) && (n < 2 || PLUSIEURS.includes(s)));
+export const outils = (k, type, n) => C[k].g.flatMap(g => g.slice(1)).map(x => x[3]).filter(s => (k !== 1 || (type === 'application/pdf' ? s !== 'jpg-to-pdf' : PDF_IMAGE.includes(s))) && (n < 2 || PLUSIEURS.includes(s)));
 
 /** `retour` : redessine le volet de la famille. */
 export function depot(root, k, L, retour) {

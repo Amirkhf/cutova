@@ -82,12 +82,11 @@ describe("partage", () => {
     expect((await k.open(token, k.paul.cookie)).data.role).toBe("view");
     expect((await k.save(k.paul.cookie, 1, '{"texte":"pirate"}')).status).toBe(403);
   });
-  it("un lien « modification » demande Cutova Plus à la personne invitée", async () => {
+  it("un lien « modification » suffit, sans Pass, mais pas sans compte", async () => {
     const k = await setup();
     const { token } = await k.share({ role: "edit" });
-    expect((await k.open(token, k.paul.cookie)).data).toMatchObject({ role: "view", upgrade: true });
-    expect(await k.save(k.paul.cookie, 1, '{"texte":"gratuit"}')).toMatchObject({ status: 402, data: { error: "plan_required" } });
-    k.plus(k.paul.user.id);
+    expect((await k.open(token)).data).toMatchObject({ role: "view", upgrade: true, signedIn: false });
+    expect((await k.open(token, k.paul.cookie)).data).toMatchObject({ role: "edit", upgrade: false });
     expect((await k.save(k.paul.cookie, 1, '{"texte":"corrigé par Paul"}')).data).toEqual({ version: 2 });
     // La propriétaire voit la modification et son auteur.
     expect((await k.read(k.lea.cookie)).data.texte).toBe("corrigé par Paul");
@@ -100,14 +99,6 @@ describe("partage", () => {
     expect((await k.read(k.paul.cookie)).data.texte).toBe("sans le secret");
     for (const path of ["/versions", "/versions/1"]) expect((await k.call(projects, "GET", `/api/projects/${k.id}${path}`, { cookie: k.paul.cookie })).status).toBe(403);
     expect((await k.call(projects, "GET", `/api/projects/${k.id}/versions/1`, { cookie: k.lea.cookie })).data.texte).toBe("v1");
-  });
-  it("un abonnement terminé ne permet plus de modifier", async () => {
-    const k = await setup();
-    await k.open((await k.share({ role: "edit" })).token, k.paul.cookie);
-    k.plus(k.paul.user.id, "active", Date.now() - 1000);
-    expect((await k.save(k.paul.cookie, 1, "{}")).status).toBe(402);
-    k.plus(k.paul.user.id, "past_due");
-    expect((await k.save(k.paul.cookie, 1, "{}")).status).toBe(402);
   });
   it("un lien réservé à une adresse ne s'ouvre qu'avec ce compte, et si l'adresse est prouvée", async () => {
     expect((await (await setup()).share({ role: "view", email: "paul@exemple.fr" })) as unknown).toEqual({ error: "email_not_configured" });

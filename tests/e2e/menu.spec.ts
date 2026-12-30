@@ -10,6 +10,12 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/fr/");
 });
 
+test("barre : cinq familles, un trait, Mes projets, puis le compte", async ({ page }) => {
+  await expect(page.locator("#head").getByRole("button").filter({ visible: true })).toHaveText(["Photo", "PDF", "Documents", "Design", "Vidéo"]);
+  await expect(page.locator("#head").getByRole("link").filter({ visible: true })).toHaveText(["cutova", "Mes projets", ""]);
+  await expect(page.getByRole("link", { name: "Mes projets" })).toHaveAttribute("href", "/fr/compte/");
+});
+
 test("survol : le volet s'ouvre après un court instant, garde sa largeur, puis se ferme", async ({ page }) => {
   // traverser la barre sans s'arrêter n'ouvre rien
   const b = (await famille(page, "Photo").boundingBox())!;

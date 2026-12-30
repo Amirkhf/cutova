@@ -48,20 +48,20 @@ test("rapport de stage : partagé, commenté, modifié à deux", async ({ browse
   await expect(visitor.locator(".cl-banner")).toContainText("Projet de Léa, en lecture.");
   await expect(visitor.locator(".dc-text")).toHaveAttribute("contenteditable", "false");
 
-  // Compte gratuit : lire et commenter, pas modifier.
+  await expect(visitor.getByRole("button", { name: "Modifier ce projet" })).toBeVisible();
+
+  // Compte gratuit : modifier et commenter, sans aucune fenêtre de paiement.
   const paul = await person(browser, "Paul");
   await paul.goto(link);
-  await expect(paul.getByRole("button", { name: "Modifier ce projet" })).toBeVisible();
-  await paul.getByRole("button", { name: "Modifier ce projet" }).click();
-  await expect(paul.getByRole("dialog", { name: "Pass Cutova" })).toBeVisible();
-  await paul.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(paul.locator(".dc-text")).toHaveAttribute("contenteditable", "true", { timeout: 30_000 });
+  await expect(paul.getByRole("dialog", { name: "Pass Cutova" })).toHaveCount(0);
   await paul.getByRole("button", { name: "Partager", exact: true }).click();
   await paul.getByLabel("Commentaire", { exact: true }).fill("Très clair. Ajoutez une photo <b>ici</b>.");
   await paul.getByRole("button", { name: "Envoyer" }).click();
   await expect(paul.locator(".cl-talk")).toContainText("<b>ici</b>");
 
-  // Avec Cutova Plus : modifier, et Léa voit le changement arriver.
-  const nadia = await person(browser, "Nadia", true);
+  // Léa voit le changement de Nadia arriver.
+  const nadia = await person(browser, "Nadia");
   await nadia.goto(link);
   await expect(nadia.locator(".dc-text")).toHaveAttribute("contenteditable", "true", { timeout: 30_000 });
   await nadia.locator(".dc-text h1").first().click();

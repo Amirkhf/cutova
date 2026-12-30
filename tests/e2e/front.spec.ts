@@ -49,7 +49,7 @@ test("accueil : menus, familles d'outils, ni mode ni langue dans l'en-tête, Lab
 test("recherche de l'en-tête : outils et modèles en images, clavier, faute de frappe, toutes les pages", async ({ page }) => {
   const errors = watch(page);
   await page.goto("/fr/");
-  await page.locator("#find").click();
+  await page.keyboard.press("Control+k");
   const field = page.locator(".s-card input"), hits = page.locator(".s-out a");
   await expect(field).toBeFocused();
   await expect(hits).toHaveCount(6);
@@ -65,14 +65,13 @@ test("recherche de l'en-tête : outils et modèles en images, clavier, faute de 
   await expect(page.locator("#mega")).not.toHaveClass(/on/);
   // Un guide n'a pas les styles de l'accueil ; Ctrl K et Entrée y marchent aussi.
   await page.goto("/fr/tutoriels/creer-png-transparent/");
-  await page.locator("#find").waitFor();
   await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   await field.fill("compresser pdf");
   await expect(hits.first()).toHaveText("Compresser un PDF");
   await page.keyboard.press("Enter");
   await page.locator('#tool[data-ready="compress-pdf"]').waitFor();
-  await page.locator("#find").click();
+  await page.keyboard.press("Control+k");
   await expect(hits.first()).toHaveText("Compresser un PDF"); // dernier outil ouvert
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);
 });
@@ -89,8 +88,8 @@ test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await expect(page.locator("#megain").getByRole("link", { name: "Signer", exact: true }).first()).toBeVisible();
 });
 
-/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts, silences, téléprompteur, candidatures : nouveaux-outils.spec.ts). */
-const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences", "teleprompter", "job-tracker"];
+/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts, silences : nouveaux-outils.spec.ts, candidatures : candidatures.spec.ts). */
+const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences", "job-tracker"];
 for (const tool of TOOLS) {
   test(`${tool.id} : s'ouvre et ${SPECIAL.includes(tool.id) ? "ne signale aucune erreur" : "donne un fichier"}`, async ({ page }) => {
     test.setTimeout(120_000);
