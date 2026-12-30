@@ -35,6 +35,8 @@ h1,.mark{position:relative;margin:0 auto;width:fit-content;font-size:clamp(88px,
 .cat[aria-expanded=true]::after{content:"";position:absolute;inset:calc(100% - 2px) -2px auto;height:20px;background:var(--menu);border:solid var(--cut);border-width:0 2px}
 .fold[data-p="0"]{border-top-left-radius:0}.fold[data-p="4"]{border-top-right-radius:0}
 @media(max-width:1180px) and (min-width:961px){.cat{padding:0 14px 0 10px;gap:10px;font-size:18px}.cat i{width:42px;height:42px}}
+@media(max-width:1130px) and (min-width:961px){.cat{padding:0 10px 0 8px;gap:7px;font-size:16px;letter-spacing:-.03em}.cat i{width:34px;height:34px}}
+@media(max-width:1040px) and (min-width:961px){.cat:not(.all) b{display:none}}
 @media(max-width:960px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#outils{grid-template-columns:minmax(0,1fr)}.cat{margin-top:12px}.fold{grid-row:auto;margin-top:0;border-top:0;border-radius:0 0 20px 20px!important}.fold:not(.on){border-width:0}.cat[aria-expanded=true]::after{display:none}}
 @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;padding:14px}.tiles .im{border-radius:14px}.tiles a{font-size:15.5px}}
 

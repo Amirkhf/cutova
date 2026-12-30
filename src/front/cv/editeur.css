@@ -175,3 +175,17 @@ body:has(#cved,#dsed){overflow:hidden}body:has(#cved,#dsed) .cl-banner{position:
 .deux{background:var(--menu);border-radius:14px;padding:4px;margin-bottom:12px}.deux button{flex:1}.deux [aria-pressed=true]{background:var(--bg);font-weight:700}
 .lig legend{padding-right:120px;float:left;width:100%}.lig legend+*{clear:both}.lig .acts{position:absolute;right:0;top:-8px;display:flex}.acts button{width:38px;height:38px;display:grid;place-items:center;color:var(--soft)}.acts .u{width:17px;height:17px}.tri{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:8px}
 .f select{width:100%;height:46px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}}
+/* lettre : champs entre crochets à compléter (trous, editeur.js) */
+::highlight(trou){background-color:#ffe39a;color:#131113}
+#modal .ch.paye{background:var(--menu)}#modal .ch.paye>.pass{width:24px;height:18px;margin:0}.ch small{display:block;margin-top:4px;font-size:14px;font-weight:650;color:var(--ink)}
+/* le Pass : lien dans la barre du haut, et le symbole sur ce qui est payant */
+.t-pass{display:flex;flex:none;align-items:center;gap:8px;height:44px;padding:0 10px;border-radius:12px;font-weight:650;white-space:nowrap}.t-pass:hover{background:var(--menu)}#cvrail i em .pass{width:13px!important;height:10px!important}.pl .pass{width:15px;height:12px}
+@container app (max-width:1000px){.t-pass span{display:none}}
+@container app (max-width:520px){#dl span{display:none}}
+#tool #cvrail i:has(em){position:relative}#tool #cvrail i em{position:absolute;right:-3px;top:-4px;width:19px;height:19px;border-radius:50%;background:#e4e9c8;color:#131113;display:grid;place-items:center}
+/* modèles du Pass */
+.th{position:relative}.pass-m{position:absolute;z-index:1;right:8px;bottom:34px;display:grid;place-items:center;width:38px;height:30px;border-radius:9px;background:#fefefb;color:#131113;box-shadow:0 2px 8px #13111333}.pass-m .pass{width:23px;height:17px;margin:0}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.reserve{display:flex;gap:14px;padding:16px;margin:0 0 14px;border-radius:18px;background:#e7eacb;color:#131113}.reserve>.pass{flex:none;width:34px;height:26px;margin-top:2px}.reserve b{font-size:17.5px;line-height:1.25;letter-spacing:-.02em}.reserve p{margin:5px 0 8px;line-height:1.4}#modal .lien{justify-content:flex-start;padding:4px 0;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#modal .ch em.prx{background:#131113;color:#fefefb}
+/* dans la fenêtre de téléchargement, le symbole suit la ligne */
+.ch .pass-m{position:static;flex:none;margin-left:auto}

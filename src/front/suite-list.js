@@ -8,16 +8,18 @@ const P = { // outil quitté : la suite, du plus utile au moins utile
   'merge-pdf': 'organize-pdf watermark-pdf compress-pdf sign-pdf protect-pdf', 'split-pdf': 'merge-pdf compress-pdf pdf-to-word sign-pdf',
   'organize-pdf': 'watermark-pdf compress-pdf sign-pdf protect-pdf', 'watermark-pdf': 'protect-pdf compress-pdf sign-pdf merge-pdf',
   'sign-pdf': 'protect-pdf compress-pdf merge-pdf', 'edit-pdf': 'sign-pdf protect-pdf compress-pdf merge-pdf', 'protect-pdf': '',
-  'compress-pdf': 'sign-pdf protect-pdf merge-pdf', 'unlock-pdf': 'edit-pdf sign-pdf pdf-to-word compress-pdf merge-pdf', 'jpg-to-pdf': 'compress-pdf merge-pdf organize-pdf protect-pdf',
+  'coloring-page': 'merge-pdf compress-pdf', 'compress-pdf': 'sign-pdf protect-pdf merge-pdf', 'unlock-pdf': 'edit-pdf sign-pdf pdf-to-word compress-pdf merge-pdf', 'jpg-to-pdf': 'compress-pdf merge-pdf organize-pdf protect-pdf',
 }, IM = {
   'remove-background': 'add-text-to-photo compress-image upscale-image jpg-to-pdf', 'upscale-image': 'enhance-photo remove-background compress-image add-text-to-photo',
   'compress-image': 'jpg-to-pdf blur-photo add-text-to-photo', 'convert-image': 'compress-image remove-background jpg-to-pdf',
   'blur-photo': 'compress-image add-text-to-photo jpg-to-pdf', 'enhance-photo': 'remove-background add-text-to-photo compress-image jpg-to-pdf',
   'add-text-to-photo': 'compress-image convert-image jpg-to-pdf', 'transparent-logo': 'upscale-image compress-image convert-image',
+  'photo-measurements': 'remove-background compress-image convert-image',
   'transparent-signature': 'convert-image', 'profile-photo': 'compress-image convert-image jpg-to-pdf', 'pdf-to-jpg': 'compress-image blur-photo add-text-to-photo convert-image',
   'qr-code-generator': 'jpg-to-pdf convert-image',
 }, V = {
-  'video-editor': 'compress-video add-subtitles vertical-video extract-audio', 'trim-video': 'vertical-video add-subtitles compress-video video-to-gif', 'vertical-video': 'add-subtitles compress-video trim-video',
+  'video-editor': 'compress-video add-subtitles vertical-video extract-audio', 'trim-video': 'vertical-video remove-silences add-subtitles compress-video video-to-gif', 'vertical-video': 'add-subtitles compress-video trim-video',
+  'remove-silences': 'add-subtitles vertical-video compress-video extract-audio',
   'add-subtitles': 'compress-video vertical-video video-to-gif', 'compress-video': 'trim-video add-subtitles video-to-gif extract-audio',
 };
 /** Outils qui prennent plusieurs fichiers d'un coup. */

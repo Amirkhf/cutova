@@ -224,7 +224,7 @@ export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
   /** La personne invitée veut modifier : on vérifie d'abord si sa formule le permet déjà. */
   async function upgrade(): Promise<void> {
     if (!(await signIn(tr("Connectez-vous pour modifier ce projet.", "Sign in to edit this project.")))) return;
-    if ((await me(true))?.plan !== "plus") await needPlus(tr(`${info?.owner} vous a donné le droit de modifier ce projet. La modification à plusieurs fait partie de Cutova Plus ; la lecture et les commentaires restent gratuits.`, `${info?.owner} gave you the right to edit this project. Editing together is part of Cutova Plus; viewing and commenting stay free.`));
+    if ((await me(true))?.plan !== "plus") await needPlus(tr(`${info?.owner} vous a donné le droit de modifier ce projet. La modification à plusieurs fait partie du Pass Cutova ; la lecture et les commentaires restent gratuits.`, `${info?.owner} gave you the right to edit this project. Editing together is part of the Cutova Pass; viewing and commenting stay free.`));
     await look();
   }
 

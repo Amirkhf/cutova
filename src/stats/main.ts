@@ -19,6 +19,8 @@ const PERIOD_LABELS: [string, string][] = [
 ];
 const TIME_LABELS: Record<string, string> = { lt1s: "< 1 s", "1-2s": "1–2 s", "2-5s": "2–5 s", "5-10s": "5–10 s", gt10s: "> 10 s" };
 const TIME_ORDER = Object.keys(TIME_LABELS);
+const PASS_LABELS: Record<string, string> = { offer_view: "Offre vue", offer_click: "Offre cliquée", pay_open: "Paiement ouvert", pass_paid: "Pass payé", pass_refunded: "Pass remboursé" };
+const OFFER_LABELS: Record<string, string> = { photo: "Photo", fete: "Fête", cv: "CV et lettre", video: "Vidéo", courrier: "Courrier", pdf: "Dossier PDF", assistant: "Assistant", pass: "Pass" };
 const LANG_LABELS: Record<string, string> = { en: "Anglais", fr: "Français" };
 const SOURCE_LABELS: Record<string, string> = { direct: "Adresse tapée ou inconnue", google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo", x: "X", tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", reddit: "Reddit", producthunt: "Product Hunt", github: "GitHub", other: "Autre site" };
 const TOOL_LABELS: Record<string, string> = {
@@ -353,6 +355,13 @@ function render(data: Payload): void {
       barList("Où les gens quittent le site", data.pages.filter((p) => p.exits > 0).map((p) => ({ key: p.page, count: p.exits })).sort((a, b) => b.count - a.count).slice(0, 10), pageName),
       barList("D'une page à l'autre", data.paths.map((p) => ({ key: `${pageName(p.from)} → ${pageName(p.to)}`, count: p.count }))),
       barList("Langues", data.langs, (key) => LANG_LABELS[key] ?? key),
+    ),
+    el(
+      "div",
+      { class: "stats-grid" },
+      barList("Le Pass, étape par étape", data.pass, (key) => PASS_LABELS[key] ?? key),
+      barList("Offres vues", data.offersSeen, (key) => OFFER_LABELS[key] ?? key),
+      barList("Offres cliquées", data.offersClicked, (key) => OFFER_LABELS[key] ?? key),
     ),
     el(
       "details",

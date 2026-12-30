@@ -61,7 +61,7 @@ const pile = new Map();
 function brouillon(n, W, H) { const k = `${n} ${W} ${H}`; let c = pile.get(k); if (!c) { c = toile(W, H); pile.set(k, c); if (pile.size > 14) { const [o, v] = pile.entries().next().value; v.width = v.height = 0; pile.delete(o) } } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); return x }
 export function plan(x, c, l, src, W, H) {
   x.save(); x.fillStyle = '#131113'; x.fillRect(0, 0, W, H); if (!src || !dims(src)[0]) return x.restore();
-  const z = c.drift ? 1 + .13 * clamp(l / Math.max(1, len(c)), 0, 1) : 1, tourne = (c.rot || 0) % 180 !== 0, [w, h] = tourne ? [H, W] : [W, H];
+  const z = (c.drift ? 1 + .13 * clamp(l / Math.max(1, len(c)), 0, 1) : 1) * (c.choc ? 1.7 - .7 * E(clamp(l / 1.1, 0, 1)) : 1), tourne = (c.rot || 0) % 180 !== 0, [w, h] = tourne ? [H, W] : [W, H];
   const net = y => { if (c.fit === 'flou') { const s = brouillon('mini', 48, Math.max(2, Math.round(48 * h / w))); caler(s, src, s.canvas.width, s.canvas.height, true); drawWith(y, `blur(${(w / 40).toFixed(1)}px) brightness(0.75)`, s.canvas, -w * .56, -h * .56, w * 1.12, h * 1.12) } const [a, b] = dims(src), k = (c.fit === 'cover' ? Math.max : Math.min)(w / a, h / b) * (c.z || 100) / 100, dx = Math.max(0, a * k - w) * ((c.px ?? 50) / 100 - .5), dy = Math.max(0, b * k - h) * ((c.py ?? 50) / 100 - .5); dessine(y, src, -a * k / 2 - dx, -b * k / 2 - dy, a * k, b * k) };
   const pose = y => { y.save(); y.translate(W / 2, H / 2); y.scale(z * (c.flip ? -1 : 1), z); y.rotate((c.rot || 0) * Math.PI / 180); net(y); y.restore() };
   const f = filtre(c), fl = c.adj?.flou ? W * .0004 * c.adj.flou : 0, css = [f, fl && `blur(${fl.toFixed(2)}px)`].filter(Boolean).join(' ');
@@ -71,12 +71,12 @@ export function plan(x, c, l, src, W, H) {
 }
 
 /* ---- textes ---- */
-/** f police, b gras, col couleur, bg fond, pad marges du fond, r arrondi, om ombres [dx, dy, flou, couleur], trait contour, vide lettres creuses, cap capitales, ls espacement. Tout est en parts de la taille du texte. */
+/** f police, b gras, col couleur, bg fond, pad marges du fond, r arrondi, om ombres [dx, dy, flou, couleur], trait contour, vide lettres creuses, cap capitales, ls espacement, mot couleur du mot en train d'être dit. Tout est en parts de la taille du texte. */
 export const STYLES = {
   simple: { f: 'Schibsted', b: 1, om: [[0, .04, .14, '#0009']] }, choc: { f: 'Anton', om: [[.05, .05, 0, '#131113']], cap: 1 }, bandeau: { f: 'Schibsted', b: 1, bg: '#131113', pad: [.5, .2], r: .2 }, fluo: { f: 'Poppins', b: 1, col: '#131113', bg: '#ffd23f', pad: [.36, .1] },
   serif: { f: 'DMSerif', om: [[0, .03, .16, '#0008']] }, neon: { f: 'Pacifico', om: [[0, 0, .7, '#ff4fa3'], [0, 0, .3, '#ff4fa3'], [0, 0, .1, '#fff']] }, creux: { f: 'Bebas', vide: .03, ls: .02 }, main: { f: 'Caveat', b: 1, om: [[0, .03, .12, '#0008']] },
   sauge: { f: 'Schibsted', b: 1, col: '#131113', bg: '#e7eacb', pad: [.6, .2], r: 9 }, retro: { f: 'Shrikhand', om: [[.09, .09, 0, '#131113'], [.045, .045, 0, '#d4552d']] }, generique: { f: 'Oswald', cap: 1, ls: .18, om: [[0, 0, .3, '#0008']] }, tech: { f: 'SpaceGrotesk', b: 1, col: '#7dffb0', bg: '#0c1a14', pad: [.5, .26] },
-  st_bande: { f: 'Schibsted', b: 1, bg: '#131113d0', pad: [.4, .1], r: .2, ligne: 1 }, st_contour: { f: 'Schibsted', b: 1, trait: .2 }, st_jaune: { f: 'Schibsted', b: 1, col: '#ffd23f', trait: .2, cap: 1 }, st_sauge: { f: 'Schibsted', b: 1, col: '#131113', bg: '#e7eacb', pad: [.45, .1], r: 9, ligne: 1 }
+  st_bande: { f: 'Schibsted', b: 1, bg: '#131113d0', pad: [.4, .1], r: .2, ligne: 1 }, st_contour: { f: 'Schibsted', b: 1, trait: .2 }, st_jaune: { f: 'Schibsted', b: 1, col: '#ffd23f', trait: .2, cap: 1 }, st_sauge: { f: 'Schibsted', b: 1, col: '#131113', bg: '#e7eacb', pad: [.45, .1], r: 9, ligne: 1 }, st_mot: { f: 'Schibsted', b: 1, trait: .2, mot: '#ffd23f' }
 };
 /** Dit si une police a un vrai gras. Posé par l'éditeur. */
 export const gras = { a: () => true };
@@ -94,10 +94,11 @@ export function lettres(o, z, max) {
   for (const [dx, dy, b, k] of L.om || []) { x.save(); x.shadowColor = k; x.shadowBlur = b * z; const loin = c.width * 2; x.shadowOffsetX = dx * z + loin; x.shadowOffsetY = dy * z; x.translate(-loin, 0); x.fillStyle = '#000'; l.forEach((s, i) => ecrire(s, i)); x.restore() }
   if (L.trait) { x.strokeStyle = '#131113'; x.lineWidth = L.trait * z; l.forEach((s, i) => ecrire(s, i, true)) }
   if (L.vide) { x.strokeStyle = col; x.lineWidth = Math.max(1, L.vide * z); l.forEach((s, i) => ecrire(s, i, true)) } else { x.fillStyle = col; l.forEach((s, i) => ecrire(s, i)) }
+  if (L.mot && o.mot >= 0) { let n = 0; x.fillStyle = L.mot; l.forEach((s, i) => { let p = ''; for (const q of s.split(' ')) { if (n++ === o.mot) x.fillText(q, m + (w - larg[i]) / 2 + x.measureText(p).width, m + py + lh * (i + .5) + z * .03); p += q + ' ' } }) }
   return { c, w, h, m };
 }
 const cache = new Map();
-const garde = (o, z, max) => { const k = [o.s, o.st, o.font, o.col, o.bold, z.toFixed(1), Math.round(max)].join('|'); let r = cache.get(k); if (!r) { r = lettres(o, z, max); cache.set(k, r); if (cache.size > 60) cache.delete(cache.keys().next().value) } return r };
+const garde = (o, z, max) => { const k = [o.s, o.st, o.font, o.col, o.bold, o.mot, z.toFixed(1), Math.round(max)].join('|'); let r = cache.get(k); if (!r) { r = lettres(o, z, max); cache.set(k, r); if (cache.size > 60) cache.delete(cache.keys().next().value) } return r };
 /** À appeler quand une police vient d'arriver : les textes déjà préparés sont refaits. */
 export const oublier = () => cache.clear();
 
@@ -125,5 +126,5 @@ export function paint(x, W, H, t, D, pic, { fixe, sans } = {}) {
     if (p < 1) { const A = brouillon('A', W, H), N = brouillon('N', W, H); plan(A, avant, len(avant), pic(avant), W, H); plan(N, n.c, n.l, pic(n.c), W, H); x.fillStyle = '#131113'; x.fillRect(0, 0, W, H); PASSAGES[n.c.tr](x, p, A.canvas, N.canvas, W, H) } else plan(x, n.c, n.l, pic(n.c), W, H);
   }
   for (const o of D.layers) if (t >= o.a && t < o.e && o.id !== sans) calque(x, o, o.k === 'text' ? null : pic(o), W, H, o.id === fixe ? mix() : mouvement(o, t));
-  const q = D.cues.find(c => t >= c.a && t < c.e); if (q?.s.trim()) { const k = D.cap || {}, r = garde({ s: q.s, st: k.st || 'st_contour', font: k.font, col: k.col }, (k.size || 5.6) * unit(W, H), W * .88), y = k.pos === 'haut' ? H * .1 : k.pos === 'milieu' ? (H - r.h) / 2 : H * .88 - r.h; x.drawImage(r.c, (W - r.w) / 2 - r.m, y - r.m) }
+  const q = D.cues.find(c => t >= c.a && t < c.e); if (q?.s.trim()) { const k = D.cap || {}, r = garde({ s: q.s, st: k.st || 'st_contour', font: k.font, col: k.col, mot: STYLES[k.st]?.mot && q.mots ? q.mots.findLastIndex(m => t >= m.a) : undefined }, (k.size || 5.6) * unit(W, H), W * .88), y = k.pos === 'haut' ? H * .1 : k.pos === 'milieu' ? (H - r.h) / 2 : k.pos === 'tiers' ? H * .76 - r.h : H * .88 - r.h; x.drawImage(r.c, (W - r.w) / 2 - r.m, y - r.m) }
 }

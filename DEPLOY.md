@@ -316,14 +316,15 @@ Attendu : `daily_events`, `magic_tokens`, `sessions`, `users`, et les tables de 
 - [ ] Vérifier dans Cloudflare que son **accès public est désactivé** : il contient les projets des gens.
 - [ ] La liaison `FILES` est déjà dans `wrangler.toml`.
 
-## 5 octies. Abonnement Cutova Plus (Stripe)
+## 5 octies. Pass Cutova (Stripe)
 
 **Avant de vendre** : il faut un statut qui permet d'encaisser (micro-entreprise par exemple), et faire relire les conditions de vente et la page de confidentialité.
 
-- [ ] Stripe → *Catalogue* → créer le produit « Cutova Plus » avec un prix mensuel. Copier l'identifiant `price_…`.
-- [ ] Stripe → *Développeurs* → *Webhooks* → adresse `https://cutova.app/api/billing/webhook`, événements `checkout.session.completed` et `customer.subscription.*`. Copier le secret `whsec_…`.
-- [ ] Stripe → *Portail client* → autoriser l'annulation.
-- [ ] Secrets, un par un : `npx wrangler pages secret put NOM --project-name cutova` avec `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `PLUS_PRICE_LABEL` (texte affiché, par exemple `4,99 € par mois`).
+Paiement unique : 4,99 € pour 30 jours, 29,90 € pour un an. Les prix sont dans `edge/billing.ts` (`PLANS`), rien à créer dans le catalogue Stripe.
+
+- [ ] Stripe → *Développeurs* → *Webhooks* → adresse `https://cutova.app/api/billing/webhook`, événements `checkout.session.completed`, `checkout.session.async_payment_succeeded` et `charge.refunded`. Copier le secret `whsec_…`.
+- [ ] Secrets, un par un : `npx wrangler pages secret put NOM --project-name cutova` avec `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`.
+- [ ] Appliquer la migration `0007_passes.sql`.
 - [ ] Commencer avec les clés de **test** de Stripe et la carte `4242 4242 4242 4242`.
 
 Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouverte ; tout le reste marche.

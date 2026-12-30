@@ -1,7 +1,8 @@
 /** Réécriture d'un CV pour une annonce. Le modèle reformule ; le serveur contrôle ensuite qu'il n'a rien inventé. */
 import { first, HttpError, json, readJson, run, signedIn, text, type Ctx } from "./http.ts";
+import { canOpen } from "./packs.ts";
 
-const PER_MONTH = 60;
+const PER_MONTH = 200;
 const MODEL = "claude-haiku-5-5";
 
 interface Row { a: string; b: string; c: string; d: string }
@@ -17,13 +18,9 @@ const plain = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]
 const NUMBER = /\d+(?:[.,]\d+)?/g;
 const tokens = (s: string): string[] => plain(s).split(/[^a-z0-9+#]+/).filter(Boolean);
 
-/**
- * Contrôle de la réponse : un chiffre, une compétence ou un nom propre absents du CV de départ sont signalés, et une
- * compétence inventée est retirée.
- */
-export function check(input: CvInput, out: Record<string, unknown>): { titre: string; profil: string; skills: string[]; exp: { i: number; d: string }[]; unsure: string[] } {
-  const source = [input.titre, input.profil, input.skills, input.langs, input.certs, ...[...input.exp, ...input.edu, ...input.projects].flatMap((r) => [r.a, r.b, r.c, r.d])].join("\n");
-  const known = new Set(tokens(source));
+/** Repère ce que le CV ne dit pas : `unsure` reçoit les chiffres et les noms propres qui n'y sont pas. `also` : mots admis en plus, jamais des chiffres. */
+export function guard(source: string, also = "") {
+  const known = new Set(tokens(`${source} ${also}`));
   const numbers = new Set(source.match(NUMBER));
   const near = (w: string) => known.has(w) || (w.length > 4 && [...known].some((k) => k.length > 4 && k.slice(0, 5) === w.slice(0, 5)));
   const unsure = new Set<string>();
@@ -33,6 +30,16 @@ export function check(input: CvInput, out: Record<string, unknown>): { titre: st
     for (const m of s.matchAll(/(?<=[\p{Ll},;)] )\p{Lu}[\p{L}\d+#.-]{2,}/gu)) if (!tokens(m[0]).every(near)) unsure.add(m[0].replace(/[.-]+$/, ""));
     return s;
   };
+  return { near, inspect, unsure };
+}
+export const cvText = (c: CvInput): string => [c.titre, c.profil, c.skills, c.langs, c.certs, ...[...c.exp, ...c.edu, ...c.projects].flatMap((r) => [r.a, r.b, r.c, r.d])].join("\n");
+
+/**
+ * Contrôle de la réponse : un chiffre, une compétence ou un nom propre absents du CV de départ sont signalés, et une
+ * compétence inventée est retirée.
+ */
+export function check(input: CvInput, out: Record<string, unknown>): { titre: string; profil: string; skills: string[]; exp: { i: number; d: string }[]; unsure: string[] } {
+  const { near, inspect, unsure } = guard(cvText(input));
   const skills = (Array.isArray(out.skills) ? out.skills : []).map((s) => text(s, 80)).filter(Boolean);
   const kept = skills.filter((s) => tokens(s).filter((w) => w.length > 2).every(near));
   for (const s of skills) if (!kept.includes(s)) unsure.add(s);
@@ -60,9 +67,10 @@ const TOOL = {
 /** POST /api/ai/cv */
 export async function aiCv(base: Ctx): Promise<Response> {
   if (base.request.method !== "POST" || base.path[0] !== "cv") throw new HttpError(404, "not_found");
-  const { user, plus, env, db, now } = await signedIn(base);
+  const ctx = await signedIn(base);
+  const { user, env, db, now } = ctx;
   if (!env.AI_API_KEY) throw new HttpError(503, "ai_not_configured");
-  if (!plus) throw new HttpError(402, "plan_required");
+  if (!(await canOpen(ctx, "cv"))) throw new HttpError(402, "plan_required");
   const body = await readJson(base.request, 120_000);
   const ad = text(body.ad, 12_000);
   const input = cleanInput(body.cv);

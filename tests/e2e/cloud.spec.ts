@@ -53,7 +53,7 @@ test("rapport de stage : partagé, commenté, modifié à deux", async ({ browse
   await paul.goto(link);
   await expect(paul.getByRole("button", { name: "Modifier ce projet" })).toBeVisible();
   await paul.getByRole("button", { name: "Modifier ce projet" }).click();
-  await expect(paul.getByRole("dialog", { name: "Cutova Plus" })).toBeVisible();
+  await expect(paul.getByRole("dialog", { name: "Pass Cutova" })).toBeVisible();
   await paul.getByRole("button", { name: "Fermer", exact: true }).click();
   await paul.getByRole("button", { name: "Partager", exact: true }).click();
   await paul.getByLabel("Commentaire", { exact: true }).fill("Très clair. Ajoutez une photo <b>ici</b>.");
@@ -133,6 +133,8 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   const code = await page.locator(".cl-code").textContent();
   await page.getByRole("button", { name: "Continuer" }).click();
+  // Le Pass est présenté une fois, à la création.
+  await page.getByRole("button", { name: "Plus tard" }).click();
   await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
 
   await page.getByRole("button", { name: /^Mon compte/ }).click();
@@ -294,7 +296,7 @@ test("menu du compte : clavier, sous-menus, téléphone, axe", async ({ browser 
 
   for (const dark of [true, false]) for (const contrast of [false, true]) {
     await page.evaluate(([d, c]) => fetch("/api/auth/me", { method: "PATCH", headers: { "X-Cutova": "1", "Content-Type": "application/json" }, body: JSON.stringify({ prefs: { mode: d ? "dark" : "light", contrast: c, motion: "reduce" } }) }), [dark, contrast]);
-    for (const path of ["fr/compte", "fr/compte/profil", "fr/compte/securite", "fr/compte/accessibilite", "account/subscription"]) for (const width of [360, 768, 1024, 1440]) {
+    for (const path of ["fr/compte", "fr/compte/profil", "fr/compte/securite", "fr/compte/accessibilite", "account/pass"]) for (const width of [360, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${BASE}/${path}/`);
       await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast ? "more" : "normal");
@@ -323,6 +325,8 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("heading", { name: "Une dernière chose" })).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
+  // Le Pass est présenté une fois, à la création.
+  await page.getByRole("button", { name: "Plus tard" }).click();
   await page.goto(`${BASE}/fr/compte/profil/`);
   await expect(page.getByText("à confirmer")).toBeVisible();
   const me = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).id as string);

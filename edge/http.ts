@@ -1,6 +1,6 @@
 /** Base commune des fonctions du serveur : réponses, erreurs, contrôles d'entrée et personne connectée. */
 import { getSessionTokenFromRequest, getSessionUser, isSameOriginRequest } from "./auth.ts";
-import { isPlus } from "./billing.ts";
+import { essaiUntil, isPlus } from "./billing.ts";
 import type { D1Database, EdgeEnv, PagesContext, R2Bucket, User } from "./types.ts";
 
 /** Une réponse de l'API n'est jamais une page : rien ne s'y exécute, rien n'est mis en cache. */
@@ -75,7 +75,7 @@ export function route(handler: (ctx: Ctx) => Promise<Response>): (ctx: PagesCont
 export async function currentUser(ctx: Ctx): Promise<UserCtx | null> {
   const token = getSessionTokenFromRequest(ctx.request);
   const user = token ? await getSessionUser(ctx.db, token, ctx.now) : null;
-  return user && { ...ctx, user, plus: await isPlus(ctx.db, user.id, ctx.now) };
+  return user && { ...ctx, user, plus: essaiUntil(ctx.env, ctx.request, ctx.now) > 0 || (await isPlus(ctx.db, user.id, ctx.now)) };
 }
 export async function signedIn(ctx: Ctx): Promise<UserCtx> {
   const user = await currentUser(ctx);

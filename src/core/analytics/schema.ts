@@ -6,13 +6,15 @@
  * d'URL de provenance : ces informations n'ont tout simplement aucun champ où aller.
  */
 
-export const EVENT_TYPES = ["page_view", "page_time", "cutout_done", "cutout_failed", "engine_fallback", "download", "tool_used", "batch_zip"] as const;
+export const EVENT_TYPES = ["page_view", "page_time", "cutout_done", "cutout_failed", "engine_fallback", "download", "tool_used", "batch_zip", "offer_view", "offer_click", "pay_open", "pass_paid", "pass_refunded"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export const LANGS = ["en", "fr"] as const;
 export const ENGINES = ["webgpu", "wasm"] as const;
 export const MODELS = ["birefnet-lite", "ormbg", "isnet", "realesr-x4v3"] as const;
 export const TOOLS = ["erase", "restore", "reset_mask", "background", "background_photo", "background_blur", "shadow", "outline", "adjust", "crop", "format_preset", "undo", "redo", "upscale"] as const;
+/** Offres du Pass : la carte ou la fenêtre qui l'a proposé. */
+export const OFFERS = ["photo", "fete", "cv", "video", "courrier", "pdf", "assistant", "pass"] as const;
 export const SOURCES = ["direct", "internal", "google", "bing", "duckduckgo", "x", "tiktok", "instagram", "youtube", "reddit", "producthunt", "github", "other"] as const;
 export const FORMATS = ["png", "webp", "jpg", "svg", "gif", "pdf", "docx", "pptx", "zip", "mp4", "webm", "mp3", "wav", "other"] as const;
 export const TIME_BUCKETS = ["lt1s", "1-2s", "2-5s", "5-10s", "gt10s"] as const;
@@ -30,6 +32,11 @@ export const FIELDS_BY_TYPE: Record<EventType, readonly Field[]> = {
   download: ["page", "lang", "format", "size"],
   tool_used: ["lang", "tool"],
   batch_zip: ["lang", "format"],
+  offer_view: ["page", "lang", "tool"],
+  offer_click: ["page", "lang", "tool"],
+  pay_open: ["page", "lang", "tool"],
+  pass_paid: [],
+  pass_refunded: [],
 };
 
 const VALUES: Partial<Record<Field, readonly string[]>> = {
@@ -37,7 +44,7 @@ const VALUES: Partial<Record<Field, readonly string[]>> = {
   source: SOURCES,
   engine: ENGINES,
   model: MODELS,
-  tool: TOOLS,
+  tool: [...TOOLS, ...OFFERS],
   format: FORMATS,
   time: TIME_BUCKETS,
   size: SIZE_BUCKETS,

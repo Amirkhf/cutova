@@ -1,0 +1,2 @@
+.me{position:relative;touch-action:pan-y}.me-p{position:absolute;width:44px;height:44px;margin:-22px;display:grid;place-items:center;cursor:grab;touch-action:none}.me-p::after{content:"";width:18px;height:18px;border-radius:50%;background:#8f9b7e;border:3px solid #fefefb;box-shadow:0 0 0 1.5px #131113}.me-p:hover::after,.me-p:focus-visible::after{transform:scale(1.25)}.me-p:active{cursor:grabbing}
+.view:has(.me){overflow:visible}.me-l{display:grid;gap:12px}.me-r{display:flex;align-items:end;gap:8px}.me-r .fld{flex:1}

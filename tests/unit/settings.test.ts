@@ -103,7 +103,7 @@ test("Google : relié, reconnu même si l'adresse change, dissocié seulement av
   const k = testEnv({ GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "s" });
   const G = { sub: "g-1", email: "lea@gmail.com" };
   const first = await viaGoogle(k, G);
-  expect(first.to).toBe("/fr/compte/");
+  expect(first.to).toBe("/fr/compte/?bienvenue=1");
   expect(await get(k, first.session!)).toMatchObject({ email: "lea@gmail.com", google: "lea@gmail.com", password: false });
   expect((await k.call(link, "DELETE", "/api/auth/link", { cookie: first.session })).data.error).toBe("no_password");
   // Même compte Google, autre adresse : même compte Cutova.
@@ -139,7 +139,7 @@ test("export et suppression : réglages, photo et Google compris", async () => {
 
 test("adresses des pages de réglages", () => {
   expect(pageUrl("security", 0)).toBe("/fr/compte/securite/");
-  expect(pageUrl("plan", 1)).toBe("/account/subscription/");
+  expect(pageUrl("plan", 1)).toBe("/account/pass/");
   for (const [key] of PAGES) for (const L of [0, 1]) expect(pageAt(pageUrl(key, L))).toBe(key);
   expect(pageAt("/fr/compte/")).toBeUndefined();
 });

@@ -6,6 +6,7 @@ import { h } from "../dom.ts";
 import { tr, isFrench } from "../../i18n/tr.ts";
 import { imgSrc, nm, tool as current, url } from "../../front/views.js";
 import { linkToken, signInForm } from "./account.ts";
+import { welcome } from "./welcome.ts";
 import { localCard, localProjects } from "./local-projects.ts";
 import type { Kind } from "./project-bar.ts";
 import { day, mb } from "./format.ts";
@@ -42,6 +43,8 @@ export async function mountAccount(root: HTMLElement): Promise<void> {
   const query = new URLSearchParams(location.search);
   // Anciennes adresses : retour de paiement, et onglet « Réglages ».
   if (query.get("plus") && !pageAt(location.pathname)) { location.replace(`${pageUrl("plan", L)}?plus=${query.get("plus")}`); return; }
+  // « Prendre le Pass », depuis la page Tarifs.
+  if (query.get("vue") === "pass") { location.replace(pageUrl("plan", L)); return; }
   if (query.get("vue") === "reglages") { location.replace(pageUrl("access", L)); return; }
   const link = linkToken();
   let account = await me();
@@ -63,6 +66,7 @@ export async function mountAccount(root: HTMLElement): Promise<void> {
   if (query.has("mode")) history.replaceState(null, "", location.pathname);
   const [{ projects }, devices] = await Promise.all([api<{ projects: Project[] }>("/projects"), deviceCreations()]);
   creations(root, account, projects, devices);
+  void welcome();
 }
 
 async function confirmChange(token: string): Promise<void> {

@@ -1,5 +1,6 @@
 /** Contenu du menu de l'en-tête : une carte par famille d'outils, avec un nom court, une vignette et une phrase d'aperçu. */
-import { C, imgSrc, INDEX, nm, svg, tool, url } from './views.js';
+import { euros, PLANS } from '../core/cloud/prix.ts';
+import { ACCOUNT, C, imgSrc, INDEX, nm, PRICING, PASS, svg, tool, url } from './views.js';
 
 // slug anglais : [nom court fr, phrase fr, nom court en, phrase en]
 export const INFO = {
@@ -10,6 +11,8 @@ export const INFO = {
   'compress-image': ['Compresser', 'Choisissez un poids en Ko, la photo passe juste en dessous.', 'Compress', 'Pick a size in KB, the photo lands just under it.'],
   'convert-image': ['Convertir', 'JPG, PNG ou WebP, plusieurs images à la fois.', 'Convert', 'JPG, PNG or WebP, several images at once.'],
   'add-text-to-photo': ['Texte et prix', 'Un prix, une taille ou un badge sur votre produit.', 'Text and price', 'A price, a size or a badge on your product.'],
+  'photo-measurements': ['Photo avec mesures', 'La longueur et la hauteur, écrites sur la photo.', 'Measurements', 'Length and height, written on the photo.'],
+  'coloring-page': ['Photo à colorier', 'Votre photo devient un dessin à imprimer.', 'Coloring page', 'Your photo becomes a drawing to print.'],
   'transparent-logo': ['Logo transparent', 'Retirez le fond d’un logo, recadré au plus près.', 'Transparent logo', 'Remove a logo’s background, tightly cropped.'],
   'merge-pdf': ['Fusionner', 'Plusieurs PDF et images dans un seul fichier.', 'Merge', 'Several PDFs and images in a single file.'],
   'split-pdf': ['Diviser', 'Gardez les pages utiles ou séparez-les toutes.', 'Split', 'Keep the pages you need or separate them all.'],
@@ -48,6 +51,7 @@ export const INFO = {
   'linkedin-banner-maker': ['Bannière LinkedIn', 'L’image de fond de votre profil.', 'LinkedIn banner', 'The background image of your profile.'],
   'video-editor': ['Montage', 'Vidéos, photos, titres, musique et voix.', 'Editor', 'Videos, photos, titles, music and voice.'],
   'trim-video': ['Couper', 'Gardez ou enlevez un passage, changez la vitesse.', 'Trim', 'Keep or remove a part, change the speed.'],
+  'remove-silences': ['Couper les silences', 'Les blancs sont trouvés et coupés tout seuls.', 'Remove silences', 'Silences are found and cut for you.'],
   'vertical-video': ['Vidéo verticale', 'Le bon cadre pour TikTok, Reels et Shorts.', 'Vertical video', 'The right frame for TikTok, Reels and Shorts.'],
   'add-subtitles': ['Sous-titres', 'Écrits au bon moment, incrustés dans la vidéo.', 'Subtitles', 'Timed right, burned into the video.'],
   'compress-video': ['Compresser', 'Assez légère pour un message ou un mail.', 'Compress', 'Light enough for a message or an email.'],
@@ -67,4 +71,4 @@ export const card = (k, L) => {
   return `<div class="w"><div class="m-card"><div class="menu">${groups(c, L).replace(`data-s="${s}"`, `data-s="${s}" class="cur"`)}<div class="m-pre" aria-hidden="true">${preview(s, L)}</div></div><a class="m-all" href="${INDEX[L]}#${IDS[k]}">${L ? `See all ${n} ${name} tools` : `Voir les ${n} outils ${name}`}${svg('<path d="M4 12h15M13 6l6 6-6 6"/>')}</a></div></div>`;
 };
 /** Téléphone : toutes les familles, à déplier. */
-export const list = L => `<div class="w">${C.map(c => `<details name="m"><summary>${thumb(best(c), L)}${c.n[L]}${svg('<path d="m9 5 7 7-7 7"/>')}</summary>${groups(c, L)}</details>`).join('')}</div>`;
+export const list = L => `<div class="w">${C.map(c => `<details name="m"><summary>${thumb(best(c), L)}${c.n[L]}${svg('<path d="m9 5 7 7-7 7"/>')}</summary>${groups(c, L)}</details>`).join('')}<a class="m-prix" href="${ACCOUNT[L]}"><em>${L ? 'My projects' : 'Mes projets'}</em></a><a class="m-prix" href="${PRICING[L]}"><em>${PASS}${L ? 'Cutova Pass' : 'Pass Cutova'}</em><span>${euros(PLANS['30'].cents, !!L)} ${L ? 'once' : 'une fois'}</span></a></div>`;

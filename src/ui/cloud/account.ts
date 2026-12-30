@@ -1,7 +1,13 @@
 import { api, me, type Account, type ApiError } from "../../core/cloud/api.ts";
+import { euros as prix, PLANS } from "../../core/cloud/prix.ts";
+import { track } from "../../core/analytics/analytics.ts";
+import { pageOf } from "../../core/analytics/schema.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
+import { ASSISTANT_ON, PASS } from "../../front/views.js";
+import { NB_PREMIUM } from "../../front/premium.js";
+import { newAccount, welcome } from "./welcome.ts";
 import "./cloud.css";
 
 const here = (): string => location.pathname + location.search;
@@ -153,6 +159,7 @@ export function signInForm(onIn: () => void, { page = false, start = "signup", t
       }
       const got = await api<{ code?: string }>("/auth/password", { method: "POST", body: { action: now, email: email.value, key: await accountKey(email.value, password.value), code: now === "reset" ? token : code.value, lang } });
       const account = await me(true);
+      if (now === "signup") newAccount();
       if (now === "signup" && account?.mail) {
         checkMail(tr("Une dernière chose", "One last thing"), [tr("Ouvrez l'e-mail envoyé à ", "Open the email sent to "), h("strong", {}, account.email), tr(" et touchez le bouton pour confirmer votre adresse.", " and tap the button to confirm your address.")],
           () => api("/auth/confirm", { method: "POST", body: { lang } }), tr("Continuer", "Continue"), onIn);
@@ -188,37 +195,74 @@ export function signInForm(onIn: () => void, { page = false, start = "signup", t
   return form;
 }
 
-/** Demande une connexion ; vrai si la personne est connectée à la fin. */
-export async function signIn(reason: string): Promise<boolean> {
+/** Image de ce que la personne veut garder : sa photo, son CV, son invitation. Posée dès qu'elle est prête, la fenêtre n'attend pas. */
+export type Pic = () => HTMLElement | null | undefined | Promise<HTMLElement | null | undefined>;
+function picture(pic?: Pic): HTMLElement | null {
+  if (!pic) return null;
+  const box = h("div.cl-pic", { aria: { hidden: "true" } });
+  Promise.resolve().then(pic).then((c) => { if (c) box.append(c); else box.remove(); }, () => box.remove());
+  return box;
+}
+
+/** Demande une connexion ; vrai si la personne est connectée à la fin. `buying` : le Pass est déjà proposé, on ne le présente pas une deuxième fois. */
+export async function signIn(reason: string, pic?: Pic, buying = false): Promise<boolean> {
   if (await me()) return true;
-  return modal<boolean>(tr("Se connecter", "Sign in"), (done) => [h("h2", {}, tr("Se connecter ou créer un compte", "Sign in or create an account")), h("p", {}, reason), signInForm(() => done(true))], false);
+  const ok = await modal<boolean>(tr("Se connecter", "Sign in"), (done) => [picture(pic), h("h2", {}, tr("Se connecter ou créer un compte", "Sign in or create an account")), h("p", {}, reason), signInForm(() => done(true))], false);
+  await welcome(buying);
+  return ok || !!(await me());
 }
 
 export const PLUS_LIST = [
-  tr("Modifier les projets que l'on partage avec vous", "Edit the projects people share with you"),
-  tr("Réécriture du CV par IA, adaptée à chaque annonce", "AI resume rewrite, matched to each job ad"),
-  tr("5 Go pour vos projets au lieu de 100 Mo", "5 GB for your projects instead of 100 MB"),
+  tr("Le CV et la lettre adaptés à chaque offre", "The resume and letter adapted to every job"),
+  ...(ASSISTANT_ON ? [tr("L'assistant IA : rapport de stage, carte de visite, affiche", "The AI assistant: internship report, business card, poster")] : []),
+  tr(`${NB_PREMIUM.cv} modèles de CV et ${NB_PREMIUM.lettre} de lettre réservés`, `${NB_PREMIUM.cv} resume and ${NB_PREMIUM.lettre} letter templates only with the Pass`),
+  tr("9 décors et 8 portraits pro pour vos photos", "9 scenes and 8 professional portraits for your photos"),
+  tr("La fête assortie, les sous-titres vidéo, le courrier et le dossier PDF", "The matching party set, video captions, letters and PDF dossier"),
+  tr("5 Go au lieu de 100 Mo, et les projets partagés à modifier", "5 GB instead of 100 MB, and shared projects you can edit"),
 ];
 
-/** Ouvre la page de paiement de Stripe. */
-export async function goToPayment(kind: "checkout" | "portal"): Promise<void> {
-  const { url } = await api<{ url: string }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: {} });
+/** Ouvre la page de paiement de Stripe. `tab` : onglet déjà ouvert au clic, pour ne pas perdre le travail en cours. */
+export async function goToPayment(kind: "checkout" | "portal", plan: "30" | "365" = "30", tab: Window | null = null): Promise<void> {
+  const { url, essai } = await api<{ url: string; essai?: boolean }>(`/billing/${kind}?lang=${isFrench ? "fr" : "en"}`, { method: "POST", body: { plan } });
+  if (kind === "checkout") track({ type: "pay_open", page: pageOf(location.pathname), tool: "pass" });
+  if (essai) { tab?.close(); location.assign(`${isFrench ? "/fr/compte/" : "/account/"}pass/?plus=ok`); return; }
   // Seule adresse extérieure possible : celle de Stripe.
   if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) throw new Error("payment");
-  location.assign(url);
+  if (tab) tab.location.href = url; else location.assign(url);
 }
 
-export function plusBox(account: Account | null): HTMLElement {
+/** Le symbole du Pass, le même que dans tout le site. */
+function passIcon(): HTMLElement { const s = h("span.cl-ps"); s.innerHTML = PASS; return s; }
+
+export const SURE = tr("Payé une seule fois. Pas d'abonnement. Remboursé sous 14 jours.", "Paid once. No subscription. Refunded within 14 days.");
+const euros = (cents: number): string => prix(cents, !isFrench);
+/** Choix du Pass. `paid` : appelé dès que le paiement est arrivé ; la page de paiement s'ouvre alors dans un autre onglet. */
+export function plusBox(account: Account | null, paid?: () => void): HTMLElement {
   const note = h("p.cl-note", { role: "status" });
-  const buy = h("button.btn.btn-primary", { type: "button", onclick: () => { buy.disabled = true; goToPayment("checkout").catch(() => { buy.disabled = false; note.textContent = tr("Le paiement ne s'ouvre pas pour l'instant. Rien n'a été débité.", "Payment will not open right now. Nothing was charged."); }); } }, tr("Passer à Plus", "Get Plus"));
-  return h("div.cl-plus", {}, h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x))),
-    account?.canPay ? h("p.cl-price", {}, h("strong", {}, account.price), tr(" Sans engagement, arrêt en un clic.", " No commitment, cancel in one click.")) : null,
-    account?.canPay ? buy : h("p.cl-note", {}, tr("Cutova Plus ouvre bientôt. Tout le reste est déjà gratuit.", "Cutova Plus opens soon. Everything else is already free.")), note);
+  const list = h("details.cl-all", {}, h("summary", {}, tr("Tout ce que le Pass ouvre", "Everything the Pass opens")), h("ul", {}, ...PLUS_LIST.map((x) => h("li", {}, x))));
+  const open = !!account?.canPay, prices = account?.prices ?? { 30: PLANS["30"].cents, 365: PLANS["365"].cents };
+  let plan: "30" | "365" = "30";
+  const say = () => { buy.textContent = !open ? tr("Le paiement ouvre bientôt", "Payment opens soon") : `${tr("Payer", "Pay")} ${euros(prices[plan])}`; choices.forEach(([id, b]) => b.setAttribute("aria-pressed", String(id === plan))); };
+  const choice = (id: "30" | "365", name: string, small: string) => [id, h("button.cl-pass", { type: "button", onclick: () => { plan = id; say(); } }, h("span", {}, h("b", {}, name), h("small", {}, small)), h("strong", {}, euros(prices[id])))] as const;
+  const choices = [choice("30", tr("30 jours", "30 days"), tr("Payé une fois", "Paid once")), choice("365", tr("Un an", "One year"), tr(`Soit ${euros(Math.round(prices["365"] / 12))} par mois`, `That is ${euros(Math.round(prices["365"] / 12))} a month`))];
+  let watch = 0;
+  const look = async () => { if (!buy.isConnected) { clearInterval(watch); return; } if ((await me(true))?.plan === "plus") { clearInterval(watch); paid?.(); } };
+  const buy = h("button.btn.btn-primary", { type: "button", onclick: () => {
+    buy.disabled = true;
+    if (account?.essai && paid) { void api("/billing/checkout", { method: "POST", body: { plan } }).then(() => me(true)).then(paid, () => { buy.disabled = false; }); return; }
+    const tab = paid ? window.open("", "_blank") : null;
+    goToPayment("checkout", plan, tab).then(() => { if (!tab) return; note.textContent = tr("Le paiement est ouvert dans un autre onglet. Cette page se débloque toute seule après.", "Payment is open in another tab. This page unlocks by itself afterwards."); buy.disabled = false; clearInterval(watch); watch = window.setInterval(() => void look(), 4000); },
+      () => { tab?.close(); buy.disabled = false; note.textContent = tr("Le paiement ne s'ouvre pas pour l'instant. Rien n'a été débité.", "Payment will not open right now. Nothing was charged."); });
+  } });
+  buy.disabled = !open;
+  say();
+  return h("div.cl-plus", {}, h("div.cl-passes", {}, ...choices.map(([, b]) => b)), buy, h("p.cl-sure", {}, account?.essai ? tr("Adresse d'essai : le bouton ouvre le Pass, rien n'est débité.", "Trial address: the button opens the Pass, nothing is charged.") : SURE), note, list);
 }
 
-/** Explique la formule Plus au moment où elle sert, sans jamais bloquer le travail en cours. */
-export async function needPlus(reason: string): Promise<void> {
-  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord pour choisir une formule.", "Sign in first to choose a plan.")))) return;
+/** Propose le Pass au moment où il sert, sans jamais bloquer le travail en cours. Vrai si l'accès est ouvert à la fin. */
+export async function needPlus(reason: string, pic?: Pic): Promise<boolean> {
+  if (!(await me()) && !(await signIn(tr("Connectez-vous d'abord : votre Pass sera lié à votre compte.", "Sign in first: your Pass will be tied to your account."), pic, true))) return false;
   const account = await me();
-  await modal<void>("Cutova Plus", () => [h("h2", {}, "Cutova Plus"), h("p", {}, reason), plusBox(account)], undefined);
+  if (account?.plan === "plus") return true;
+  return modal<boolean>(tr("Pass Cutova", "Cutova Pass"), (done) => [picture(pic), h("h2.cl-t", {}, passIcon(), tr("Pass Cutova", "Cutova Pass")), h("p", {}, reason), plusBox(account, () => done(true))], false, pic ? ".cl-duo" : "");
 }

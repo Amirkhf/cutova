@@ -89,9 +89,11 @@ test("CV : police des titres et du texte, dans le PDF", async ({ page }) => {
   expect(names).toMatch(/Abril/);
   expect(names).toMatch(/Nunito/);
   expect(names).not.toMatch(/Instrument|DMSans/);
+  // Après le premier téléchargement, le panneau passe à « Candidature ».
+  await page.locator("#cvrail [data-v=modeles]").click();
   await page.locator("[data-a=p-gfont]").click();
   await page.getByRole("button", { name: "Polices du modèle" }).click();
-  await expect(page.locator("#sheet [data-h=exp]")).toHaveCSS("font-family", /CuInstrument/);
+  await expect(page.locator("#sheet [data-h=exp]")).toHaveCSS("font-family", /CuFraunces/);
 });
 
 test("document et lettre : la police choisie est dans le PDF", async ({ page }) => {

@@ -190,10 +190,25 @@ function security(account: Account, sessions: Session[], redo: (text?: string) =
   ].filter((x) => x !== null);
 }
 
-/* ── Abonnement ──────────────────────────────────────────────────────────── */
-const plan = (account: Account): Node[] => [account.plan === "plus"
-  ? card(tr("Votre formule", "Your plan"), row("Cutova Plus", tr("Votre abonnement est actif.", "Your subscription is active."), act(tr("Gérer ou arrêter", "Manage or cancel"), () => void goToPayment("portal").catch(failed))))
-  : h("section.rg-card", {}, h("h2", {}, tr("Votre formule", "Your plan")), h("div.rg-plan", {}, h("strong", {}, tr("Gratuite", "Free")), h("p", {}, tr("Avec Cutova Plus :", "With Cutova Plus:")), plusBox(account)))];
+/* ── Mon Pass ────────────────────────────────────────────────────────────── */
+/** Rétractation en ligne, en deux temps : la demande, puis la confirmation. Le serveur vérifie les 14 jours et rembourse. */
+async function withdraw(account: Account, redo: (text?: string) => void): Promise<void> {
+  const done = await modal<boolean>(tr("Renoncer au contrat", "Withdraw from the contract"), (end) => {
+    const note = h("p.cl-note", { role: "alert" });
+    const go: HTMLButtonElement = h("button.btn.btn-primary", { type: "button", onclick: () => { go.disabled = true; api("/billing/withdraw", { method: "POST", body: { lang } }).then(() => end(true), () => { go.disabled = false; note.textContent = tr("Le remboursement n'est pas parti. Réessayez, ou écrivez à contact@cutova.app.", "The refund did not go through. Try again, or write to contact@cutova.app."); }); } }, tr("Confirmer la rétractation", "Confirm withdrawal"));
+    return [h("h2", {}, tr("Renoncer à votre Pass ?", "Withdraw from your Pass?")), h("p", {}, tr("Vous êtes remboursé en entier, sur la carte utilisée. Le Pass s'arrête, vos fichiers et vos projets restent.", "You get a full refund on the card you used. The Pass stops, your files and projects stay.")), h("p.cl-note", {}, `${account.name ? `${account.name}, ` : ""}${account.email}`), note, h("div.cl-row", {}, h("button.btn.btn-secondary", { type: "button", onclick: () => end(false) }, tr("Garder mon Pass", "Keep my Pass")), go)];
+  }, false);
+  if (done) redo(tr("Rétractation enregistrée. Le remboursement arrive sous quelques jours.", "Withdrawal recorded. The refund arrives within a few days."));
+}
+function plan(account: Account, redo: (text?: string) => void): Node[] {
+  if (account.plan !== "plus") return [h("section.rg-card", {}, h("div.rg-plan", {}, h("strong", {}, tr("Pass Cutova", "Cutova Pass")), plusBox(account)))];
+  const left = Math.max(1, Math.ceil((account.until - Date.now()) / 864e5));
+  return [card(tr("Votre Pass", "Your Pass"),
+    row(tr("Actif", "Active"), tr(`Jusqu'au ${day(account.until)}, ${left} jour${left > 1 ? "s" : ""}. Il s'arrête tout seul.`, `Until ${day(account.until)}, ${left} day${left > 1 ? "s" : ""}. It stops by itself.`)),
+    account.portal ? row(tr("Ancien abonnement", "Earlier subscription"), tr("Factures et arrêt.", "Invoices and cancellation."), act(tr("Gérer", "Manage"), () => void goToPayment("portal").catch(failed))) : null,
+    account.refundable ? row(tr("Changer d'avis", "Change your mind"), tr("Remboursé en entier pendant 14 jours.", "Full refund for 14 days."), act(tr("Renoncer au contrat ici", "Withdraw from the contract here"), () => void withdraw(account, redo))) : null),
+  h("section.rg-card", {}, h("h2", {}, tr("Ajouter du temps", "Add more time")), h("div.rg-plan", {}, h("p", {}, tr("Il s'ajoute à la fin de votre Pass.", "It is added to the end of your Pass.")), plusBox(account)))];
+}
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
 export function mountSettings(root: HTMLElement, key: string, account: Account | null, told = ""): void {
@@ -205,7 +220,7 @@ export function mountSettings(root: HTMLElement, key: string, account: Account |
   const box = h("div.rg", {},
     h("nav.rg-menu", { aria: { label: tr("Réglages", "Settings") } }, ...groups.flatMap((g) => [h("p", {}, g.n[L]!), ...g.pages.map((p) => { const a = h("a", { href: pageUrl(p[0], L) }, icon(p[5]), p[3 + L]!); if (p[0] === key) a.setAttribute("aria-current", "page"); return a; })]), account ? null : h("a.rg-in", { href: `${isFrench ? "/fr/compte/" : "/account/"}?mode=login` }, tr("Se connecter", "Sign in"))),
     h("div.rg-page", {},
-      h("header.rg-top", {}, h("button.rg-back", { type: "button", onclick: () => { box.classList.add("list"); box.querySelector<HTMLElement>(".rg-menu [aria-current]")?.focus(); } }, icon('<path d="m15 5-7 7 7 7"/>'), tr("Retour", "Back")), h("h1", {}, page[3 + L]!), account?.plan === "free" && key !== "plan" ? h("a.btn.btn-secondary.rg-plus", { href: pageUrl("plan", L) }, tr("Découvrir Cutova Plus", "Discover Cutova Plus")) : null),
+      h("header.rg-top", {}, h("button.rg-back", { type: "button", onclick: () => { box.classList.add("list"); box.querySelector<HTMLElement>(".rg-menu [aria-current]")?.focus(); } }, icon('<path d="m15 5-7 7 7 7"/>'), tr("Retour", "Back")), h("h1", {}, page[3 + L]!), account?.plan === "free" && key !== "plan" ? h("a.btn.btn-secondary.rg-plus", { href: pageUrl("plan", L) }, tr("Prendre le Pass", "Get the Pass")) : null),
       h("div.rg-body")),
     h("div.rg-say", { role: "status", hidden: true }));
   // Téléphone : toucher la page déjà ouverte referme la liste.
@@ -223,8 +238,8 @@ export function mountSettings(root: HTMLElement, key: string, account: Account |
   if (key === "access" || !account) return show(access(account));
   if (key === "profile") return show(profile(account, redo));
   if (key === "plan") {
-    const paid = query.get("plus") === "ok" ? h("p.cl-banner", {}, account.plan === "plus" ? tr("Merci ! Cutova Plus est actif.", "Thank you! Cutova Plus is active.") : tr("Paiement reçu. L'activation prend quelques secondes : rechargez la page.", "Payment received. Activation takes a few seconds: reload the page.")) : null;
-    return show([...(paid ? [paid] : []), ...plan(account)]);
+    const paid = query.get("plus") === "ok" ? h("p.cl-banner", {}, account.plan === "plus" ? tr("Merci ! Votre Pass est actif. Vous pouvez revenir à l'onglet de votre création.", "Thank you! Your Pass is active. You can go back to the tab with your creation.") : tr("Paiement reçu. L'activation prend quelques secondes : rechargez la page.", "Payment received. Activation takes a few seconds: reload the page.")) : null;
+    return show([...(paid ? [paid] : []), ...plan(account, redo)]);
   }
   api<{ active_sessions: Session[] }>("/auth/export").then((d) => show(security(account, d.active_sessions, redo)), () => { show([]); failed(); });
 }

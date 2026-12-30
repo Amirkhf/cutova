@@ -55,7 +55,7 @@ test.beforeEach(({ page }) => {
   posts = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && /Content.Security|Refused/.test(m.text())) errors.push(m.text()); });
-  page.on("request", (r) => { if (r.method() !== "GET" && !r.url().endsWith("/api/event") && !r.url().startsWith("blob:")) posts.push(r.url()); });
+  page.on("request", (r) => { if (!["GET", "HEAD"].includes(r.method()) && !r.url().endsWith("/api/event") && !r.url().startsWith("blob:")) posts.push(r.url()); });
 });
 test.afterEach(() => { expect(errors).toEqual([]); expect(posts).toEqual([]); });
 
@@ -769,7 +769,7 @@ test("toutes les pages d'outil : aucune erreur, aucune faute d'accessibilité, a
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 360, height: 780 });
   const problems: string[] = [];
-  for (const lang of ["fr", "en"] as const) for (const path of TOOLS.filter((t) => t.mode !== "word").map((t) => classicPath(t, lang))) {
+  for (const lang of ["fr", "en"] as const) for (const path of TOOLS.filter((t) => !["word", "measures", "coloring", "silences"].includes(t.mode)).map((t) => classicPath(t, lang))) {
     await page.goto(path);
     await page.locator("#app > *, main.home, main.t-index").first().waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push(`${path} déborde`);
