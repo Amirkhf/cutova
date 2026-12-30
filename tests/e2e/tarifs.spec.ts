@@ -7,11 +7,11 @@ test("Tarifs : prix, liens et conditions d'accord entre eux", async ({ page }) =
   await offline(page);
   await page.goto("/fr/");
   await expect(page.locator(".ho-p")).toContainText("4,99");
-  await page.locator("#prix").click();
+  await page.locator(".ho-p .pill").click();
   await expect(page).toHaveURL(/\/fr\/tarifs\/$/);
   await expect(page.locator(".ta-on")).toContainText("29,90");
   await expect(page.locator(".ta-on")).toContainText("Remboursé sous 14 jours");
-  await expect(page.locator(".ta-s")).toHaveCount(9);
+  await expect(page.locator(".ta-s")).toHaveCount(8);
   for (const path of ["/fr/tarifs/", "/fr/conditions/", "/fr/confidentialite/", "/pricing/", "/terms/"]) {
     await page.goto(path);
     const text = await page.locator("body").innerText();

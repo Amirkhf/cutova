@@ -210,7 +210,7 @@ async function main() {
     await publish({ paths: { fr: front.PRICING[0], en: front.PRICING[1] }, locale, main: tarifs.pricingHtml(n, front.moreHtml(s.faqTitle, questions(tarifs.FAQ[n])).replace('<details', '<details open')), title: tarifs.HEAD[n].title, description: tarifs.HEAD[n].description,
       jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: tarifs.HEAD[n].h1, url: url(front.PRICING[n]) }]), faqPageLd(tarifs.FAQ[n].map(([q, a]) => ({ q, a })))] });
     await publish({ paths: { fr: front.ASSISTANT[0], en: front.ASSISTANT[1] }, locale, main: assistant.assistantHtml(n, front.moreHtml(s.faqTitle, questions(assistant.FAQ[n]))), title: assistant.HEAD[n].title, description: assistant.HEAD[n].description,
-      jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: "Assistant", url: url(front.ASSISTANT[n]) }]), faqPageLd(assistant.FAQ[n].map(([q, a]) => ({ q, a })))] });
+      hidden: !front.ASSISTANT_ON, jsonLd: [breadcrumbLd([{ name: s.home, url: url(HOME[locale]) }, { name: "Assistant", url: url(front.ASSISTANT[n]) }]), faqPageLd(assistant.FAQ[n].map(([q, a]) => ({ q, a })))] });
     // Page personnelle : hors des moteurs de recherche et du plan du site.
     await publish({ paths: ACCOUNT, locale, main: front.accountHtml(n), assets: pageAssets, title: `${s.account} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });
     for (const [key, , , fr, en] of settings.PAGES) await publish({ paths: { fr: settings.pageUrl(key, 0), en: settings.pageUrl(key, 1) }, locale, main: front.accountHtml(n), assets: pageAssets, title: `${n ? en : fr} | Cutova`, description: s.accountDesc, jsonLd: [], hidden: true });

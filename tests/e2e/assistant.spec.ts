@@ -33,10 +33,8 @@ test("sans Pass : l'exemple s'ouvre avec son prix, la demande mène au Pass", as
 
 test("avec le Pass : la demande part sans téléphone, le document revient avec", async ({ page }) => {
   const s = await server(page, { plan: "plus" });
-  await page.goto("/fr/");
-  await page.locator("#demander input").fill("Une carte de visite pour Malo, 06 12 34 56 78");
-  await page.locator("#demander button").click();
-  await expect(page).toHaveURL(/\/fr\/assistant\/\?demande=/);
+  // L'assistant n'a plus de lien sur le site pour l'instant (ASSISTANT_ON) : on ouvre son adresse.
+  await page.goto(`/fr/assistant/?demande=${encodeURIComponent("Une carte de visite pour Malo, 06 12 34 56 78")}`);
   await ready(page);
   await page.locator("#envoyer").click();
   await expect(page.locator(".as-r")).toContainText("Votre carte est prête.", { timeout: 20_000 });
@@ -57,7 +55,7 @@ test("compte créé : l'offre se montre une fois, et « Plus tard » la ferme", 
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   const offer = page.locator("dialog.wl");
   await expect(offer).toContainText("4,99");
-  await expect(offer.locator("li")).toHaveCount(6);
+  await expect(offer.locator("li")).toHaveCount(5);
   await offer.getByRole("button", { name: "Plus tard" }).click();
   await expect(offer).toHaveCount(0);
   await page.reload();
@@ -79,5 +77,22 @@ test("rien ne dépasse : assistant sur téléphone, cartes de l'accueil et barre
       return [...document.querySelectorAll<HTMLElement>("#outils .cat")].filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent).concat(bar.scrollHeight > bar.clientHeight ? ["barre"] : []);
     });
     expect(trop, `${width} × ${height}`).toEqual([]);
+  }
+});
+
+test("barre de gauche : les cinq catégories et « Mes projets », rien d'autre", async ({ page }) => {
+  await server(page, null);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/fr/outils/supprimer-fond-image/");
+  await expect(page.locator("#head :is(a,button):visible")).toHaveText(["cutova", "Photo", "PDF", "Documents", "Design", "Vidéo", "Mes projets", ""]);
+  await expect(page.locator("#nav [aria-current]")).toHaveText("Photo");
+  await page.locator("#nav button", { hasText: "Vidéo" }).click();
+  await expect(page.locator("#megain").getByRole("link", { name: "Montage" })).toBeVisible();
+  await page.locator("#lieux a").click();
+  await expect(page).toHaveURL(/\/fr\/compte\//);
+  for (const url of ["/fr/", "/fr/tarifs/", "/", "/pricing/"]) {
+    await page.goto(url);
+    await expect(page.locator('a[href*="assistant"]')).toHaveCount(0);
+    expect(await page.locator("body").innerText(), url).not.toMatch(/assistant/i);
   }
 });

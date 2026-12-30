@@ -49,7 +49,9 @@ test("accueil : menus, familles d'outils, ni mode ni langue dans l'en-tête, Lab
 test("recherche de l'en-tête : outils et modèles en images, clavier, faute de frappe, toutes les pages", async ({ page }) => {
   const errors = watch(page);
   await page.goto("/fr/");
-  await page.locator("#find").click();
+  // Sur ordinateur, la barre n'a plus de loupe : Ctrl K. Sur téléphone, la loupe reste en haut.
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Control+k");
   const field = page.locator(".s-card input"), hits = page.locator(".s-out a");
   await expect(field).toBeFocused();
   await expect(hits).toHaveCount(6);
@@ -65,13 +67,14 @@ test("recherche de l'en-tête : outils et modèles en images, clavier, faute de 
   await expect(page.locator("#mega")).not.toHaveClass(/on/);
   // Un guide n'a pas les styles de l'accueil ; Ctrl K et Entrée y marchent aussi.
   await page.goto("/fr/tutoriels/creer-png-transparent/");
-  await page.locator("#find").waitFor();
+  await page.locator("#find").waitFor({ state: "attached" });
   await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   await field.fill("compresser pdf");
   await expect(hits.first()).toHaveText("Compresser un PDF");
   await page.keyboard.press("Enter");
   await page.locator('#tool[data-ready="compress-pdf"]').waitFor();
+  await page.setViewportSize({ width: 390, height: 780 });
   await page.locator("#find").click();
   await expect(hits.first()).toHaveText("Compresser un PDF"); // dernier outil ouvert
   expect(errors.filter((e) => !/status of 40[14]/.test(e))).toEqual([]);

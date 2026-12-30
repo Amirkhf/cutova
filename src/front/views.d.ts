@@ -7,4 +7,5 @@ export const imgSrc: (slug: string, l: Lang) => string;
 export const svg: (paths: string) => string;
 export const PRICING: readonly [string, string];
 export const ASSISTANT: readonly [string, string];
+export const ASSISTANT_ON: boolean;
 export const PASS: string;

@@ -5,7 +5,7 @@ import { pageOf } from "../../core/analytics/schema.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { accountKey, strength } from "../../core/password.ts";
 import { h, saveFile } from "../dom.ts";
-import { PASS } from "../../front/views.js";
+import { ASSISTANT_ON, PASS } from "../../front/views.js";
 import { NB_PREMIUM } from "../../front/premium.js";
 import { newAccount, welcome } from "./welcome.ts";
 import "./cloud.css";
@@ -214,7 +214,7 @@ export async function signIn(reason: string, pic?: Pic, buying = false): Promise
 
 export const PLUS_LIST = [
   tr("Le CV et la lettre adaptés à chaque offre", "The resume and letter adapted to every job"),
-  tr("L'assistant IA : rapport de stage, carte de visite, affiche", "The AI assistant: internship report, business card, poster"),
+  ...(ASSISTANT_ON ? [tr("L'assistant IA : rapport de stage, carte de visite, affiche", "The AI assistant: internship report, business card, poster")] : []),
   tr(`${NB_PREMIUM.cv} modèles de CV et ${NB_PREMIUM.lettre} de lettre réservés`, `${NB_PREMIUM.cv} resume and ${NB_PREMIUM.lettre} letter templates only with the Pass`),
   tr("9 décors et 8 portraits pro pour vos photos", "9 scenes and 8 professional portraits for your photos"),
   tr("La fête assortie, les sous-titres vidéo, le courrier et le dossier PDF", "The matching party set, video captions, letters and PDF dossier"),

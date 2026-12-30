@@ -3,6 +3,7 @@ import { me } from "../../core/cloud/api.ts";
 import { euros, PLANS } from "../../core/cloud/prix.ts";
 import { isFrench, tr } from "../../i18n/tr.ts";
 import { NB_PREMIUM } from "../../front/premium.js";
+import { ASSISTANT_ON } from "../../front/views.js";
 import { h } from "../dom.ts";
 import { goToPayment, modal, SURE } from "./account.ts";
 
@@ -24,7 +25,7 @@ const LIST: [string, string, string][] = [
   ["rapport", tr("L'assistant IA", "The AI assistant"), tr("Rapport de stage, carte de visite, affiche : demandez en une phrase.", "Internship report, business card, poster: ask in one sentence.")],
   ["portrait", tr("Vos photos comme en studio", "Studio-quality photos"), tr("9 décors pour ce que vous vendez, 8 portraits pro pour vous.", "9 scenes for what you sell, 8 professional portraits for you.")],
   ["fete", tr("Toute la fête assortie", "The whole party to match"), tr("Menu, étiquettes et remerciements, d'après votre invitation.", "Menu, labels and thank-you cards, from your invitation.")],
-];
+].filter(([image]) => ASSISTANT_ON || image !== "rapport") as [string, string, string][];
 
 /** `skip` : la personne est déjà en train de prendre le Pass, on ne l'interrompt pas. */
 export async function welcome(skip = false): Promise<void> {

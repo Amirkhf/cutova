@@ -98,17 +98,17 @@ body{padding-left:var(--barre)}
 #head>.bar{width:100%;height:100%;flex-direction:column;gap:6px;padding:14px 0 12px;overflow:hidden auto;scrollbar-width:none}
 #head .logo{font-size:0;gap:0;margin-bottom:8px}#head .logo svg{width:34px;height:34px}
 .end{display:contents}
-#lieux,#nav{display:flex;flex-direction:column;align-self:auto;gap:4px}
-:is(#lieux a,#nav button,#find,#head .cta){position:relative;display:grid;justify-items:center;align-content:center;gap:3px;flex:none;width:76px;height:56px;padding:0;border-radius:12px;background:none;color:var(--ink);font-size:12.5px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
-:is(#lieux,#nav,#head .cta) i{display:grid;place-items:center;width:44px;height:32px;border-radius:11px;transition:background .2s}
-:is(#lieux,#nav,#head .cta) svg,#find svg{width:22px;height:22px}#find{gap:8px}#find span{display:block}
-:is(#lieux a,#nav button):hover i{background:var(--menu)}
+#lieux,#nav{display:flex;flex-direction:column;align-self:auto;gap:6px}
+/* la barre ne garde que l'essentiel (demandé le 30/12/2026) : les catégories et « Mes projets ». Recherche : Ctrl K, ou « Tous les outils ». */
+#find,#head .cta,#head #prix{display:none}
+:is(#lieux a,#nav button){position:relative;display:grid;justify-items:center;align-content:center;gap:4px;flex:none;width:80px;height:64px;padding:0;border-radius:12px;background:none;color:var(--ink);font-size:13px;font-weight:600;letter-spacing:-.015em;line-height:1.1}
+:is(#lieux,#nav) i{display:grid;place-items:center;width:48px;height:36px;border-radius:12px;transition:background .2s}
+:is(#lieux,#nav) svg{width:24px;height:24px}
+:is(#lieux a,#nav button):hover i,#nav button[aria-current] i{background:var(--menu)}
 :is(#lieux a[aria-current],#nav button[aria-expanded=true]) i{background:var(--btn);color:var(--onbtn)}
 #nav button::after{display:none}#nav button[aria-expanded=true]{color:var(--ink)}
-#head .cta{order:-1}#head .logo{order:-2}#head .cta i{width:44px;height:36px;background:var(--cut);color:#131113}#head .cta:hover{opacity:1}
-#nav{padding-top:8px;border-top:1px solid var(--line)}
-#head #prix{order:8;display:grid;justify-items:center;align-content:center;gap:3px;flex:none;width:76px;height:56px;margin-top:auto;padding:0;border-radius:12px;font-size:12.5px;font-weight:600;line-height:1.1}#prix b{display:none}#prix i{display:grid;place-items:center;width:44px;height:32px;border-radius:11px}#prix:hover i{background:var(--menu)}#head #prix[aria-current] i{background:var(--btn);color:var(--onbtn)}#head #prix span{display:block;text-decoration:none}
-#me{order:9;flex:none}
+#lieux{padding-top:12px;margin-top:6px;border-top:1px solid var(--line)}
+#me{flex:none;margin-top:auto}
 #mega{inset:0 auto auto 100%;width:calc(100vw - var(--barre))}#mega .w{width:auto;margin:0}
 .m-card{margin:12px 0 0 10px;max-width:calc(100% - 24px);max-height:calc(100dvh - 24px)}
 #mega.s .m-card{width:min(1100px,100% - 24px);margin:12px 0 0 10px}
@@ -117,8 +117,7 @@ body{padding-left:var(--barre)}
 .side{top:20px;max-height:calc(100dvh - 40px)}
 #tool{min-height:100dvh}
 }
-/* écran peu haut : les 12 cases se partagent la place, sans défilement jusqu'à 690 px */
-@media(min-width:981px) and (max-height:900px){:is(#lieux a,#nav button,#find,#head .cta,#head #prix){height:clamp(47px,(100dvh - 126px)/12,56px);font-size:12px}#head>.bar{gap:2px;padding:8px 0}#lieux,#nav{gap:0}#head .logo{margin-bottom:2px}}
+@media(min-width:981px) and (max-height:580px){:is(#lieux a,#nav button){height:52px}#lieux,#nav{gap:0}}
 
 /* ---------- menu du compte (compte-menu.js) ---------- */
 #me img{width:36px;height:36px;border-radius:50%;object-fit:cover}
