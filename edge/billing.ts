@@ -63,13 +63,13 @@ export async function billing(base: Ctx): Promise<Response> {
     return json({ url });
   }
   if (path[0] === "withdraw") {
-    const pass = await refundable(db, user.id, now);
+    const fr = (await readJson(base.request, 500)).lang !== "en", pass = await refundable(db, user.id, now);
     if (!pass) throw new HttpError(404, "not_found");
     // Même clé pour une demande répétée : Stripe ne rembourse qu'une fois.
     await stripe(env, "refunds", { payment_intent: pass.payment_intent, reason: "requested_by_customer" }, "POST", `refund-${pass.session_id}`);
     await closePass(db, pass.payment_intent, now);
     // Accusé de réception par e-mail, dès que l'envoi d'e-mails est configuré.
-    if (env.RESEND_API_KEY) await withdrawalEmail(env, user.email, (await readJson(base.request, 500)).lang !== "en", now).catch((e: Error) => console.error("e-mail", e.message));
+    if (env.RESEND_API_KEY) await withdrawalEmail(env, user.email, fr, now).catch((e: Error) => console.error("e-mail", e.message));
     return json({ ok: true });
   }
   if (path[0] !== "checkout") throw new HttpError(404, "not_found");

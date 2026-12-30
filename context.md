@@ -84,7 +84,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 ## Tables SQLite (D1 `cutova-stats`, liaison `DB`)
 - 0001-0002 `daily_events` (totaux anonymes par jour). 0003 `users`, `sessions`, `magic_tokens`.
 - 0005 mot de passe (empreintes salées), `verified_at`, `login_failures`. 0004 projets, versions, partages, accès, commentaires, abonnements, usages IA. Le contenu des projets est dans R2 (liaison `FILES`, bucket privé `cutova-projects`).
-- 0008 réglages du compte : `users.prefs`, `photo`, `google_off` ; tables `linked_accounts`, `email_changes`. Pas encore appliquée en ligne. 0007 : passes, déjà appliquée en ligne.
+- 0008 réglages du compte : `users.prefs`, `photo`, `google_off` ; tables `linked_accounts`, `email_changes`. 0007 et 0008 sont appliquées à la vraie base (29/12/2026).
 
 ## Endpoints
 - `/api/event`, `/api/stats` (Cloudflare Access). Le nouveau front compte aussi les téléchargements (`save()` de `core.js` : outil et format). Provenance : référent, `utm_source` ou navigateur intégré de TikTok / Instagram.

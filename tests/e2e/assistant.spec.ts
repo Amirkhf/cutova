@@ -64,3 +64,20 @@ test("compte créé : l'offre se montre une fois, et « Plus tard » la ferme", 
   await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
   await expect(offer).toHaveCount(0);
 });
+
+test("rien ne dépasse : assistant sur téléphone, cartes de l'accueil et barre de gauche sur petit écran", async ({ page }) => {
+  for (const width of [360, 390, 768]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/fr/assistant/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBeLessThanOrEqual(0);
+  }
+  for (const [width, height] of [[985, 700], [1000, 800], [1130, 760], [1180, 860], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/fr/");
+    const trop = await page.evaluate(() => {
+      const bar = document.querySelector("#head > .bar")!;
+      return [...document.querySelectorAll<HTMLElement>("#outils .cat")].filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent).concat(bar.scrollHeight > bar.clientHeight ? ["barre"] : []);
+    });
+    expect(trop, `${width} × ${height}`).toEqual([]);
+  }
+});
