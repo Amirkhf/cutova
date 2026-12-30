@@ -75,6 +75,7 @@ test("la liste : familles, recherche sans accent ni espace, récentes, raccourci
 test("CV : police des titres et du texte, dans le PDF", async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, "/fr/outils/creer-cv/");
+  const titre = page.locator("#sheet [data-h=exp]"), avant = await titre.evaluate((e) => getComputedStyle(e).fontFamily);
   for (const [label, name] of [["Toutes les polices, pour les titres", "Abril Fatface"], ["Toutes les polices, pour le texte", "Nunito"]]) {
     await page.locator("[data-a=p-gfont]").click();
     await page.getByRole("button", { name: label }).click();
@@ -89,11 +90,11 @@ test("CV : police des titres et du texte, dans le PDF", async ({ page }) => {
   expect(names).toMatch(/Abril/);
   expect(names).toMatch(/Nunito/);
   expect(names).not.toMatch(/Instrument|DMSans/);
-  // Après le premier téléchargement, le panneau passe à « Candidature ».
+  // après le PDF, le panneau montre la candidature : on revient aux modèles
   await page.locator("#cvrail [data-v=modeles]").click();
   await page.locator("[data-a=p-gfont]").click();
   await page.getByRole("button", { name: "Polices du modèle" }).click();
-  await expect(page.locator("#sheet [data-h=exp]")).toHaveCSS("font-family", /CuFraunces/);
+  await expect(titre).toHaveCSS("font-family", avant);
 });
 
 test("document et lettre : la police choisie est dans le PDF", async ({ page }) => {
