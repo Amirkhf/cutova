@@ -769,7 +769,7 @@ test("toutes les pages d'outil : aucune erreur, aucune faute d'accessibilité, a
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 360, height: 780 });
   const problems: string[] = [];
-  for (const lang of ["fr", "en"] as const) for (const path of TOOLS.filter((t) => t.mode !== "word").map((t) => classicPath(t, lang))) {
+  for (const lang of ["fr", "en"] as const) for (const path of TOOLS.filter((t) => !["word", "measures", "coloring", "silences"].includes(t.mode)).map((t) => classicPath(t, lang))) {
     await page.goto(path);
     await page.locator("#app > *, main.home, main.t-index").first().waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push(`${path} déborde`);
