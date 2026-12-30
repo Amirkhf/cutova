@@ -19,8 +19,8 @@ export function cote(x, W, H, l, o) {
   x.globalAlpha = l.v.trim() ? 1 : .6; x.fillStyle = o.col; x.beginPath(); x.roundRect(X - w / 2, Y - hh / 2, w, hh, hh / 2); x.fill(); x.fillStyle = o.col === '#fefefb' || o.col === '#f2b632' ? '#131113' : '#fefefb'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, X, Y + z * .04); x.restore();
 }
 export function mesures(root, { k, doc }) {
-  const start = () => one(root, { title: t('Déposez la photo de votre objet', 'Drop a photo of your item'), sample: C.sample('product.webp'), doc }, async ([f]) => { doc = null; await C.loadFaces(); edit(f, await toCanvas(f)) });
-  function edit(f, src) {
+  const start = () => one(root, { title: t('Déposez la photo de votre objet', 'Drop a photo of your item'), sample: C.sample('product.webp'), doc }, async ([f]) => { doc = null; await C.loadFaces(); edit(f, await toCanvas(f), f.name === 'product.webp') });
+  function edit(f, src, exemple) {
     const { stage, side } = layout(root), T = TYPES(), pv = canvas(1, 1), sur = h('div.me', pv), liste = h('div.me-l'), o = { col: '#131113', unite: 'cm', taille: 1 }; let l = [], type = f.type === 'image/png' ? 'image/png' : 'image/jpeg', raf;
     const petit = fit(src, 1400); pv.width = petit.width; pv.height = petit.height; stage.append(h('div.view', sur));
     const dessine = (c, base, tout) => { const x = c.getContext('2d'); x.drawImage(base, 0, 0, c.width, c.height); for (const q of l) if (tout || q.v.trim()) cote(x, c.width, c.height, q, o); return c }, peint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { dessine(pv, petit, true); dl.disabled = !l.some(q => q.v.trim()) }) };
@@ -34,7 +34,7 @@ export function mesures(root, { k, doc }) {
     side.append(group(t('Vos mesures', 'Your measurements'), select(t('Objet', 'Item'), Object.entries(T).map(([v, q]) => [v, q[0]]), 'chaussures', choisit), liste, btn(t('Ajouter une mesure', 'Add a measurement'), () => { if (l.length > 7) return C.toast(t('8 mesures au plus.', '8 measurements at most.')); ajoute([`${t('Mesure', 'Measurement')} ${l.length + 1}`, .2, .5, .6, .5]); montre(); peint() }, '.alt'), h('p.hint', t('Glissez les ronds pour placer chaque trait.', 'Drag the dots to place each line.'))),
       group(t('Style', 'Style'), seg(t('Unité', 'Unit'), [['cm', 'cm'], ['in', t('pouces', 'inches')]], 'cm', v => { o.unite = v; montre(); peint() }), seg(t('Taille du texte', 'Text size'), [[.75, t('Petite', 'Small')], [1, t('Moyenne', 'Medium')], [1.35, t('Grande', 'Large')]], 1, v => { o.taille = v; peint() }), color(t('Couleur', 'Colour'), o.col, v => { o.col = v; peint() }, ['#131113', '#fefefb', '#8f9b7e', '#c8261b', '#2545f0', '#f2b632'])), group(null, fmt(type, v => type = v), again(start)), dl,
       option(t('Vos photos de vente', 'Your selling photos'), t('La même photo dans 9 décors, et l’annonce écrite.', 'The same photo in 9 scenes, and the listing written.'), async () => { const id = crypto.randomUUID(); await C.lab.hand({ id, tool: 'remove-background', name: f.name, blob: f }); location.href = `${url(tool('remove-background'), C.lang())}?open=${encodeURIComponent(id)}` }));
-    choisit('chaussures');
+    choisit('chaussures'); if (exemple) { l[0].v = '27'; l[1].v = '11'; montre(); peint() }
   }
   start();
 }

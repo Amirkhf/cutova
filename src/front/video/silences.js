@@ -49,4 +49,4 @@ export const silences = (root, ctx) => begin(root, ctx, async (s, { stage, side 
   const w = busy(stage, t('Recherche des blancs', 'Finding the silences')); w.signal.onabort = go;
   volume(s, w).then(v => { vol = v; w.done(); calcule(true) }, e => { w.done(); C.fail(e) }); acces();
   return p.stop;
-});
+}, undefined, null); // pas d'exemple : la vidéo du site n'a pas de voix

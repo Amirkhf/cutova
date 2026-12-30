@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { TOOLS, toolById, toolPath } from "../../src/catalog.ts";
 
-/** Nouvelles pages (src/front) : accueil, puis chacun des 50 outils, avec la CSP de production. */
+/** Nouvelles pages (src/front) : accueil, puis chacun des outils, avec la CSP de production. */
 const watch = (page: Page) => {
   const errors: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -89,8 +89,8 @@ test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
   await expect(page.locator("#megain").getByRole("link", { name: "Signer", exact: true }).first()).toBeVisible();
 });
 
-/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts). */
-const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor"];
+/** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts, silences : nouveaux-outils.spec.ts). */
+const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences"];
 for (const tool of TOOLS) {
   test(`${tool.id} : s'ouvre et ${SPECIAL.includes(tool.id) ? "ne signale aucune erreur" : "donne un fichier"}`, async ({ page }) => {
     test.setTimeout(120_000);

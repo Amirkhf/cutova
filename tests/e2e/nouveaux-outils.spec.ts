@@ -32,7 +32,7 @@ const main = (page: Page) => page.locator("#tool .side > .pill.main");
 test("mesures : le trait suit la poignée, et la photo sort à sa taille", async ({ page }) => {
   await account(page, null);
   await open(page, "photo-avec-mesures");
-  await exemple(page);
+  await depose(page, "public/app/samples/lunettes.webp");
   await expect(main(page)).toBeDisabled();
   await page.getByLabel("Longueur (cm)").fill("27");
   await expect(main(page)).toBeEnabled();

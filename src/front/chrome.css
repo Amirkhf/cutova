@@ -117,7 +117,7 @@ body{padding-left:var(--barre)}
 .side{top:20px;max-height:calc(100dvh - 40px)}
 #tool{min-height:100dvh}
 }
-@media(min-width:981px) and (max-height:760px){:is(#lieux a,#nav button,#find,#head .cta){height:49px;font-size:12px}#head>.bar{gap:2px;padding-top:8px}#lieux,#nav{gap:0}#head .logo{margin-bottom:2px}}
+@media(min-width:981px) and (max-height:900px){:is(#lieux a,#nav button,#find,#head .cta,#head #prix){height:49px;font-size:12px}#head>.bar{gap:2px;padding-top:8px}#lieux,#nav{gap:0}#head .logo{margin-bottom:2px}}
 
 /* ---------- menu du compte (compte-menu.js) ---------- */
 #me img{width:36px;height:36px;border-radius:50%;object-fit:cover}
