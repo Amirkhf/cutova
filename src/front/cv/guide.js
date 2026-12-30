@@ -14,12 +14,12 @@ import { ui } from './formes.js';
 import './guide.css';
 
 const CLE = 'cv-guide', lignes = s => String(s || '').split('\n').map(x => x.replace(/^[•\-–*]\s*/, '').trim()).filter(Boolean), coupe = s => String(s || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
-const neuf = () => ({ pas: 0, prenom: '', nom: '', email: '', tel: '', ville: '', lien: '', situation: '', metier: '', ad: '', exp: [], edu: [], skills: [], langs: [], certs: '', loisirs: '', fier: '', texte: '' });
+const neuf = () => ({ pas: 0, prenom: '', nom: '', email: '', tel: '', ville: '', lien: '', situation: '', metier: '', ad: '', exp: [], edu: [], skills: [], langs: [], certs: '', loisirs: '', fier: '', texte: '', fait: false });
 const job = () => ({ poste: '', ent: '', dates: '', faits: '' }), ecole = () => ({ dip: '', ecole: '', dates: '' });
 const STYLES = { 1: ['Clair', 'Light'], 4: ['Orsay', 'Orsay'], 14: ['Texte pur', 'Plain text'] }, COULEURS = [['#131113', 'Noir', 'Black'], ['#1b4b9c', 'Bleu', 'Blue'], ['#1f6b66', 'Vert canard', 'Teal'], ['#5f6b51', 'Sauge', 'Sage'], ['#a32a1d', 'Brique', 'Brick']];
 
 export default function guide(E) {
-  const el = h('div.gd'); let R = neuf(), bilan = null, idVu, voile = null, tour = 0;
+  const el = h('div.gd'); let R = neuf(), bilan = null, idVu, voile = null, tour = 0, vue = '';
   const garder = () => C.kv.put(CLE, R), cleB = () => CLE + ':' + E.S.id, garderBilan = () => C.kv.put(cleB(), bilan);
   const icone = n => h('span', { html: ui(n) }), bouton = (cls, mot, f, i) => h('button.' + cls, { type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await f() } catch (x) { C.fail(x) } b.disabled = false } }, i ? icone(i) : null, mot);
 
@@ -72,12 +72,12 @@ export default function guide(E) {
     page({ q: p.q(), aide: p.aide(), corps: p.corps(), n: (R.pas + 1) / (PAS.length + 1), retour: () => R.pas ? suite(-1) : accueil(),
       bas: [h('button.cta', { type: 'button', onclick: () => { const m = p.ok(); if (m) return dire(m); suite(1) } }, t('Continuer', 'Continue')), p.passer ? h('button.lien', { type: 'button', onclick: () => { p.vider(); suite(1) } }, p.passer()) : null].filter(Boolean) })
   }
-  function suite(n) { R.pas += n; garder(); if (n > 0 && PAS[R.pas - 1]?.id === 'ville' && R.texte) return remplir(); ecran() }
+  function suite(n) { const id = PAS[R.pas]?.id; R.pas += n; if (id !== 'ad' && PAS[R.pas]?.id === 'ad') R.pas += n; garder(); if (n > 0 && PAS[R.pas - 1]?.id === 'ville' && R.texte) return remplir(); ecran() }
   function accueil() {
     const repris = R.prenom || R.pas > 0;
     page({ q: t('Avez-vous déjà un CV ?', 'Do you already have a resume?'), aide: t('Même ancien ou mal présenté. L’IA le lit et remplit les réponses à votre place, vous n’aurez qu’à vérifier.', 'Even if it is old or badly laid out. The AI reads it and fills in the answers for you, you only have to check.'), n: .02,
       corps: [h('button.drop', { type: 'button', onclick: () => televerser().catch(e => dire(e.message)) }, icone('cloud-upload'), h('b', t('Téléverser mon CV', 'Upload my resume')), h('span', t('PDF ou Word', 'PDF or Word'))), h('p.note', t('Votre nom, vos coordonnées et votre photo sont retirés avant l’envoi à l’IA.', 'Your name, contact details and photo are removed before anything is sent to the AI.'))],
-      bas: [h('button.cta', { type: 'button', onclick: () => { if (!repris) R.pas = 0; ecran() } }, repris ? t('Reprendre où j’en étais', 'Pick up where I left off') : t('Je n’en ai pas, commencer', 'I have none, start')), repris ? h('button.lien', { type: 'button', onclick: () => { R = neuf(); garder(); ecran() } }, t('Tout recommencer', 'Start over')) : null].filter(Boolean) })
+      bas: [h('button.cta', { type: 'button', onclick: () => { if (!repris) R.pas = 0; ecran() } }, repris ? t('Reprendre où j’en étais', 'Pick up where I left off') : t('Je n’en ai pas, commencer', 'I have none, start')), repris ? h('button.lien', { type: 'button', onclick: () => { R = { ...neuf(), ad: R.ad, fait: R.fait }; garder(); ecran() } }, t('Tout recommencer', 'Start over')) : null].filter(Boolean) })
   }
 
   /* ---- ancien CV ---- */
@@ -92,7 +92,7 @@ export default function guide(E) {
     const [f] = await C.pick('.pdf,.docx,application/pdf'); if (!f) return; dire('');
     let s; try { s = await lire(f) } catch (e) { throw e.name === 'PasswordException' ? Error(t('Ce PDF est protégé par un mot de passe.', 'This PDF is password protected.')) : e }
     if (s.replace(/\s/g, '').length < 80) throw Error(t('Ce CV est une image, son texte ne peut pas être lu. Essayez avec le fichier Word, ou répondez aux questions.', 'This resume is a picture, its text cannot be read. Try the Word file, or answer the questions.'));
-    const { prenom, nom, email, tel, ville, lien } = identite(s); R = { ...neuf(), prenom, nom, email, tel, ville, lien, texte: s.slice(0, 16000) }; garder(); ecran();
+    const { prenom, nom, email, tel, ville, lien } = identite(s); R = { ...neuf(), ad: R.ad, fait: R.fait, prenom, nom, email, tel, ville, lien, texte: s.slice(0, 16000) }; garder(); ecran();
     E.toast(t('CV lu. Vérifiez d’abord vos coordonnées.', 'Resume read. First check your contact details.'))
   }
   const noms = () => [`${R.prenom} ${R.nom}`, `${R.nom} ${R.prenom}`, R.nom, R.prenom].map(x => x.trim()).filter(Boolean), net = v => redact(v, noms(), !!C.lang());
@@ -134,9 +134,9 @@ export default function guide(E) {
   function poser(r) {
     const a = allure(R.metier), o = ordre(R.situation, R.exp.length, R.edu.length), ecrit = i => r?.exp.find(e => e.i === i)?.d;
     E.poser({ ...a, ord: o.ord, ad: R.ad.trim(), une: R.exp.length < 6, d: { name: `${R.prenom} ${R.nom}`.trim(), title: r?.titre || R.metier, email: R.email.trim(), phone: R.tel.trim(), city: R.ville.trim(), web: R.lien.trim(), profile: r?.profil || R.fier, exp: R.exp.map((e, i) => ({ r: e.poste, p: e.ent, d: e.dates, l: lignes(ecrit(i) || e.faits) })), edu: R.edu.map(e => ({ r: e.dip, p: e.ecole, d: e.dates, l: [] })), skills: r?.skills.length ? r.skills : R.skills, langs: R.langs, certs: coupe(R.certs), hobbies: coupe(R.loisirs) } });
-    bilan = { etape: 'style', ia: !!r, famille: a.famille, etudes: o.etudes, situation: R.situation, pourquoi: r?.pourquoi || '', doute: r?.unsure || [] }; idVu = E.S.id; garderBilan(); fermer(); E.montrer(); verifier()
+    bilan = { etape: 'style', ia: !!r, famille: a.famille, etudes: o.etudes, situation: R.situation, pourquoi: r?.pourquoi || '', doute: r?.unsure || [] }; vue = ''; R.fait = true; garder(); idVu = E.S.id; garderBilan(); fermer(); E.montrer(); verifier()
   }
-  function ouvrir() { if (pret()) return; voile = h('div.gd-v', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t('Créer mon CV avec l’IA', 'Create my resume with AI') }); for (const n of ['submit', 'input', 'click', 'pointerdown', 'paste']) voile.addEventListener(n, e => e.stopPropagation()); voile.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); fermer() } }); E.$('#app').append(voile); accueil() }
+  function ouvrir(direct) { if (pret()) return; voile = h('div.gd-v', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t('Créer mon CV avec l’IA', 'Create my resume with AI') }); for (const n of ['submit', 'input', 'click', 'pointerdown', 'paste']) voile.addEventListener(n, e => e.stopPropagation()); voile.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); fermer() } }); E.$('#app').append(voile); direct === true ? ecran() : accueil() }
   function fermer() { tour++; voile?.remove(); voile = null; dessiner() }
 
   /* ================= le CV est prêt ================= */
@@ -156,17 +156,31 @@ export default function guide(E) {
       bilan.doute.length ? h('p.ort', h('b', t('À vérifier', 'To check')), ' ', t('Ces mots ne sont pas dans vos réponses : ', 'These words are not in your answers: ') + bilan.doute.join(', ')) : null,
       h('h3', t('Ce style vous plaît ?', 'Do you like this style?')), h('div.gd-s', ...ATS.map(id => h('button', { type: 'button', 'aria-pressed': String(id === S.tpl), onclick: () => style(id, S.col).catch(C.fail) }, h('img', { src: thumb('cv', id, lang), alt: '' }), STYLES[id][lang]))),
       h('div.gd-c', { role: 'group', 'aria-label': t('Couleur', 'Colour') }, ...COULEURS.map(([c, fr, en]) => h('button', { type: 'button', 'aria-label': t(fr, en), title: t(fr, en), 'aria-pressed': String((S.col || '#131113') === c), style: { background: c }, onclick: () => style(S.tpl, c).catch(C.fail) }))),
-      bouton('cta.full', t('Oui, je garde ce CV', 'Yes, I will keep this one'), () => { bilan.etape = 'lettre'; garderBilan(); E.montrer() }), h('button.alt.full', { type: 'button', onclick: ouvrir }, t('Changer mes réponses', 'Change my answers'))]
+      bouton('cta.full', t('Oui, je garde ce CV', 'Yes, I will keep this one'), () => { bilan.etape = 'lettre'; garderBilan(); E.montrer() }), h('button.alt.full', { type: 'button', onclick: () => ouvrir() }, t('Changer mes réponses', 'Change my answers'))]
   }
   const finir = () => { bilan.etape = 'fini'; garderBilan(); E.montrer() };
   const vueLettre = () => [h('p.fin', { html: ui('check') }, t('Votre CV est validé.', 'Your resume is approved.')), h('h3', t('Voulez-vous une lettre de motivation ?', 'Would you like a cover letter?')), h('p.note', E.ad.trim().length >= 60 ? t('Elle est écrite à partir de votre CV et de l’offre, dans le même style.', 'It is written from your resume and the ad, in the same style.') : t('Elle est écrite à partir de votre CV, pour une candidature spontanée.', 'It is written from your resume, as an open application.')), h('div.gd-b', bouton('cta.full', t('Oui, écrire ma lettre', 'Yes, write my letter'), () => { finir(); return E.lettre() }, 'file-text'), h('button.alt.full', { type: 'button', onclick: finir }, t('Non merci', 'No thanks'))), h('button.lien', { type: 'button', onclick: () => { bilan.etape = 'style'; garderBilan(); E.montrer() } }, t('Revoir le style', 'Back to the style'))];
   function dessiner() {
     if (bilan?.etape === 'style') return el.replaceChildren(...vueStyle().filter(Boolean)); if (bilan?.etape === 'lettre') return el.replaceChildren(...vueLettre());
-    const cours = R.pas > 0 || R.prenom; el.replaceChildren(h('section.gd-e', h('h3', t('Créer mon CV avec l’IA', 'Create my resume with AI')), h('p', t('Répondez à quelques questions simples, ou téléversez votre ancien CV. L’IA écrit un CV qui vous ressemble, facile à lire pour les logiciels de tri.', 'Answer a few simple questions, or upload your old resume. The AI writes a resume that sounds like you and is easy for screening software to read.')), h('button.cta.full', { type: 'button', onclick: ouvrir }, icone('wand-sparkles'), cours && !bilan ? t('Reprendre mes réponses', 'Resume my answers') : bilan ? t('Refaire un CV', 'Make another resume') : t('Commencer, 5 minutes', 'Start, 5 minutes'))))
+    if (vue !== 'invite') return el.replaceChildren(...(R.fait ? [h('button.lien', { type: 'button', onclick: () => ouvrir() }, t('Refaire mon CV avec l’IA', 'Redo my resume with AI'))] : []));
+    const cours = R.pas > 0 || R.prenom, quitter = () => { vue = ''; E.montrer() };
+    el.replaceChildren(...[E.ad.trim().length >= 60 ? h('p.fin', { html: ui('check') }, t('Votre annonce est prête.', 'Your job ad is ready.')) : null,
+      h('section.gd-e', h('h3', t('Créer mon CV avec l’IA', 'Create my resume with AI')), h('p', t('Répondez à quelques questions simples, ou téléversez votre ancien CV. L’IA écrit un CV qui vous ressemble, facile à lire pour les logiciels de tri.', 'Answer a few simple questions, or upload your old resume. The AI writes a resume that sounds like you and is easy for screening software to read.')),
+        h('p', h('b', t('À faire une seule fois, pas à chaque candidature.', 'You do this once, not for every application.')), ' ', t('Vos réponses sont gardées sur cet appareil : la prochaine fois, collez juste l’annonce.', 'Your answers are kept on this device: next time, just paste the ad.')),
+        h('button.cta.full', { type: 'button', onclick: () => { R.ad = E.ad.trim(); garder(); ouvrir() } }, icone('wand-sparkles'), cours ? t('Reprendre mes réponses', 'Resume my answers') : t('Commencer, 5 minutes', 'Start, 5 minutes'))),
+      h('p.note', t('L’écriture par l’IA fait partie du Pass Cutova.', 'Writing with AI is part of the Cutova Pass.')),
+      E.S.own && E.ad.trim().length >= 60 ? bouton('alt.full', t('Utiliser le CV déjà dans l’éditeur', 'Use the resume already in the editor'), () => { quitter(); return E.partir() }) : null,
+      h('button.lien', { type: 'button', onclick: quitter }, E.ad.trim() ? t('Changer l’annonce', 'Change the ad') : t('Revenir à l’annonce', 'Back to the ad'))].filter(Boolean))
   }
+  const charge = C.kv.get(CLE).then(r => { if (r && !pret() && !R.pas && !R.prenom) { R = { ...neuf(), ...r }; dessiner() } }).catch(() => { });
+  el.invitation = () => { vue = 'invite'; E.montrer() };
+  /** Demandé par « Préparer ma candidature ». Les questions ne se posent qu'une fois : ensuite, le CV en place est adapté, ou récrit à partir des réponses gardées. Rend faux si la candidature peut partir. */
+  el.inviter = async () => {
+    await charge; if (!R.fait) { el.invitation(); return true } if (E.S.own && !['', t('Prénom Nom', 'First Last')].includes(E.S.d.name.trim())) return false;
+    R.ad = E.ad.trim(); R.pas = PAS.length; garder(); ouvrir(true); return true
+  };
   /** Vrai pendant le choix du style et de la lettre : le reste de l'onglet attend. */
-  el.seul = () => bilan?.etape === 'style' || bilan?.etape === 'lettre'; el.fait = () => !!bilan;
+  el.seul = () => vue === 'invite' || bilan?.etape === 'style' || bilan?.etape === 'lettre'; el.fait = () => !!bilan;
   el.montrer = () => { if (idVu === E.S.id) return dessiner(); idVu = E.S.id; bilan = null; dessiner(); C.kv.get(cleB()).then(b => { if (b && idVu === E.S.id && !bilan) { bilan = b; E.montrer(); if (b.etape === 'style' && !b.ats?.length) verifier() } }) };
-  C.kv.get(CLE).then(r => { if (r && !pret() && !R.pas && !R.prenom) { R = { ...neuf(), ...r }; dessiner() } }).catch(() => { });
   return el
 }

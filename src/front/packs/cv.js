@@ -14,6 +14,7 @@ export default function packCv(E) {
   const envoi = () => { const noms = [E.S.d.name, ...E.S.d.name.split(/\s+/)], net = v => typeof v === 'string' ? redact(v, noms, !!C.lang()) : Array.isArray(v) ? v.map(net) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, net(x)])), e = E.envoi(); return { ad: e.ad, cv: net(e.cv) } };
   async function lancer(libre) {
     const spontane = libre === true && E.ad.trim().length < 60; if (!spontane && E.ad.trim().length < 60) { E.toast(t('Collez d’abord tout le texte de l’offre.', 'Paste the whole job ad first.')); return document.querySelector('#ad')?.focus() }
+    if (!libre && await E.inviter()) return;
     if (!E.S.own) return E.toast(t('Remplissez d’abord votre CV : celui-ci est un exemple.', 'Fill in your resume first: this one is an example.'));
     const moi = ++n, k = cle(), ouvert = await access('cv') === 'open'; attend = 1; if (ouvert && libre !== true) E.adapter(); dessiner();
     try {
@@ -53,11 +54,13 @@ export default function packCv(E) {
       h('p.note', t('L’IA peut se tromper. Relisez tout avant d’envoyer.', 'AI can be wrong. Read everything before you send it.')), autre());
     if (debut) return el.replaceChildren(packCard({ pack: 'cv', title: t('Votre candidature est commencée', 'Your application has begun'), text: t('Votre note est là, et voici le début de votre lettre. Cutova écrit tout le reste.', 'Your score is here, and this is how your letter begins. Cutova writes all the rest.'), have: 1, total: 5,
       body: [h('div.pk-ad', h('b', debut.objet), h('div.pk-fade', debut.debut + '\n\n')), h('ul.pk-li', ...[t('CV adapté à l’offre', 'Resume tailored to the ad'), t('Lettre entière, assortie à votre CV', 'Full letter, matching your resume'), t('Message de relance', 'Follow-up message'), t('Questions d’entretien et pistes de réponse', 'Interview questions and answer ideas')].map(x => h('li', { html: ui('plus') }, x)))],
-      go: t('Avoir ma candidature complète', 'Get my full application'), pic: E.image, reason: t('Le Pass ouvre votre candidature complète.', 'The Pass opens your full application.'), onOpen: lancer }), autre());
-    el.replaceChildren(h('button.cta.full', { type: 'button', onclick: go }, h('span', { html: ui('wand-sparkles') }), t('Préparer ma candidature', 'Prepare my application')), envoye());
+      go: t('Avoir ma candidature complète', 'Get my full application'), pic: E.image, reason: t('Le Pass ouvre votre candidature complète.', 'The Pass opens your full application.'), onOpen: () => lancer('ok') }), autre());
+    el.replaceChildren(h('button.cta.full', { type: 'button', onclick: go }, h('span', { html: ui('wand-sparkles') }), t('Préparer ma candidature', 'Prepare my application')), h('button.lien', { type: 'button', onclick: () => E.invitation() }, t('Je n’ai pas d’annonce', 'I have no job ad')), envoye());
   }
   /** Demandée à la fin du parcours guidé : le CV vient d'être écrit pour l'offre, il ne faut pas le réécrire. Sans offre, candidature spontanée. */
   el.lettre = () => { id = E.S.id; return lancer(true) };
+  /** Avec le CV déjà dans l'éditeur, sans passer par le parcours guidé. */
+  el.partir = () => { id = E.S.id; return lancer('ok') };
   el.montrer = () => { if (id === E.S.id) return; id = E.S.id; n++; attend = 0; r = debut = null; dessiner(); C.kv.get(cle()).then(x => { if (x?.lettre && id === E.S.id && !r) { r = x; dessiner() } }) };
   return el;
 }

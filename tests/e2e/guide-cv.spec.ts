@@ -22,7 +22,12 @@ const AD = "Boutique cherche conseiller clientèle : relation client, vente, Exc
 const next = (page: Page) => page.getByRole("button", { name: "Continuer", exact: true }).click();
 async function start(page: Page) {
   await page.goto("/fr/outils/creer-cv/?onglet=outils");
-  if (!await page.getByRole("button", { name: "Commencer, 5 minutes" }).isVisible().catch(() => false)) if ((page.viewportSize()?.width ?? 0) < 760) await page.locator("#cvrail [data-v=outils]").click();
+  const go = page.getByRole("button", { name: "Préparer ma candidature" });
+  if ((page.viewportSize()?.width ?? 0) < 760) await page.locator("#cvrail [data-v=outils]").click();
+  await expect(go).toBeVisible();
+  await expect(page.getByText("Créer mon CV avec l’IA")).toHaveCount(0);
+  await page.locator("#ad").fill(AD); await go.click();
+  await expect(page.locator(".gd-e")).toContainText("une seule fois, pas à chaque candidature");
   await page.getByRole("button", { name: "Commencer, 5 minutes" }).click();
 }
 async function identity(page: Page) {
@@ -30,15 +35,14 @@ async function identity(page: Page) {
   await page.getByLabel("E-mail").fill("karim.duval@exemple.fr"); await page.getByLabel("Téléphone").fill("06 11 22 33 44"); await next(page);
   await page.getByLabel("Ville").fill("Lyon"); await next(page);
 }
-async function answers(page: Page) {
+async function answers(page: Page, annonce = true) {
   await page.getByRole("button", { name: "Je travaille et je veux changer" }).click();
   await page.getByLabel("Métier recherché").fill("Conseiller clientèle"); await next(page);
-  await page.getByLabel("Texte de l’offre").fill(AD); await next(page);
   await next(page);
   await expect(page.getByRole("alert").filter({ hasText: "Remplissez une expérience" })).toBeVisible();
   await page.getByLabel("Poste", { exact: true }).fill("Vendeur"); await page.getByLabel("Entreprise et ville").fill("Maison Alba, Lyon"); await page.getByLabel("Dates").fill("2021 à 2023"); await page.getByLabel(/Ce que vous faisiez/).fill("Conseil à 40 clients par jour, avec Karim Duval"); await next(page);
   await page.getByLabel("Diplôme ou formation").fill("BTS NDRC"); await page.getByLabel("Année").fill("2021"); await next(page);
-  await page.getByRole("button", { name: "Excel", exact: true }).click(); await page.getByLabel("Autres compétences").fill("vente, caisse"); await next(page);
+  if (annonce) await page.getByRole("button", { name: "Excel", exact: true }).click(); await page.getByLabel(annonce ? "Autres compétences" : "Vos compétences").fill("vente, caisse"); await next(page);
   await page.getByLabel("Langues").fill("Français"); await next(page);
   await page.getByRole("button", { name: "Passer cette question" }).click();
 }
@@ -68,15 +72,36 @@ test("des questions au CV, puis un autre style et la lettre", async ({ page }) =
   expect(sent["cv-redaction"]).toBeDefined();
   await page.reload();
   await expect(page.locator("#page")).toContainText("Karim Duval");
+  // Annonce suivante : plus de questions, le CV en place est adapté.
+  await page.locator("#cvrail [data-v=outils]").click();
+  await page.getByRole("button", { name: "Essayer une autre offre" }).click();
+  await page.locator("#ad").fill(AD + " Permis B demandé."); await page.getByRole("button", { name: "Préparer ma candidature" }).click();
+  await expect(page.getByRole("heading", { name: "Votre lettre" })).toBeVisible();
+  await expect(page.locator(".gd-e")).toHaveCount(0);
+});
+
+test("sans annonce, le parcours reste ouvert ; avec un CV neuf, les réponses gardées suffisent", async ({ page }) => {
+  await serve(page);
+  await page.goto("/fr/outils/creer-cv/?onglet=outils");
+  await page.getByRole("button", { name: "Je n’ai pas d’annonce" }).click();
+  await page.getByRole("button", { name: "Commencer, 5 minutes" }).click();
+  await page.getByRole("button", { name: "Je n’en ai pas, commencer" }).click();
+  await identity(page); await answers(page, false);
+  await page.getByRole("button", { name: "Écrire mon CV" }).click();
+  await page.getByRole("button", { name: "Terminer mon CV" }).click();
+  await page.getByRole("button", { name: "Oui, je garde ce CV" }).click();
+  await page.getByRole("button", { name: "Non merci" }).click();
+  await page.locator("#cvrail [data-v=mescv]").click(); await page.getByRole("button", { name: "Nouveau CV" }).click();
+  await page.locator("#cvrail [data-v=outils]").click();
+  await page.locator("#ad").fill(AD); await page.getByRole("button", { name: "Préparer ma candidature" }).click();
+  await expect(page.getByRole("heading", { name: /tout est là/ })).toBeVisible();
 });
 
 test("un ancien CV remplit les réponses, sans envoyer nom ni coordonnées", async ({ page }) => {
   const sent = await serve(page);
-  await page.goto("/fr/outils/creer-cv/?onglet=outils");
-  await page.waitForFunction(() => "pdfjsLib" in window || document.querySelector(".gd-e"));
   const { PDFDocument, StandardFonts } = await import("pdf-lib"), doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica), p = doc.addPage();
   ["Karim DUVAL", "Vendeur", "karim.duval@exemple.fr", "06 11 22 33 44", "69003 Lyon", "Vendeur, Maison Alba, Lyon, 2021 à 2023", "Conseil à 40 clients par jour", "BTS NDRC, Lycée Lamartine, 2021"].forEach((s, i) => p.drawText(s, { x: 50, y: 780 - i * 24, size: 12, font }));
-  await page.getByRole("button", { name: "Commencer, 5 minutes" }).click();
+  await start(page);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /Téléverser mon CV/ }).click()]);
   await chooser.setFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   await expect(page.getByLabel("Prénom")).toHaveValue("Karim"); await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Duval"); await next(page);
