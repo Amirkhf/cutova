@@ -117,15 +117,14 @@ test("CV : écrire sur la page, changer de modèle, déplacer, télécharger", a
   expect(errors).toEqual([]);
 });
 
-test("page « Modèles de CV » : sections, puis le modèle choisi s'ouvre dans l'éditeur, avec l'aide", async ({ page }) => {
+test("page « Modèles de CV » : sections, puis le modèle choisi s'ouvre dans l'éditeur, sans bouton « ? »", async ({ page }) => {
   await page.goto("/fr/modeles/cv/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Modèles de CV gratuits");
   await expect(page.locator(".fam section a")).toHaveCount(46);
   await page.getByRole("link", { name: /Premier emploi/ }).click();
   await expect(page.locator('#tool[data-ready="resume-builder"]')).toBeVisible();
   await expect(page.locator("#sheet")).toContainText("Lina Benali");
-  await page.getByRole("button", { name: "Aide", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Aide" }).getByRole("link", { name: "Modèles de CV gratuits" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "Aide" })).toHaveCount(0);
+  // Demandé par le propriétaire : pas de bouton d'aide. Le texte reste dans la page pour Google.
+  await expect(page.locator("#top").getByRole("button", { name: "Aide" })).toHaveCount(0);
+  await expect(page.locator(".t-more")).toHaveCount(1);
 });
