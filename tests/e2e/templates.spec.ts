@@ -106,6 +106,8 @@ test("CV : écrire sur la page, changer de modèle, déplacer, télécharger", a
   await page.locator("[data-a=cat][data-v=illus]").click();
   await page.locator("[data-item]").nth(3).click();
   const two = await readPdf(page, await cv("pdf"));
+  // Le CV est maintenant le sien : le suivi des candidatures est proposé, une seule fois.
+  await page.getByRole("button", { name: "Non merci" }).click();
   expect(two).toHaveLength(1);
   expect(two[0].text).toMatch(/Zoé\s+Lefort/);
   expect((await cv("word")).subarray(0, 2).toString()).toBe("PK");
