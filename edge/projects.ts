@@ -39,7 +39,8 @@ const owned = async (ctx: UserCtx, id: string): Promise<Project> => {
 
 export const usedBytes = async (db: D1Database, userId: string): Promise<number> => (await first<{ n: number | null }>(db, "SELECT SUM(size) AS n FROM projects WHERE owner_id = ?", userId))?.n ?? 0;
 
-const displayName = (u?: { name: string; email: string }): string => (u ? u.name || u.email.split("@")[0] : "");
+/** Nom montré aux autres. Sans nom choisi, deux lettres seulement : le début d'une adresse suffit souvent à la deviner en entier. */
+const displayName = (u?: { name: string; email: string }): string => (u ? u.name || (u.email && `${u.email.split("@")[0].slice(0, 2)}…`) : "");
 
 async function summary({ project: p, role, upgrade }: Access, ctx: Ctx, viewerId?: string) {
   const busy = p.editor_id && p.editor_until > ctx.now && p.editor_id !== viewerId;
