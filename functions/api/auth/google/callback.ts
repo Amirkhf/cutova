@@ -14,7 +14,7 @@ function parseCookie(header: string | null, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k?.trim() === name) return decodeURIComponent(v.join("=").trim());
+    if (k?.trim() === name) try { return decodeURIComponent(v.join("=").trim()); } catch { return null; }
   }
   return null;
 }

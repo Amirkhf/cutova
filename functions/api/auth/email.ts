@@ -5,7 +5,7 @@
  * Il faut être connecté les deux fois : une adresse mal tapée ne donne pas le compte à la personne qui reçoit le lien.
  */
 import { generateToken, hashToken, sendEmailChange } from "../../../edge/auth.ts";
-import { attempt, isKey, passes } from "../../../edge/attempts.ts";
+import { attempt, isKey, passes, take } from "../../../edge/attempts.ts";
 import { all, first, HttpError, json, readJson, route, run, signedIn, text } from "../../../edge/http.ts";
 import { clientKey } from "../../../edge/ratelimit.ts";
 
@@ -28,6 +28,8 @@ export const onRequest = route(async (ctx) => {
     if (await first(db, "SELECT id FROM users WHERE email = ?", email)) throw new HttpError(409, "exists");
     const recent = await first<{ created_at: number }>(db, "SELECT created_at FROM email_changes WHERE user_id = ?", user.id);
     if (recent && now - recent.created_at < 60_000) throw new HttpError(429, "too_many");
+    // Chaque demande envoie deux e-mails : trois par quart d'heure et par compte, pas plus.
+    if (!(await take(db, await hashToken(`email-change|${user.id}`), 3, now))) throw new HttpError(429, "too_many");
     await passed();
     const token = await generateToken(), salt = await generateToken();
     await run(db, "INSERT OR REPLACE INTO email_changes (user_id, email, password_salt, password_hash, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)", user.id, email, salt, await hashToken(salt + next), await hashToken(`email|${token}`), now, now + DAY);

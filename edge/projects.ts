@@ -40,7 +40,8 @@ const owned = async (ctx: UserCtx, id: string): Promise<Project> => {
 
 export const usedBytes = async (db: D1Database, userId: string): Promise<number> => (await first<{ n: number | null }>(db, "SELECT SUM(size) AS n FROM projects WHERE owner_id = ?", userId))?.n ?? 0;
 
-const displayName = (u?: { name: string; email: string }): string => (u ? u.name || u.email.split("@")[0] : "");
+/** Nom montré aux autres. Sans nom choisi, deux lettres seulement : le début d'une adresse suffit souvent à la deviner en entier. */
+const displayName = (u?: { name: string; email: string }): string => (u ? u.name || (u.email && `${u.email.split("@")[0].slice(0, 2)}…`) : "");
 
 async function summary({ project: p, role, upgrade }: Access, ctx: Ctx, viewerId?: string) {
   const busy = p.editor_id && p.editor_until > ctx.now && p.editor_id !== viewerId;
@@ -68,13 +69,15 @@ async function create(ctx: UserCtx): Promise<Response> {
   if (!KINDS.includes(kind) && !APP_KIND.test(kind)) throw new HttpError(400, "invalid_kind");
   const { n } = (await first<{ n: number }>(ctx.db, "SELECT COUNT(*) AS n FROM projects WHERE owner_id = ?", ctx.user.id))!;
   if (n >= 1000) throw new HttpError(413, "storage_full");
-  const body = await readContent(ctx, { id: ctx.user.id, plus: ctx.plus }, 0);
+  // La place vient du Pass payé seulement : le Pass d'essai n'est qu'un cookie, et la base est celle du vrai site.
+  const paid = await isPlus(ctx.db, ctx.user.id, ctx.now);
+  const body = await readContent(ctx, { id: ctx.user.id, plus: paid }, 0);
   const id = crypto.randomUUID();
   const blob = newBlob(id);
   await files(ctx.env).put(blob, body);
   // La place est revérifiée dans la même écriture : des envois lancés ensemble ne peuvent pas la dépasser.
   const made = await first(ctx.db, "INSERT INTO projects (id, owner_id, kind, title, blob, size, created_at, updated_at, updated_by) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(size), 0) FROM projects WHERE owner_id = ?) + ? <= ? RETURNING id",
-    id, ctx.user.id, kind, titleOf(ctx.request), blob, body.byteLength, ctx.now, ctx.now, ctx.user.id, ctx.user.id, body.byteLength, LIMITS[ctx.plus ? "plus" : "free"].total);
+    id, ctx.user.id, kind, titleOf(ctx.request), blob, body.byteLength, ctx.now, ctx.now, ctx.user.id, ctx.user.id, body.byteLength, LIMITS[paid ? "plus" : "free"].total);
   if (!made) { await files(ctx.env).delete(blob); throw new HttpError(413, "storage_full"); }
   await run(ctx.db, "INSERT INTO project_versions (project_id, version, blob, size, user_id, created_at) VALUES (?, 1, ?, ?, ?, ?)", id, blob, body.byteLength, ctx.user.id, ctx.now);
   return json({ id, version: 1 }, 201);
@@ -88,7 +91,7 @@ async function save(ctx: UserCtx, id: string): Promise<Response> {
   if (others) throw new HttpError(423, "someone_is_editing");
   if (known !== project.version) throw new HttpError(409, "newer_version", { version: project.version });
   // La place compte pour la personne propriétaire, quel que soit l'auteur de la modification.
-  const ownerPlus = role === "owner" ? ctx.plus : await isPlus(ctx.db, project.owner_id, ctx.now);
+  const ownerPlus = await isPlus(ctx.db, project.owner_id, ctx.now);
   const last = await first<{ version: number; blob: string; size: number; user_id: string; created_at: number }>(ctx.db, "SELECT * FROM project_versions WHERE project_id = ? ORDER BY version DESC LIMIT 1", id);
   const before = await first<{ created_at: number }>(ctx.db, "SELECT created_at FROM project_versions WHERE project_id = ? ORDER BY version DESC LIMIT 1 OFFSET 1", id);
   const replace = !!last && last.user_id === ctx.user.id && last.version > 1 && ctx.now - (before?.created_at ?? 0) < VERSION_EVERY;

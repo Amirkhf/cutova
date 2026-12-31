@@ -143,3 +143,33 @@ test("adresses des pages de réglages", () => {
   for (const [key] of PAGES) for (const L of [0, 1]) expect(pageAt(pageUrl(key, L))).toBe(key);
   expect(pageAt("/fr/compte/")).toBeUndefined();
 });
+
+test("nouveau mot de passe : le Google d'une autre adresse, relié par un intrus, n'ouvre plus le compte", async () => {
+  const k = testEnv({ GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "s" }), lea = await signup(k, "lea@test.fr");
+  k.sql.exec("UPDATE users SET verified_at = 1");
+  const change = (cookie: string, key: string, next: string) => k.call(password, "POST", "/api/auth/password", { cookie, body: { action: "change", email: "lea@test.fr", key, next } });
+  expect((await viaGoogle(k, { sub: "voleur", email: "voleur@gmail.com" }, { cookie: lea, linking: true })).to).toContain("google=ok");
+  const fresh = cookieOf(await change(lea, KEY, NEXT));
+  expect((await get(k, fresh)).google).toBe("");
+  const other = await viaGoogle(k, { sub: "voleur", email: "voleur@gmail.com" });
+  expect((await get(k, other.session!)).email).toBe("voleur@gmail.com");
+  // Son propre Google, à la même adresse, reste relié.
+  await viaGoogle(k, { sub: "lea", email: "lea@test.fr" }, { cookie: fresh, linking: true });
+  expect((await get(k, cookieOf(await change(fresh, NEXT, OTHER)))).google).toBe("lea@test.fr");
+});
+
+test("changement d'adresse : trois demandes par quart d'heure, même en effaçant l'attente", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+  const k = testEnv({ RESEND_API_KEY: "re_test" }), lea = await signup(k, "lea@test.fr"), codes = [];
+  for (let i = 0; i < 4; i++) {
+    codes.push((await k.call(email, "POST", "/api/auth/email", { cookie: lea, body: { action: "ask", email: `neuve${i}@test.fr`, key: KEY, next: NEXT } })).status);
+    k.sql.exec("UPDATE email_changes SET created_at = 0");
+  }
+  expect(codes).toEqual([200, 200, 200, 429]);
+});
+
+test("adresse d'essai : le Pass d'essai ne donne pas plus de place dans la vraie base", async () => {
+  const k = testEnv({ ESSAI: "1", SITE_URL: "https://essai-compte.cutova.pages.dev" }), lea = await k.login("lea@test.fr");
+  const mine = await get(k, `${lea.cookie}; essai_pass=${Date.now() + 1e9}`);
+  expect(mine).toMatchObject({ plan: "plus", quota: 100 * 1024 * 1024 });
+});
