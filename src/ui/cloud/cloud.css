@@ -241,3 +241,5 @@
 .ac-group h2 span { margin-left: 9px; color: var(--soft); font-weight: 500; }
 .ac-keep { display: grid; justify-items: start; }
 .ac-track { min-height: 44px; margin-top: 28px; }
+/* Titre provisoire, le temps de savoir qui est connecté. */
+#account .ac-wait { margin: 0; font-size: 17px; font-weight: 400; letter-spacing: 0; line-height: 1.5; }

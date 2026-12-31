@@ -113,6 +113,6 @@ export const toolHtml=(name,lead,more='')=>`<main id="tool"><div class="w"><div 
 export const moreHtml=(title,body)=>`<details class="t-more w"><summary>${title}</summary>${body}</details>`;
 /** « Mes candidatures » : hors du menu et des moteurs de recherche. On y arrive après avoir téléchargé un CV et dit oui (suivi-apres.js). */
 export const suiviHtml=L=>`<main id="main"><div id="suivi" class="su"><h1 class="su-h1">${tt(L,'Mes candidatures','My applications')}</h1></div></main>`;
-export const accountHtml=L=>`<main id="main"><div id="account"><p class="ac-wait">${tt(L,'Chargement…','Loading…')}</p></div></main>`;
+export const accountHtml=L=>`<main id="main"><div id="account"><h1 class="ac-wait">${tt(L,'Chargement…','Loading…')}</h1></div></main>`;
 /** Outils nommés dans les très anciennes adresses (/?tool=…). */
 export const LEGACY={upscale:'upscale-image',compress:'compress-image',blur:'blur-photo',text:'add-text-to-photo',enhance:'enhance-photo',logo:'transparent-logo',signature:'transparent-signature',id:'profile-photo',cv:'resume-builder',pdf:'merge-pdf',video:'trim-video',chart:'chart-maker',design:'poster-maker'};
