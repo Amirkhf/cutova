@@ -331,7 +331,7 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
 
 ## 5 nonies. IA pour les CV et recherche de photos
 
-- [ ] `AI_API_KEY` : clé de l'API Anthropic (console.anthropic.com). Fixer une **limite de dépense mensuelle** dans la console. `AI_MODEL` est facultatif.
+- [ ] `AI_API_KEY` : clé DeepSeek (platform.deepseek.com, compte prépayé : ne mettre que ce que l'on accepte de dépenser). Une clé Anthropic (`sk-ant-…`) marche aussi, sans changer le code, mais il faut alors corriger la page Confidentialité et les mentions « DeepSeek, en Chine » à l'écran. L'essai et la production ont chacun leur clé (**Preview** et **Production**). `AI_MODEL` est facultatif.
 - [ ] `OPENVERSE_CLIENT_ID` et `OPENVERSE_CLIENT_SECRET` : facultatifs, ils augmentent le nombre de recherches de photos par jour (inscription gratuite sur api.openverse.org).
 
 ## 6. Vérifier en production

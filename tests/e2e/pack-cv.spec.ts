@@ -43,6 +43,7 @@ test("CV : note gratuite, début de lettre, pack offert, lettre dans l'éditeur,
   await writeCv(page);
   await expect(page.locator("#note-ad .sco")).toContainText(/\d+ sur \d+/);
   await page.getByRole("button", { name: "Préparer ma candidature" }).click();
+  await page.getByRole("button", { name: "Utiliser le CV déjà dans l’éditeur" }).click();
   await expect(page.locator(".pk")).toContainText("C'est ce que je fais depuis cinq ans");
   await expect(page.locator("#panel")).not.toContainText("Assurances Rivage, je suis");
   expect(sent.join("")).not.toMatch(/Lina|Benali|@/);
@@ -67,6 +68,7 @@ test("CV : premier pack déjà pris, le Pass est proposé et rien ne s'ouvre", a
   await serve(page, "photo");
   await writeCv(page);
   await page.getByRole("button", { name: "Préparer ma candidature" }).click();
+  await page.getByRole("button", { name: "Utiliser le CV déjà dans l’éditeur" }).click();
   await page.getByRole("button", { name: /^Avoir ma candidature complète · 4,99/ }).click();
   await expect(page.locator("dialog.cl-modal")).toContainText("Pass Cutova");
   await page.keyboard.press("Escape");

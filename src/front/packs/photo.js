@@ -40,7 +40,7 @@ export function photoPack({ root, side, stage, view, name, photo, cut }) {
   const telecharger = async () => { const [, W, H] = Object.values(K().tailles)[0]; await save(await toBlob(await K().dessin(m, K().l[ici], W, H), 'image/jpeg', .93), `${name} ${nomDe(ici)}.jpg`) };
 
   /* carte */
-  const said = () => h('p.hint', t('Pour écrire le texte, votre photo sans son fond, en petit, est envoyée à une IA. Les décors se font sur votre appareil.', 'To write the text, a small copy of your photo without its background is sent to an AI. The scenes are made on your device.'));
+  const said = () => h('p.hint', t('Pour écrire le texte, votre photo sans son fond, en petit, est envoyée à l’IA de DeepSeek, en Chine. Les décors se font sur votre appareil.', 'To write the text, a small copy of your photo without its background is sent to DeepSeek’s AI, in China. The scenes are made on your device.'));
   const card = packCard({ pack: 'photo', title: '', text: '', have: 0, total: 9, reason: t('Vos photos en pleine qualité, sans filigrane.', 'Your photos in full quality, with no watermark.'), go: ENLEVER, pic: () => copie(ici < 0 ? vig[quoi][1] : grande), onOpen: open }); card.hidden = true;
   const trois = h('div.ph-f', { 'aria-hidden': 'true' });
   /** Les trois formats d'un portrait, comme ils seront vus. */
