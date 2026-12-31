@@ -75,6 +75,7 @@ Limite : 150 lignes. L'ancien historique, les captures et les vieux rapports ont
 - PDF protégés : chiffrés dans le navigateur, relus pour vérification ; ni le fichier ni le mot de passe ne partent.
 - Limites par adresse : toujours `clientKey()` (`edge/ratelimit.ts`, IPv6 par bloc /64). Connexion : 10 essais ratés par quart d'heure pour une adresse e-mail depuis un réseau, 30 en tout.
 - Anciennes versions d'un projet : propriétaire et personnes qui peuvent modifier, jamais en lecture seule. Place : revérifiée dans l'écriture SQL.
+- Nouveau mot de passe (`shutOut`) : ferme les appareils, l'adresse en attente et tout Google d'une autre adresse. Sans nom choisi, les autres ne voient que deux lettres (`displayName`), jamais le début de l'adresse. La place en ligne vient du Pass payé seulement, jamais du Pass d'essai.
 - IA : nom, coordonnées et photo ne partent jamais ; `check()` retire les compétences inventées.
 
 ## Pages SEO

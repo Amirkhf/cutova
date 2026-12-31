@@ -5,6 +5,7 @@
  */
 import { createSession, generateToken, hashToken, sendAccountEmail, sessionCookieHeader, verifyMagicToken } from "../../../edge/auth.ts";
 import { attempt, isKey, passes, PER_NETWORK, take, WINDOW } from "../../../edge/attempts.ts";
+import type { D1Database } from "../../../edge/types.ts";
 import { all, first, HttpError, json, readJson, route, run, signedIn, text } from "../../../edge/http.ts";
 import { clientKey, RateLimiter } from "../../../edge/ratelimit.ts";
 
@@ -12,6 +13,13 @@ import { clientKey, RateLimiter } from "../../../edge/ratelimit.ts";
 const PER_SIGNUP = 10;
 const perIp = new RateLimiter(60, 3_600_000);
 const newAccounts = new RateLimiter(10, 3_600_000);
+
+/** Nouveau mot de passe : tout ce qu'un intrus aurait laissé tombe avec l'ancien (appareils, adresse en attente, compte Google d'une autre adresse). */
+async function shutOut(db: D1Database, id: string): Promise<void> {
+  await run(db, "DELETE FROM sessions WHERE user_id = ?", id);
+  await run(db, "DELETE FROM email_changes WHERE user_id = ?", id);
+  await run(db, "DELETE FROM linked_accounts WHERE user_id = ? AND email <> (SELECT email FROM users WHERE id = ?)", id, id);
+}
 
 /** Code de secours : 20 caractères sans lettres qui se ressemblent (environ 99 bits). */
 function recoveryCode(): string {
@@ -71,7 +79,7 @@ export const onRequest = route(async (ctx) => {
     const done = proven === email ? await all<{ id: string }>(db, "UPDATE users SET password_salt = ?, password_hash = ?, recovery_hash = ?, verified_at = COALESCE(verified_at, ?), updated_at = ? WHERE email = ? AND deleted_at IS NULL RETURNING id", ...fresh, now, now, email) : [];
     if (!done.length) throw new HttpError(401, "expired");
     await run(db, "UPDATE magic_tokens SET used_at = ? WHERE email = ? AND used_at IS NULL", now, email);
-    await run(db, "DELETE FROM sessions WHERE user_id = ?", done[0].id);
+    await shutOut(db, done[0].id);
     return enter(done[0].id);
   }
 
@@ -83,7 +91,7 @@ export const onRequest = route(async (ctx) => {
     // Le code ne sert qu'une fois : il change dans la même écriture que le mot de passe.
     const done = await all(db, "UPDATE users SET password_salt = ?, password_hash = ?, recovery_hash = ?, updated_at = ? WHERE email = ? AND recovery_hash = ? AND deleted_at IS NULL RETURNING id", ...fresh, now, email, given);
     if (!done.length || !user) throw new HttpError(401, "wrong");
-    await run(db, "DELETE FROM sessions WHERE user_id = ?", user.id);
+    await shutOut(db, user.id);
     await passed();
     return enter(user.id, { code });
   }
@@ -95,9 +103,7 @@ export const onRequest = route(async (ctx) => {
     if ((await signedIn(ctx)).user.id !== user.id) throw new HttpError(403, "forbidden");
     if (!isKey(next)) throw new HttpError(400, "invalid_key");
     await run(db, "UPDATE users SET password_salt = ?, password_hash = ?, updated_at = ? WHERE id = ?", salt, await hashToken(salt + next), now, user.id);
-    await run(db, "DELETE FROM sessions WHERE user_id = ?", user.id);
-    // Une nouvelle adresse en attente gardait l'ancien mot de passe.
-    await run(db, "DELETE FROM email_changes WHERE user_id = ?", user.id);
+    await shutOut(db, user.id);
   }
   return enter(user.id);
 });
