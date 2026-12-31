@@ -3,7 +3,7 @@ import { isFrench, tr } from "../../i18n/tr.ts";
 import { button } from "../editors/studio.ts";
 import { icon } from "../editors/icons.ts";
 import { h } from "../dom.ts";
-import { modal, needPlus, RETURN_HASH, signIn } from "./account.ts";
+import { modal, RETURN_HASH, signIn } from "./account.ts";
 import { safeData } from "./safe-data.ts";
 import "./cloud.css";
 
@@ -157,7 +157,6 @@ export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
     } catch (error) {
       const e = error as ApiError;
       if (e.status === 409 || e.status === 423) { saving = false; await look(); return; }
-      if (e.code === "plan_required") void upgrade();
       banner.hidden = false;
       shown = banner.textContent = e.code === "storage_full" ? tr("Votre espace en ligne est plein. Supprimez un ancien projet pour continuer.", "Your online space is full. Delete an old project to continue.")
         : e.code === "too_large" ? tr("Ce projet est trop lourd pour être enregistré en ligne. Retirez quelques images.", "This project is too heavy to save online. Remove a few images.")
@@ -221,10 +220,9 @@ export function projectBar<T extends object>(o: ProjectOptions<T>): ProjectBar {
     } finally { saving = false; show(); }
   }
 
-  /** La personne invitée veut modifier : on vérifie d'abord si sa formule le permet déjà. */
+  /** La personne invitée veut modifier : il suffit d'être connectée. */
   async function upgrade(): Promise<void> {
     if (!(await signIn(tr("Connectez-vous pour modifier ce projet.", "Sign in to edit this project.")))) return;
-    if ((await me(true))?.plan !== "plus") await needPlus(tr(`${info?.owner} vous a donné le droit de modifier ce projet. La modification à plusieurs fait partie du Pass Cutova ; la lecture et les commentaires restent gratuits.`, `${info?.owner} gave you the right to edit this project. Editing together is part of the Cutova Pass; viewing and commenting stay free.`));
     await look();
   }
 

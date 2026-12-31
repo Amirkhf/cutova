@@ -218,7 +218,7 @@ export const PLUS_LIST = [
   tr(`${NB_PREMIUM.cv} modèles de CV et ${NB_PREMIUM.lettre} de lettre réservés`, `${NB_PREMIUM.cv} resume and ${NB_PREMIUM.lettre} letter templates only with the Pass`),
   tr("9 décors et 8 portraits pro pour vos photos", "9 scenes and 8 professional portraits for your photos"),
   tr("La fête assortie, les sous-titres vidéo, le courrier et le dossier PDF", "The matching party set, video captions, letters and PDF dossier"),
-  tr("5 Go au lieu de 100 Mo, et les projets partagés à modifier", "5 GB instead of 100 MB, and shared projects you can edit"),
+  tr("5 Go en ligne au lieu de 100 Mo", "5 GB online instead of 100 MB"),
 ];
 
 /** Ouvre la page de paiement de Stripe. `tab` : onglet déjà ouvert au clic, pour ne pas perdre le travail en cours. */

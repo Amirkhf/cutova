@@ -18,7 +18,7 @@ const EDITING = 20_000;
 
 interface Project { id: string; owner_id: string; kind: string; title: string; version: number; blob: string; size: number; created_at: number; updated_at: number; updated_by: string; editor_id: string | null; editor_until: number }
 type Role = "owner" | "edit" | "view";
-interface Access { project: Project; role: Role; /** Le lien permet de modifier, mais la formule gratuite ne le permet pas. */ upgrade: boolean }
+interface Access { project: Project; role: Role; /** Le lien permet de modifier, mais la personne n'est pas connectée. */ upgrade: boolean }
 
 /**
  * Seule porte d'entrée vers un projet. Un projet interdit et un projet absent donnent la même réponse : on ne révèle pas
@@ -30,7 +30,7 @@ export async function access(ctx: UserCtx, id: string): Promise<Access> {
   const roles = project ? await all<{ role: string }>(ctx.db, "SELECT s.role FROM project_members m JOIN shares s ON s.id = m.share_id WHERE m.project_id = ? AND m.user_id = ? AND (s.expires_at IS NULL OR s.expires_at > ?)", id, ctx.user.id, ctx.now) : [];
   if (!project || !roles.length) throw new HttpError(404, "not_found");
   const may = roles.some((r) => r.role === "edit");
-  return { project, role: may && ctx.plus ? "edit" : "view", upgrade: may && !ctx.plus };
+  return { project, role: may ? "edit" : "view", upgrade: false };
 }
 const owned = async (ctx: UserCtx, id: string): Promise<Project> => {
   const { project, role } = await access(ctx, id);
@@ -81,8 +81,8 @@ async function create(ctx: UserCtx): Promise<Response> {
 }
 
 async function save(ctx: UserCtx, id: string): Promise<Response> {
-  const { project, role, upgrade } = await access(ctx, id);
-  if (role === "view") throw new HttpError(upgrade ? 402 : 403, upgrade ? "plan_required" : "read_only");
+  const { project, role } = await access(ctx, id);
+  if (role === "view") throw new HttpError(403, "read_only");
   const known = Number(ctx.url.searchParams.get("version"));
   const others = project.editor_id && project.editor_id !== ctx.user.id && project.editor_until > ctx.now;
   if (others) throw new HttpError(423, "someone_is_editing");
