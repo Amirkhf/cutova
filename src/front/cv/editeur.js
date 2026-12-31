@@ -2,7 +2,7 @@
  * Éditeur de CV : une barre à gauche, des panneaux, et la page que l'on modifie directement. Les modèles sont ceux de docs.js et templates/.
  * La lettre et la facture utilisent le même éditeur : `G` (genres.js) dit ce qui change. `G` est vide pour un CV.
  */
-import { choix } from '../suivi.js';
+import { choix, cvId } from '../suivi.js';
 import * as C from '../core.js';
 import { h, lang, t } from '../core.js';
 import { api, me } from '../../core/cloud/api.ts';
@@ -67,7 +67,10 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
   /* rubrique d'un texte marqué, pour la lettre et la facture */
   const rubrique = p => { const [a, b] = p.split('.'); return a === 'lbl' ? G.etiquettes?.[b] || (TITRES[b] ? b : 'sum') : G.blocs[a] || a };
   const L = lang(), coque = h('div', { id: 'cved' }), $ = s => coque.querySelector(s), box = document.querySelector('.t-on'), ote = [], ecoute = (e, n, f, o) => { e.addEventListener(n, f, o); ote.push(() => e.removeEventListener(n, f, o)) };
-  let S = lireSt(doc?.state || await saved(outil)); const tplNeuf = tpl != null && known(tpl) !== known(S.tpl); if (!G && tpl != null && known(tpl) != null && known(tpl) !== known(S.tpl)) Object.assign(S, { tpl: String(known(tpl)), col: null });
+  let S = lireSt(doc?.state || await saved(outil)); const offre = !G && !doc && new URLSearchParams(location.search).get('offre');
+  /* venu de « Mes candidatures » : une copie du dernier CV, avec l'annonce déjà collée. L'autre CV ne change pas. */
+  if (offre && S.id !== cvId(offre)) { const c = (await (await import('../suivi-base.js')).lire()).find(x => x.id === offre); if (c) Object.assign(S, { id: cvId(offre), nom: `CV ${c.boite || c.poste}`, ad: c.ad }) }
+  const tplNeuf = tpl != null && known(tpl) !== known(S.tpl); if (!G && tpl != null && known(tpl) != null && known(tpl) !== known(S.tpl)) Object.assign(S, { tpl: String(known(tpl)), col: null });
   const exemple = async () => Object.assign(S, contenu(await sampleFor(known(S.tpl)))); if (!S.own && !G) await exemple(); await C.loadFaces();
   put(coque, COQUE); root.append(coque); const feuille = new CSSStyleSheet(); document.adoptedStyleSheets = [...document.adoptedStyleSheets, feuille]; if (box) $('#top').insertBefore(box, $('#dl'));
   const poig = h('button', { id: 'poig', type: 'button', tabIndex: -1, hidden: true, title: t('Glisser pour déplacer', 'Drag to move'), 'aria-label': t('Glisser pour déplacer', 'Drag to move') }); poig.innerHTML = ui('move');
@@ -85,7 +88,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     calendly: ['Calendly', 'Mettre un lien de rendez-vous dans le CV', 'Ajouter'] })
   };
   let ditPass = false, anciens = new Set(await C.kv.get(CLE_ANCIENS) || []);
-  let tab = new URLSearchParams(location.search).get('onglet') === 'outils' && (!G || G.pack) ? 'outils' : 'modeles', cat = '', all = '', q = '', filtre = '', sel = null, secSel = null, txtSel = null, bloc = null, multi = null, plusieurs = false, seul = null, zoom = 0, k = 1, recE = [{ k: 'forme', ref: 'Rond' }, { k: 'ligne', ref: 'Trait' }, { k: 'icone', ref: 'phone' }, { k: 'ill', ref: 'laptop' }], H = [], hi = -1, ad = S.ad || '', items = [], plus = false, ia = null, dlApres = false, liste = [], nPages = 1, mort = false;
+  let tab = (offre || new URLSearchParams(location.search).get('onglet') === 'outils') && (!G || G.pack) ? 'outils' : 'modeles', cat = '', all = '', q = '', filtre = '', sel = null, secSel = null, txtSel = null, bloc = null, multi = null, plusieurs = false, seul = null, zoom = 0, k = 1, recE = [{ k: 'forme', ref: 'Rond' }, { k: 'ligne', ref: 'Trait' }, { k: 'icone', ref: 'phone' }, { k: 'ill', ref: 'laptop' }], H = [], hi = -1, ad = S.ad || '', items = [], plus = false, ia = null, dlApres = false, liste = [], nPages = 1, mort = false;
   const nz = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), phone = () => app.clientWidth < 760, get = p => p.split('.').reduce((o, x) => o?.[x], S.d), set = (p, v) => { const a = p.split('.'), l = a.pop(); a.reduce((o, x) => o[x], S.d)[l] = v }, sorte = () => !!NEW[S.tpl] && !G;
 
   /* ---- historique ---- */

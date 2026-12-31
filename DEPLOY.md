@@ -333,6 +333,7 @@ Sans ces secrets, le bouton d'abonnement dit que l'offre n'est pas encore ouvert
 
 - [ ] `AI_API_KEY` : clé de l'API Anthropic (console.anthropic.com). Fixer une **limite de dépense mensuelle** dans la console. `AI_MODEL` est facultatif.
 - [ ] `OPENVERSE_CLIENT_ID` et `OPENVERSE_CLIENT_SECRET` : facultatifs, ils augmentent le nombre de recherches de photos par jour (inscription gratuite sur api.openverse.org).
+- [ ] `FRANCE_TRAVAIL_CLIENT_ID` et `FRANCE_TRAVAIL_CLIENT_SECRET` : ouvrent « Offres pour vous » dans « Mes candidatures ». Créer une application sur francetravail.io, puis demander l'accès à l'API « Offres d'emploi » v2 (France Travail examine le projet). Lire leur licence avant la mise en ligne. Sans ces deux secrets, la rubrique n'apparaît pas ; sur l'adresse d'essai (`ESSAI=1`), elle montre quatre offres d'exemple.
 
 ## 6. Vérifier en production
 

@@ -6,12 +6,14 @@ import * as C from './core.js';
 import { track } from '../core/analytics/analytics.ts';
 import { pageOf } from '../core/analytics/schema.ts';
 import { ACCOUNT, PASS, prixPass, SUIVI } from './views.js';
-import { choisir, choix, neuve } from './suivi.js';
+import { choisir, choix, cvId, neuve } from './suivi.js';
 import { accepter, bouton, champs, changer, deja, fenetre, ico, L, lire } from './suivi-base.js';
 const { h, t, kv, toast } = C, vus = new Set();
 const sans = n => n.replace(/\.\w+$/, ''), voir = () => h('div.next', h('a', { href: SUIVI[L()] }, t('Voir', 'See')));
 /** Ce que l'on sait déjà de l'offre : l'annonce collée, et ce que l'IA y a lu. */
 async function connu(S) { const ad = (S.ad || '').trim(), r = ad.length < 60 ? null : await kv.get('pk-cv:' + S.id); return { ad: ad.length < 60 ? '' : ad, poste: ad.length < 60 ? '' : S.d.title || '', boite: r?.entreprise || '', lid: r?.id || '' } }
+/** Le document est rangé un instant après son téléchargement : sans attendre, « Voir » ouvrirait une page qui le croit supprimé. */
+const range = async doc => { for (let i = 0; i < 40 && !await C.lab.get(doc.id).catch(() => null); i++) await new Promise(ok => setTimeout(ok, 200)) };
 const ajoute = x => changer(l => l.push(neuve({ id: crypto.randomUUID(), ...x })));
 
 /** Une lettre téléchargée rejoint la candidature du CV dont elle vient. */
@@ -25,9 +27,12 @@ export async function cv(S, doc, { pass } = {}) {
   const c = choix(); if (c === false) return false;
   const su = await connu(S), piece = { cv: { id: doc.id, nom: sans(doc.name) }, src: S.id };
   if (c === null) { proposer(su, piece, doc, pass); return true }
+  // CV fait depuis une candidature : il la rejoint, avec son annonce
+  const pour = (await lire()).find(x => cvId(x.id) === S.id);
+  if (pour) { if (pour.etat === 'envoyer') await changer(l => { const x = l.find(x => x.id === pour.id); Object.assign(x, { cv: piece.cv, src: S.id, ad: x.ad || su.ad }) }); await range(doc); toast(t('Rangé avec votre candidature.', 'Filed with your application.'), false, voir()); return false }
   // même CV pour la même annonce : la candidature existe déjà, son CV est remplacé tant qu'il n'est pas parti
   if (su.ad) { const l = await lire(), deja = l.find(x => x.src === S.id && x.ad === su.ad); if (deja) { if (deja.etat === 'envoyer') await changer(l => { l.find(x => x.id === deja.id).cv = piece.cv }); return false } }
-  if (su.ad && su.poste && su.boite) { await ajoute({ ...su, ...piece }); toast(t('Ajoutée à vos candidatures.', 'Added to your applications.'), false, voir()); return false }
+  if (su.ad && su.poste && su.boite) { await ajoute({ ...su, ...piece }); await range(doc); toast(t('Ajoutée à vos candidatures.', 'Added to your applications.'), false, voir()); return false }
   if (vus.has(S.id + su.ad)) return false; vus.add(S.id + su.ad);
   const f = champs(su), dj = deja(), d = fenetre(t('C’est pour quelle offre ?', 'Which job is it for?'), h('form', { noValidate: true, onsubmit: async e => { e.preventDefault(); const v = f.lire(); if (!v) return; d.close(); await ajoute({ ...su, ...v, ...piece, etat: dj.oui ? 'attente' : 'envoyer' }); toast(t('Ajoutée à vos candidatures.', 'Added to your applications.'), false, voir()) } }, h('p.su-s', t('Votre CV est téléchargé. On l’ajoute à vos candidatures.', 'Your resume is downloaded. Add it to your applications.')), f, dj, h('div.su-pile', h('button.su-b', { type: 'submit' }, t('Ajouter', 'Add')), bouton(t('Pas cette fois', 'Not this time'), () => d.close(), '.alt'))));
   return true;
@@ -43,10 +48,10 @@ function proposer(su, piece, doc, pass) {
   const non = () => { repondu = true; choisir(false); d.close(); toast(t('C’est noté. Votre CV est rangé dans «\u00a0Mes projets\u00a0».', 'Noted. Your resume is filed in “My projects”.'), false, h('div.next', h('a', { href: ACCOUNT[L()] }, t('Voir', 'See')))) };
   const oui = async e => {
     e.preventDefault(); const v = f ? f.lire() : {}; if (!v) return; repondu = true; const x = { ...su, ...v, ...piece, etat: dj.oui ? 'attente' : 'envoyer' };
-    await ajoute(x); await accepter(); const { access } = await import('./packs/pack.js'); await classe(x, await access('cv').catch(() => 'pay') === 'open');
+    await ajoute(x); await accepter(); await range(doc); const { access } = await import('./packs/pack.js'); await classe(x, await access('cv').catch(() => 'pay') === 'open');
   };
   const d = h('dialog.su-d.su-v', { 'aria-label': h2.textContent, onclose: () => { removeEventListener('lab', image); d.remove(); if (!repondu) { choisir(false) } } }, h('header', logo(), h('p.su-ok', ico('ok'), t('CV téléchargé', 'Resume downloaded'))), page);
-  page.append(h('div.su-deux', h('form', { noValidate: true, onsubmit: e => { oui(e).catch(C.fail) } }, h2, h('p.su-s', t('Chaque candidature est classée au jour où vous l’envoyez. Vous savez où vous en êtes et qui relancer. C’est gratuit.', 'Each application is filed under the day you send it. You know where you stand and who to follow up with. It is free.')),
+  page.append(h('div.su-deux', h('form', { noValidate: true, onsubmit: e => { oui(e).catch(C.fail) } }, h2, h('p.su-s', t('L’annonce, votre CV et votre lettre restent ensemble. Vous savez où vous en êtes et qui relancer. C’est gratuit.', 'The ad, your resume and your letter stay together. You know where you stand and who to follow up with. It is free.')),
     f || h('div.su-res', h('b', su.poste), su.boite), dj, h('div.su-pile', h('button.su-b', { type: 'submit' }, t('Oui, suivre mes candidatures', 'Yes, track my applications')), bouton(t('Non merci', 'No thanks'), non, '.alt'))),
   h('aside.su-fil', { 'aria-label': t('Ce qui se passe ensuite', 'What happens next') }, h('div', h('h3', t('Aujourd’hui', 'Today')), h('div.su-lig', mini, h('p', titre, sous))), h('div', h('h3', t('Dans 10 jours', 'In 10 days')), h('p', t('Pas de réponse ? Votre suivi vous dit de relancer, avec un message déjà écrit.', 'No answer? Your list tells you to follow up, with a message ready to send.'))), h('div', h('h3', t('Chaque semaine', 'Every week')), h('p', t('Votre bilan : candidatures envoyées, réponses, entretiens.', 'Your report: applications sent, answers, interviews.'))))));
   /** Juste après l'accord. */
