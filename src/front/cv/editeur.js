@@ -2,6 +2,7 @@
  * Éditeur de CV : une barre à gauche, des panneaux, et la page que l'on modifie directement. Les modèles sont ceux de docs.js et templates/.
  * La lettre et la facture utilisent le même éditeur : `G` (genres.js) dit ce qui change. `G` est vide pour un CV.
  */
+import { choix } from '../suivi.js';
 import * as C from '../core.js';
 import { h, lang, t } from '../core.js';
 import { api, me } from '../../core/cloud/api.ts';
@@ -408,7 +409,7 @@ export default async function editeur(root, { k: outil, doc, tpl }) {
     if (!ferme()) return true; const vue = modal.hidden; modal.hidden = true;
     const ok = await unlock('cv', t('Ce modèle fait partie du Pass Cutova. Les autres restent gratuits.', 'This template is part of the Cutova Pass. The others stay free.'), enImage); await compte(true); modal.hidden = vue; return ok;
   }
-  async function sortie(b, f) { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { if (!await permis()) return; const [x, ext] = await f(); modal.hidden = true; await C.save(x, `${titre()}.${ext}`, { tool: outil, state: ecrireSt(S) }); if (!G && !vuPack && !guide?.nodeType) { vuPack = true; tab = 'outils'; show() } } catch (e) { C.fail(e) } finally { b.disabled = false; b.classList.remove('wait') } }
+  async function sortie(b, f) { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { if (!await permis()) return; const [x, ext] = await f(); modal.hidden = true; const doc = { id: crypto.randomUUID(), name: `${titre()}.${ext}` }, range = !C.relay.on && S.own && (!G || G.cle === 'lettre') && choix() !== false; await C.save(x, doc.name, { tool: outil, state: ecrireSt(S), id: doc.id, quiet: range && !G }); if (range) { const suivi = await import('../suivi-apres.js'); if (G) await suivi.lettre(S, doc); else if (await suivi.cv(S, doc, { pass: () => { tab = 'outils'; show() } })) vuPack = true } if (!G && !vuPack && !guide?.nodeType) { vuPack = true; tab = 'outils'; show() } } catch (e) { C.fail(e) } finally { b.disabled = false; b.classList.remove('wait') } }
   /** Sans réglage particulier, le PDF est celui du modèle. Sinon, il est construit à partir de la page affichée. */
   async function enPdf() {
     const st = G ? null : versSt(S, 1), libre = S.els.length || Object.values(S.mv?.[S.tpl] || {}).some(p => Object.keys(p).length);

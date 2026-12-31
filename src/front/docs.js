@@ -72,4 +72,4 @@ export async function word(sections, o = {}) { await lib('docx.js'); const D = d
 
 /* ================= rapport ================= */
 const report = async (...a) => (await import('./cv/rapport.js')).default(...a);
-export default { 'resume-builder': resume, 'cover-letter': resume, 'invoice-generator': resume, 'write-document': report, 'job-tracker': async root => (await import('./candidatures.js')).candidatures(root) };
+export default { 'resume-builder': resume, 'cover-letter': resume, 'invoice-generator': resume, 'write-document': report };

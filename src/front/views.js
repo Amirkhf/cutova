@@ -1,5 +1,5 @@
 /** Balisage du site, repris de la maquette « Cutova (1).zip ». Fonctions pures : lues par seo/build.mjs (HTML complet des pages) et par le navigateur. L : 0 = français, 1 = anglais. */
-export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], PRICING=['/fr/tarifs/','/pricing/'], ASSISTANT=['/fr/assistant/','/assistant/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
+export const HOME=['/fr/','/'], CONTACT=['/fr/contact/','/contact/'], INDEX=['/fr/outils/','/tools/'], ACCOUNT=['/fr/compte/','/account/'], PRICING=['/fr/tarifs/','/pricing/'], ASSISTANT=['/fr/assistant/','/assistant/'], SUIVI=['/fr/outils/suivi-candidatures/','/tools/job-tracker/'], LEGAL=[['/fr/mentions-legales/','/fr/confidentialite/','/fr/conditions/'],['/legal/','/privacy/','/terms/']];
 /** L'assistant est mis de côté (demandé le 30/12/2026) : il reviendra parmi les outils, pas dans la barre. Sa page garde son adresse, sans lien et hors des moteurs de recherche. */
 export const ASSISTANT_ON=false;
 import { euros, PLANS } from '../core/cloud/prix.ts';
@@ -22,7 +22,7 @@ export const C=[
  [['Compléter','Complete'],['Signer un PDF','signer-pdf','Sign a PDF','sign-pdf'],['Écrire sur un PDF','ecrire-sur-pdf','Write on a PDF','edit-pdf'],['Protéger un PDF','proteger-pdf','Protect a PDF','protect-pdf'],['Déverrouiller un PDF','deverrouiller-pdf','Unlock a PDF','unlock-pdf']],
  [['Convertir','Convert'],['Compresser un PDF','compresser-pdf','Compress a PDF','compress-pdf'],['PDF en Word','pdf-en-word','PDF to Word','pdf-to-word'],['PDF en JPG','pdf-en-jpg','PDF to JPG','pdf-to-jpg'],['JPG en PDF','jpg-en-pdf','JPG to PDF','jpg-to-pdf']]]},
 {cols:4,n:['Documents','Documents'],best:[0,0],g:[
- [['Candidater','Apply'],['Créer un CV','creer-cv','Create a resume','resume-builder'],['Lettre de motivation','lettre-de-motivation','Cover letter','cover-letter'],['Mes candidatures','suivi-candidatures','Job tracker','job-tracker'],['Photo de CV ou LinkedIn','photo-cv-linkedin','Resume or LinkedIn photo','profile-photo']],
+ [['Candidater','Apply'],['Créer un CV','creer-cv','Create a resume','resume-builder'],['Lettre de motivation','lettre-de-motivation','Cover letter','cover-letter'],['Photo de CV ou LinkedIn','photo-cv-linkedin','Resume or LinkedIn photo','profile-photo']],
  [['Travailler','Work'],['Rapport de stage et document','rapport-document','Report and document','write-document'],['Facture et devis','facture-devis','Invoice and quote','invoice-generator'],['Signature transparente','signature-transparente','Transparent signature','transparent-signature']]]},
 {cols:6,n:['Design','Design'],best:[1,0],g:[
  [['Réseaux','Social'],['Publication Instagram','publication-instagram','Instagram post','instagram-post-maker'],['Story verticale','creer-story','Vertical story','story-maker'],['Couverture TikTok','couverture-tiktok','TikTok cover','tiktok-cover-maker'],['Story Snapchat','story-snapchat','Snapchat story','snapchat-story-maker'],['Épingle Pinterest','epingle-pinterest','Pinterest pin','pinterest-pin-maker'],['Publication Facebook','publication-facebook','Facebook post','facebook-post-maker']],
@@ -111,6 +111,8 @@ export const indexHtml=(L,title,extra='')=>`<main id="main" class="idx w"><h1>${
 export const toolHtml=(name,lead,more='')=>`<main id="tool"><div class="w"><div class="t-head"><div>${toolHead(name,lead)}</div></div><div class="tl"></div></div>${more}</main>`;
 /** Texte replié : court à l'écran, complet pour les moteurs de recherche. */
 export const moreHtml=(title,body)=>`<details class="t-more w"><summary>${title}</summary>${body}</details>`;
+/** « Mes candidatures » : hors du menu et des moteurs de recherche. On y arrive après avoir téléchargé un CV et dit oui (suivi-apres.js). */
+export const suiviHtml=L=>`<main id="main"><div id="suivi" class="w su"><h1>${tt(L,'Mes candidatures','My applications')}</h1></div></main>`;
 export const accountHtml=L=>`<main id="main"><div id="account"><p class="ac-wait">${tt(L,'Chargement…','Loading…')}</p></div></main>`;
 /** Outils nommés dans les très anciennes adresses (/?tool=…). */
 export const LEGACY={upscale:'upscale-image',compress:'compress-image',blur:'blur-photo',text:'add-text-to-photo',enhance:'enhance-photo',logo:'transparent-logo',signature:'transparent-signature',id:'profile-photo',cv:'resume-builder',pdf:'merge-pdf',video:'trim-video',chart:'chart-maker',design:'poster-maker'};

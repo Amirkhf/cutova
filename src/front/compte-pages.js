@@ -12,5 +12,5 @@ export const GROUPS = [
 const ROOT = ['/fr/compte/', '/account/'];
 export const PAGES = GROUPS.flatMap(g => g.pages);
 export const pageUrl = (key, L) => `${ROOT[L]}${PAGES.find(p => p[0] === key)[1 + L]}/`;
-/** Page affichée à cette adresse, ou undefined pour « Mes créations ». */
+/** Page affichée à cette adresse, ou undefined pour « Mes projets ». */
 export const pageAt = path => PAGES.find(p => [0, 1].some(L => pageUrl(p[0], L) === path.replace(/\/?$/, '/')))?.[0];

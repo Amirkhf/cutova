@@ -51,7 +51,6 @@ export const INFO = {
   'linkedin-banner-maker': ['Bannière LinkedIn', 'L’image de fond de votre profil.', 'LinkedIn banner', 'The background image of your profile.'],
   'video-editor': ['Montage', 'Vidéos, photos, titres, musique et voix.', 'Editor', 'Videos, photos, titles, music and voice.'],
   'trim-video': ['Couper', 'Gardez ou enlevez un passage, changez la vitesse.', 'Trim', 'Keep or remove a part, change the speed.'],
-  'job-tracker': ['Mes candidatures', 'Ce qui est envoyé, et qui relancer.', 'Job tracker', 'What you sent, and who to follow up with.'],
   'remove-silences': ['Couper les silences', 'Les blancs sont trouvés et coupés tout seuls.', 'Remove silences', 'Silences are found and cut for you.'],
   'vertical-video': ['Vidéo verticale', 'Le bon cadre pour TikTok, Reels et Shorts.', 'Vertical video', 'The right frame for TikTok, Reels and Shorts.'],
   'add-subtitles': ['Sous-titres', 'Écrits au bon moment, incrustés dans la vidéo.', 'Subtitles', 'Timed right, burned into the video.'],

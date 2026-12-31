@@ -59,7 +59,7 @@ test("compte créé : l'offre se montre une fois, et « Plus tard » la ferme", 
   await offer.getByRole("button", { name: "Plus tard" }).click();
   await expect(offer).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes projets" })).toBeVisible();
   await expect(offer).toHaveCount(0);
 });
 
