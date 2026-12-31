@@ -56,7 +56,7 @@
 #account { min-height: calc(100dvh - 178px); }
 @media (min-width: 981px) { #account { min-height: calc(100dvh - 105px); } }
 
-/* Page « Mes créations ». */
+/* Page « Mes projets ». */
 .ac { width: min(1320px, 100% - clamp(32px, 7vw, 96px)); margin: 0 auto; padding: 40px 0 80px; }
 .ac:not(:has(> :not([hidden]))) { display: none; }
 .ac p { margin: 0; }
@@ -236,3 +236,10 @@
   .wl-e { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; } .wl-e strong { font-size: 34px; }
   .wl-a .btn-primary { flex: 1; } .wl-a .cl-text { flex: 1 0 100%; min-height: 32px; text-align: center; } .wl-b .cl-sure { font-size: 14px; }
 }
+.ac-group { margin-bottom: 38px; }
+.ac-group h2 { margin: 0 0 14px; font-size: 21px; letter-spacing: -0.03em; }
+.ac-group h2 span { margin-left: 9px; color: var(--soft); font-weight: 500; }
+.ac-keep { display: grid; justify-items: start; }
+.ac-track { min-height: 44px; margin-top: 28px; }
+/* Titre provisoire, le temps de savoir qui est connecté. */
+#account .ac-wait { margin: 0; font-size: 17px; font-weight: 400; letter-spacing: 0; line-height: 1.5; }

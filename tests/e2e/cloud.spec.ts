@@ -135,7 +135,7 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Continuer" }).click();
   // Le Pass est présenté une fois, à la création.
   await page.getByRole("button", { name: "Plus tard" }).click();
-  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes projets" })).toBeVisible();
 
   await page.getByRole("button", { name: /^Mon compte/ }).click();
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
@@ -148,7 +148,7 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await expect(note).toContainText("incorrect");
   await field(/^Mot de passe/).fill("tramway citron bleu");
   await page.getByRole("button", { name: "Me connecter" }).click();
-  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes projets" })).toBeVisible();
 
   await page.getByRole("button", { name: /^Mon compte/ }).click();
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
@@ -162,7 +162,7 @@ test("compte : créer, se déconnecter, se tromper, se reconnecter, puis mot de 
   await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
   await expect(page.locator(".cl-code")).not.toHaveText(code!);
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes projets" })).toBeVisible();
   // Le mot de passe ne quitte jamais le navigateur.
   expect(bodies.length).toBeGreaterThan(3);
   expect(bodies.join()).not.toMatch(/tramway|guitare|12345678/);
@@ -361,7 +361,7 @@ test("compte, e-mails ouverts : lien reçu pour un oubli, adresse confirmée, mo
   expect(page.url()).not.toContain("#t=");
   await page.getByLabel("Nouveau mot de passe").fill("lampe forêt violon");
   await page.getByRole("button", { name: "Changer mon mot de passe" }).click();
-  await expect(page.getByRole("heading", { name: "Mes créations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes projets" })).toBeVisible();
 });
 
 /* ── Outils actuels du site ─────────────────────────────────────────────── */

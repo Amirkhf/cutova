@@ -41,6 +41,9 @@ export interface EdgeEnv {
   /** Recherche de photos libres (Openverse) : identifiants facultatifs, pour plus de demandes par jour. */
   OPENVERSE_CLIENT_ID?: string;
   OPENVERSE_CLIENT_SECRET?: string;
+  /** Offres d'emploi (francetravail.io, API « Offres d'emploi » v2). Sans eux, la rubrique reste cachée. */
+  FRANCE_TRAVAIL_CLIENT_ID?: string;
+  FRANCE_TRAVAIL_CLIENT_SECRET?: string;
   /** Base D1 des compteurs agrégés (liaison "DB", voir wrangler.toml). */
   DB?: D1Database;
   /** Cloudflare Access : domaine de l'équipe (ex. "monequipe.cloudflareaccess.com"). */

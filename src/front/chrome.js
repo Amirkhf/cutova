@@ -1,5 +1,6 @@
 /** En-tête commun à toutes les pages : menus, compte. */
-import { C, HOME, USER, esc, url } from './views.js';
+import { C, HOME, SUIVI, USER, esc, svg, url } from './views.js';
+import { choix, compte } from './suivi.js';
 import { PAGE } from './templates/page-url.js';
 import { card, list, preview } from './menu.js';
 import { depot } from './volet.js';
@@ -23,7 +24,7 @@ const tient=()=>{const v=$('megain').querySelector('.vo');if(!v)return;v.classLi
 const dessine=m=>{$('megain').innerHTML=card(m,L,large()?pin!==null:null);const e=$('megain');e.ondrop=e.ondragover=e.ondragleave=null;depot(e,m,L,()=>dessine(m));tient();const b=$('pin');if(b)b.onclick=()=>{epingle(pin===null?m:null);b.setAttribute('aria-pressed',pin!==null);if(pin===null)setMega(null)}};
 const setMega=m=>{clearTimeout(timer);clearTimeout(ouvre);if(m===null&&pin!==null)m=pin;if(m===mega)return;if(pin!==null&&typeof m==='number'&&m!==pin)epingle(m);mega=m;$('mega').classList.toggle('on',m!==null);$('mega').classList.toggle('list',m==='all'||m==='find'&&innerWidth<=980);$('mega').classList.toggle('s',m==='find');$('find')?.setAttribute('aria-expanded',m==='find');$('scrim').classList.toggle('on',m==='find'||m==='all');
  nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-expanded',i===m));for(const b of[$('burger'),document.querySelector('#head .cta')])b?.setAttribute('aria-expanded',m==='all');
- if(m!==null)$('megain').innerHTML=m==='all'?list(L):m==='find'?panel(L):'';if(m==='find')initFind($('megain'),L);else if(typeof m==='number')dessine(m)};
+ if(m!==null)$('megain').innerHTML=m==='all'?list(L):m==='find'?panel(L):'';if(m==='all')menuSuivi();if(m==='find')initFind($('megain'),L);else if(typeof m==='number')dessine(m)};
 // l'outil survolé, ou atteint au clavier, s'affiche dans l'aperçu
 const pick=e=>{const a=e.target.closest('[data-s]'),p=$('megain').querySelector('.vo-p');if(!a||!p||a.classList.contains('cur'))return;$('megain').querySelector('.cur')?.classList.remove('cur');a.classList.add('cur');p.innerHTML=preview(a.dataset.s,L)};
 $('mega').addEventListener('pointerover',pick);$('mega').addEventListener('focusin',pick);
@@ -43,6 +44,12 @@ $('find')?.addEventListener('click',()=>{setMega(mega==='find'?null:'find');if(m
 addEventListener('keydown',e=>{if(!nav.isConnected)return;if(e.key==='Escape'){if(mega==='find')($('find')?.offsetParent?$('find'):avant)?.focus();else if(typeof mega==='number'){if($('megain').contains(document.activeElement))nav.children[mega]?.focus();if(pin!==null)epingle(null)}setMega(null)}else if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!document.querySelector('dialog[open],#cved')){e.preventDefault();if(mega!=='find')avant=document.activeElement;setMega('find')}});addEventListener('pageshow',()=>setMega(null));addEventListener('hashchange',()=>setMega(null));
 addEventListener('resize',()=>{if(pin!==null&&!large()){const k=pin;epingle(null);try{localStorage.setItem('cutova-volet',k)}catch{/* navigation privée */}}if(typeof mega==='number'&&innerWidth<=980||mega==='all'&&innerWidth>980)setMega(null)});
 if(pin!==null)setMega(pin);else delete root.dataset.volet;
+
+// « Mes candidatures » : seulement pour qui a accepté le suivi, avec le nombre de choses à faire
+const suivi=()=>{const l=choix();return l?{n:compte(l),nom:L?'My applica\u00adtions':'Mes candida\u00adtures'}:null},pastille=n=>n?`<b aria-label="${n} ${L?'to do':'à faire'}">${n}</b>`:'';
+const menuSuivi=()=>{const s=suivi(),p=$('megain').querySelector('.m-prix');if(s&&p)p.insertAdjacentHTML('afterend',`<a class="m-prix" href="${SUIVI[L]}"><em>${s.nom}</em>${pastille(s.n)}</a>`)};
+const barreSuivi=()=>{const s=suivi(),lieux=$('lieux');lieux.querySelector('.l-su')?.remove();$('burger').classList.toggle('a-faire',!!s?.n);if(s)lieux.insertAdjacentHTML('beforeend',`<a class="l-su" href="${SUIVI[L]}"${location.pathname===SUIVI[L]?' aria-current="page"':''}><i>${svg('<path d="M21 3L10 14M21 3l-6.500 18-4.500-7-7-4.500z"/>')}</i>${s.nom}${pastille(s.n)}</a>`)};
+barreSuivi();addEventListener('suivi',barreSuivi);addEventListener('storage',e=>{if(e.key==='cutova-suivi')barreSuivi()});
 
 // page en cours, dans la barre
 for(const a of document.querySelectorAll('#lieux a')){const p=a.pathname;if(location.pathname===p||p===PAGE[L]&&location.pathname.startsWith(p))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}

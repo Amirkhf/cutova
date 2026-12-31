@@ -4,7 +4,8 @@ import { projectTarget } from "../../core/prefs.ts";
 import { pageAt, pageUrl } from "../../front/compte-pages.js";
 import { h } from "../dom.ts";
 import { tr, isFrench } from "../../i18n/tr.ts";
-import { imgSrc, nm, tool as current, url } from "../../front/views.js";
+import { choisir, choix } from "../../front/suivi.js";
+import { imgSrc, nm, SUIVI, tool as current, url } from "../../front/views.js";
 import { linkToken, signInForm } from "./account.ts";
 import { welcome } from "./welcome.ts";
 import { localCard, localProjects } from "./local-projects.ts";
@@ -59,6 +60,9 @@ export async function mountAccount(root: HTMLElement): Promise<void> {
   // L'accessibilité se règle aussi sans compte.
   if (page === "access" || (page && account)) { mountSettings(root, page, account, told); told = ""; return; }
   if (!account) {
+    // Sans compte, ce qui a été fait sur cet appareil reste visible ici.
+    const made = page || query.has("mode") || query.has("google") ? [] : await deviceCreations();
+    if (made.length) { creations(root, null, [], made); return; }
     const lead = query.get("google") === "off" ? tr("Google n'est plus relié à ce compte. Entrez avec votre mot de passe.", "Google is no longer linked to this account. Use your password.") : undefined;
     signedOut(root, { start: query.get("mode") === "login" || page ? "login" : "signup", lead });
     return;
@@ -99,7 +103,7 @@ interface Creation { id: string; k: string; name: string; date: number; thumb?: 
 /** Créations des outils actuels gardées sur cet appareil. */
 const deviceCreations = (): Promise<Creation[]> => import("../../front/core.js").then((c) => c.lab.all()).catch(() => []);
 
-function creations(root: HTMLElement, account: Account, projects: Project[], devices: Creation[]): void {
+function creations(root: HTMLElement, account: Account | null, projects: Project[], devices: Creation[]): void {
   const redo = () => { void me(true); void mountAccount(root); };
   const note = h("p.cl-note", { role: "status" }, told);
   told = "";
@@ -111,20 +115,30 @@ function creations(root: HTMLElement, account: Account, projects: Project[], dev
     const now = slug ? current(slug) : undefined;
     const address = now ? `${url(now, L)}?online=${encodeURIComponent(p.id)}` : `${classicPath(toolById(TOOL[p.kind]) ?? toolById("cv"), lang)}?p=${encodeURIComponent(p.id)}`;
     const remove = h("button", { type: "button", aria: { label: `${p.owner ? tr("Quitter", "Leave") : tr("Supprimer", "Delete")} ${p.title}` }, onclick: () => { const q = p.owner ? tr(`Quitter « ${p.title} » ?`, `Leave “${p.title}”?`) : tr(`Supprimer « ${p.title} » pour de bon ? Les personnes invitées n'y auront plus accès.`, `Delete “${p.title}” for good? People you invited will lose access.`); if (confirm(q)) void api(`/projects/${p.id}`, { method: "DELETE" }).then(redo, failed); } }, p.owner ? tr("Quitter", "Leave") : tr("Supprimer", "Delete"));
-    return { date: p.updated, node: tile(address, imgSrc(now ? slug : PICTURE[p.kind] ?? "resume-builder", L), p.title, `${now ? `${nm(now, L)}, ` : ""}${p.owner ? `${tr("partagé par", "shared by")} ${p.owner}, ` : ""}${day(p.updated)}`, remove) };
+    return { date: p.updated, sort: /resume-builder|^cv$/.test(slug || p.kind) ? "cv" : /cover-letter|^letter$/.test(slug || p.kind) ? "lettre" : "", node: tile(address, imgSrc(now ? slug : PICTURE[p.kind] ?? "resume-builder", L), p.title, `${now ? `${nm(now, L)}, ` : ""}${p.owner ? `${tr("partagé par", "shared by")} ${p.owner}, ` : ""}${day(p.updated)}`, remove) };
   };
   const local = (d: Creation) => {
     const now = current(d.k);
     if (!now) return null;
     const remove = h("button", { type: "button", aria: { label: `${tr("Supprimer", "Delete")} ${d.name}` }, onclick: () => { if (confirm(tr(`Supprimer « ${d.name} » de cet appareil ?`, `Delete “${d.name}” from this device?`))) void import("../../front/core.js").then((c) => c.lab.del(d.id)).then(redo, failed); } }, tr("Supprimer", "Delete"));
-    return { date: d.date, node: tile(`${url(now, L)}?open=${encodeURIComponent(d.id)}`, d.thumb || imgSrc(d.k, L), d.name, `${nm(now, L)}, ${tr("sur cet appareil", "on this device")}`, remove) };
+    return { date: d.date, sort: d.k === "resume-builder" ? "cv" : d.k === "cover-letter" ? "lettre" : "", node: tile(`${url(now, L)}?open=${encodeURIComponent(d.id)}`, d.thumb || imgSrc(d.k, L), d.name, `${nm(now, L)}, ${tr("sur cet appareil", "on this device")}`, remove) };
   };
-  const tiles = [...projects.map(online), ...devices.map(local).filter((x) => x !== null)].sort((a, b) => b.date - a.date).map((x) => x.node);
-  const meter = h("i");
-  meter.style.width = `${Math.min(100, (account.used / account.quota) * 100)}%`;
+  const tiles = [...projects.map(online), ...devices.map(local).filter((x) => x !== null)].sort((a, b) => b.date - a.date);
+  const row = (list: typeof tiles) => h("ul.ac-projects", {}, ...list.map((x) => x.node));
+  // Les CV et les lettres d'abord, chacun dans sa partie. Rien de tout cela : une seule liste, sans titre.
+  const groups = ([["cv", tr("CV", "Resumes")], ["lettre", tr("Lettres de motivation", "Cover letters")], ["", tr("Autres créations", "Other creations")]] as const).map(([key, name]) => ({ name, list: tiles.filter((x) => x.sort === key) })).filter((g) => g.list.length);
+  const sorted = tiles.some((x) => x.sort) ? groups.map((g) => h("section.ac-group", {}, h("h2", {}, g.name, h("span", {}, String(g.list.length))), row(g.list))) : tiles.length ? [row(tiles)] : [];
+  const room = () => {
+    if (!account) return h("div.ac-keep", {}, h("p.cl-note", {}, tr("Gardés sur cet appareil.", "Kept on this device.")), h("a.cl-text", { href: "?mode=signup" }, tr("Créer un compte pour les garder en ligne", "Create an account to keep them online")));
+    const meter = h("i");
+    meter.style.width = `${Math.min(100, (account.used / account.quota) * 100)}%`;
+    return h("div.ac-room", {}, h("div.ac-meter", { aria: { hidden: "true" } }, meter), h("p.cl-note", {}, tr(`${mb(account.used)} utilisés sur ${mb(account.quota)}`, `${mb(account.used)} used of ${mb(account.quota)}`)));
+  };
   root.replaceChildren(h("div.ac.ac-made", {},
-    h("div.ac-top", {}, h("h1", {}, tr("Mes créations", "My creations")), h("div.ac-room", {}, h("div.ac-meter", { aria: { hidden: "true" } }, meter), h("p.cl-note", {}, tr(`${mb(account.used)} utilisés sur ${mb(account.quota)}`, `${mb(account.used)} used of ${mb(account.quota)}`)))),
+    h("div.ac-top", {}, h("h1", {}, tr("Mes projets", "My projects")), room()),
     note,
-    tiles.length ? h("ul.ac-projects", {}, ...tiles) : h("div.ac-empty", {}, h("p", {}, tr("Rien ici pour l'instant. Vos prochaines créations apparaîtront ici.", "Nothing here yet. Your next creations will show up here.")), h("a.btn.btn-primary", { href: `${HOME[lang]}#outils` }, tr("Choisir un outil", "Choose a tool"))),
+    ...(sorted.length ? sorted : [h("div.ac-empty", {}, h("p", {}, tr("Rien ici pour l'instant. Vos prochaines créations apparaîtront ici.", "Nothing here yet. Your next creations will show up here.")), h("a.btn.btn-primary", { href: `${HOME[lang]}#outils` }, tr("Choisir un outil", "Choose a tool")))]),
+    // Suivi refusé la première fois : on peut changer d'avis ici, sans qu'il soit reproposé.
+    ...(choix() === false ? [h("button.cl-text.ac-track", { type: "button", onclick: () => { choisir([]); location.assign(SUIVI[L]); } }, tr("Suivre mes candidatures", "Track my applications"))] : []),
     onDevice()));
 }

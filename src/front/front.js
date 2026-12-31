@@ -6,22 +6,23 @@ import './tarifs.css';
 import './assistant/assistant.css';
 import './templates/gallery.css';
 import { track } from '../core/analytics/analytics.ts';
-import { ASSISTANT, footerHtml, headerHtml, homeHtml, INDEX, indexHtml, LEGACY, PRICING, TOOLS, url } from './views.js';
+import { ASSISTANT, footerHtml, headerHtml, homeHtml, INDEX, indexHtml, LEGACY, PRICING, SUIVI, suiviHtml, TOOLS, url } from './views.js';
 import { initChrome, L } from './chrome.js';
 import { FAMILY, PAGE } from './templates/page-url.js';
 
-const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], prices = location.pathname === PRICING[L], aide = location.pathname === ASSISTANT[L], models = location.pathname === PAGE[L], family = Object.keys(FAMILY).find(f => FAMILY[f][L] === location.pathname), home = !k && !index && !models && !family && !prices && !aide;
+const q = new URLSearchParams(location.search), k = TOOLS.find(t => url(t, L) === location.pathname)?.[3], index = location.pathname === INDEX[L], prices = location.pathname === PRICING[L], aide = location.pathname === ASSISTANT[L], suivi = location.pathname === SUIVI[L], models = location.pathname === PAGE[L], family = Object.keys(FAMILY).find(f => FAMILY[f][L] === location.pathname), home = !k && !index && !models && !family && !prices && !aide && !suivi;
 if (!document.getElementById('head')) {
   const { templatesHtml } = models ? await import('./templates/page.js') : {}, { familyHtml } = family ? await import('./templates/family.js') : {};
   const { assistantHtml } = aide ? await import('./assistant/page.js') : {};
   const { pricingHtml } = prices ? await import('./tarifs.js') : {};
   document.documentElement.lang = L ? 'en' : 'fr';
-  document.body.innerHTML = headerHtml(L, { home }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : models ? templatesHtml(L) : family ? familyHtml(family, L) : prices ? pricingHtml(L) : aide ? assistantHtml(L) : homeHtml(L)) + footerHtml(L);
+  document.body.innerHTML = headerHtml(L, { home }) + (k ? '<main id="tool"></main>' : index ? indexHtml(L, L ? 'All tools' : 'Tous les outils') : models ? templatesHtml(L) : family ? familyHtml(family, L) : prices ? pricingHtml(L) : aide ? assistantHtml(L) : suivi ? suiviHtml(L) : homeHtml(L)) + footerHtml(L);
   document.body.classList.toggle('in-tool', !!k);
 }
 const chrome = initChrome();
 if (models) import('./templates/gallery.js').then(m => m.initGallery());
 if (aide) import('./assistant/assistant.js').then(m => m.initAssistant());
+if (suivi) import('./candidatures.js').then(m => m.candidatures(document.getElementById('suivi')));
 if (k) {
   // Projets et liens de partage créés avec les anciens éditeurs : ils s'ouvrent toujours, à leur adresse d'archive.
   if (['p', 'doc', 'cv'].some(x => q.has(x)) || location.hash.startsWith('#s=')) location.replace('/classic' + location.pathname + location.search + location.hash);

@@ -93,7 +93,7 @@ test("téléphone : le menu s'ouvre et rien ne déborde", async ({ page }) => {
 });
 
 /** Les outils d'IA ont besoin des modèles (inference.spec.ts) ; ceux-ci demandent une action de plus, testée plus bas (montage vidéo : montage.spec.ts, silences : nouveaux-outils.spec.ts, candidatures : candidatures.spec.ts). */
-const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences", "job-tracker"];
+const SPECIAL = ["remove-bg", "upscale", "profile-photo", "pdf-sign", "pdf-edit", "pdf-protect", "pdf-unlock", "video-editor", "video-silences"];
 for (const tool of TOOLS) {
   test(`${tool.id} : s'ouvre et ${SPECIAL.includes(tool.id) ? "ne signale aucune erreur" : "donne un fichier"}`, async ({ page }) => {
     test.setTimeout(120_000);

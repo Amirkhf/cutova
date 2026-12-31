@@ -92,6 +92,8 @@ svg.pass{flex:none;width:22px;height:17px}
 .m-prix em{display:flex;align-items:center;gap:10px;font-style:normal}
 
 /* ---------- barre à gauche (écran de plus de 980 px) ---------- */
+:is(#lieux,.m-prix) b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--cut);color:#131113;font-size:12.5px;font-weight:750;letter-spacing:0}
+#burger{position:relative}#burger.a-faire::after{content:"";position:absolute;top:6px;right:4px;width:11px;height:11px;border-radius:50%;background:var(--cut);box-shadow:0 0 0 2px var(--bg)}
 #lieux,#nav i{display:none}
 @media(min-width:981px){
 :root{--barre:84px;--vo:272px;scroll-padding-top:20px}
@@ -111,6 +113,7 @@ body{padding-left:var(--barre)}
 :is(#lieux a[aria-current],#nav button[aria-expanded=true]) i{background:var(--btn);color:var(--onbtn)}
 #nav button::after{display:none}#nav button[aria-expanded=true]{color:var(--ink)}
 #lieux{padding-top:12px;margin-top:6px;border-top:1px solid var(--line)}
+#lieux .l-su{height:auto;min-height:72px;line-height:1.15;text-align:center}#lieux b{position:absolute;top:0;right:8px;box-shadow:0 0 0 2px var(--bg)}
 #me{flex:none;margin-top:auto}
 #mega{inset:0 auto auto 100%;width:calc(100vw - var(--barre))}#mega .w{width:auto;margin:0}
 .m-card{margin:12px 0 0 10px;max-width:calc(100% - 24px);max-height:calc(100dvh - 24px)}
