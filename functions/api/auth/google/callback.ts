@@ -1,10 +1,13 @@
 /** GET /api/auth/google/callback — callback OAuth 2.0 Google (PKCE S256 + email_verified). */
 import {
   findOrCreateUser,
+  getSessionTokenFromRequest,
+  getSessionUser,
   createSession,
   sessionCookieHeader,
   isSafeReturnTo,
 } from "../../../../edge/auth.ts";
+import { first, run } from "../../../../edge/http.ts";
 import type { EdgeEnv, PagesContext } from "../../../../edge/types.ts";
 
 function parseCookie(header: string | null, name: string): string | null {
@@ -31,9 +34,9 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   if (!code || !stateParam || !rawCtxCookie)
     return new Response("missing oauth parameters", { status: 400 });
 
-  let cookieCtx: { state?: string; codeVerifier?: string };
+  let cookieCtx: { state?: string; codeVerifier?: string; link?: boolean };
   try {
-    cookieCtx = JSON.parse(atob(rawCtxCookie)) as { state?: string; codeVerifier?: string };
+    cookieCtx = JSON.parse(atob(rawCtxCookie)) as typeof cookieCtx;
   } catch {
     return new Response("malformed oauth context cookie", { status: 400 });
   }
@@ -82,6 +85,7 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   });
   if (!profileRes.ok) return new Response("userinfo failed", { status: 502 });
   const profile = (await profileRes.json()) as {
+    sub?: string;
     email?: string;
     email_verified?: boolean;
     name?: string;
@@ -91,7 +95,38 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   if (profile.email_verified !== true) return new Response("email not verified by Google", { status: 403 });
 
   const email = profile.email.trim().toLowerCase();
-  const user = await findOrCreateUser(env.DB, email, now);
+  const db = env.DB, subject = typeof profile.sub === "string" ? profile.sub.slice(0, 255) : "";
+  const clearCtx = `__oauth_ctx=; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  const back = (address: string, session?: string) => {
+    const response = new Response(null, { status: 302, headers: { Location: address, "Cache-Control": "no-store" } });
+    if (session) response.headers.append("Set-Cookie", sessionCookieHeader(session));
+    response.headers.append("Set-Cookie", clearCtx);
+    return response;
+  };
+  const account = returnTo.startsWith("/fr") ? "/fr/compte/" : "/account/";
+  const linked = subject ? await first<{ id: string; name: string; created_at: number }>(db, "SELECT u.id, u.name, u.created_at FROM linked_accounts l JOIN users u ON u.id = l.user_id WHERE l.provider = 'google' AND l.subject = ? AND u.deleted_at IS NULL", subject) : undefined;
+  const link = async (id: string) => { if (subject) await run(db, "INSERT INTO linked_accounts (provider, subject, user_id, email, created_at) VALUES ('google', ?, ?, ?, ?) ON CONFLICT (provider, subject) DO UPDATE SET email = excluded.email", subject, id, email, now); };
+
+  // Relier Google au compte déjà ouvert, demandé depuis « Mon profil ».
+  if (cookieCtx.link) {
+    const token = getSessionTokenFromRequest(request);
+    const mine = token ? await getSessionUser(db, token, now) : null;
+    const answer = (what: string) => back(`${account}${account.startsWith("/fr") ? "profil" : "profile"}/?google=${what}`);
+    if (!mine || !subject) return answer("failed");
+    if (linked && linked.id !== mine.id) return answer("taken");
+    // Une adresse jamais prouvée pourrait être celle de quelqu'un d'autre : pas de porte de plus sur ce compte.
+    if (!mine.verified && email !== mine.email) return answer("unverified");
+    await run(db, "DELETE FROM linked_accounts WHERE user_id = ? AND provider = 'google'", mine.id);
+    await link(mine.id);
+    await run(db, "UPDATE users SET google_off = 0, verified_at = COALESCE(verified_at, ?), updated_at = ? WHERE id = ?", now, now, mine.id);
+    return answer("ok");
+  }
+  // Google dissocié exprès : la même adresse ne suffit plus à entrer.
+  if (!linked && (await first(db, "SELECT id FROM users WHERE email = ? AND google_off = 1 AND deleted_at IS NULL", email))) return back(`${account}?mode=login&google=off`);
+
+  const user = linked ?? (await findOrCreateUser(db, email, now));
+  // Un compte garde un seul Google : le premier relié.
+  if (linked || !(await first(db, "SELECT 1 AS x FROM linked_accounts WHERE user_id = ? AND provider = 'google'", user.id))) await link(user.id);
 
   if (profile.name && !user.name) {
     await env.DB.prepare("UPDATE users SET name = ?, updated_at = ? WHERE id = ?")
@@ -102,16 +137,9 @@ async function handle(request: Request, env: EdgeEnv, now = Date.now()): Promise
   const ip = request.headers.get("CF-Connecting-IP") ?? "";
   const ua = request.headers.get("User-Agent") ?? "";
   const sessionToken = await createSession(env.DB, user.id, ip, ua, now);
-
-  const clearCtx = `__oauth_ctx=; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
-
-  const response = new Response(null, {
-    status: 302,
-    headers: { Location: returnTo, "Cache-Control": "no-store" },
-  });
-  response.headers.append("Set-Cookie", sessionCookieHeader(sessionToken));
-  response.headers.append("Set-Cookie", clearCtx);
-  return response;
+  // Compte créé à l'instant : la page d'arrivée présente le Pass, une seule fois.
+  if (user.created_at === now) returnTo += `${returnTo.includes("?") ? "&" : "?"}bienvenue=1`;
+  return back(returnTo, sessionToken);
 }
 
 export const onRequest = (ctx: PagesContext): Promise<Response> => handle(ctx.request, ctx.env);

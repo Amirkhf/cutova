@@ -17,7 +17,7 @@ export function shareDialog({ id, hash, owner, signedIn, restore }: Options): Pr
     const fail = (error: unknown) => { const { code } = error as ApiError; note.textContent = code === "invalid_email" ? tr("Cette adresse e-mail n'est pas complète.", "This email address is not complete.") : tr("Cela n'a pas marché. Vérifiez votre connexion, puis réessayez.", "That did not work. Check your connection, then try again."); };
 
     /* ── Liens ───────────────────────────────────────────────────────── */
-    const role = h("select", { aria: { label: tr("Droit", "Permission") } }, h("option", { value: "view" }, tr("peut voir et commenter", "can view and comment")), h("option", { value: "edit" }, tr("peut modifier (avec Cutova Plus)", "can edit (with Cutova Plus)")));
+    const role = h("select", { aria: { label: tr("Droit", "Permission") } }, h("option", { value: "view" }, tr("peut voir et commenter", "can view and comment")), h("option", { value: "edit" }, tr("peut modifier", "can edit")));
     const email = h("input", { type: "email", placeholder: tr("E-mail, si le lien est pour une seule personne", "Email, if the link is for one person only"), aria: { label: tr("E-mail de la personne (facultatif)", "Person's email (optional)") } });
     // Un lien réservé à une adresse demande que les gens puissent prouver la leur.
     email.hidden = true;

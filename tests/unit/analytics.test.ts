@@ -30,6 +30,14 @@ function fakeDb() {
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request("https://cutova.test/api/event", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (iPhone) Safari/604.1", ...headers } });
 
+describe("offres du Pass", () => {
+  it("compte une offre avec son pack, rien d'autre", () => {
+    expect(validateEvent({ type: "offer_view", page: "/fr/outils/creer-cv/", lang: "fr", tool: "cv" })).toBeTruthy();
+    expect(validateEvent({ type: "offer_view", tool: "inconnu" })).toBeNull();
+    expect(validateEvent({ type: "pass_paid", lang: "fr" })).toBeNull();
+  });
+});
+
 describe("schéma (liste blanche)", () => {
   it("accepte un événement complet et autorisé", () => {
     expect(validateEvent({ type: "cutout_done", lang: "fr", engine: "wasm", model: "ormbg", time: "2-5s", size: "1-4mp" })).toEqual({

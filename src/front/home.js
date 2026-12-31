@@ -2,9 +2,21 @@
 import { C, DEMO, img, nm, S, tool, url } from './views.js';
 import { calm, L } from './chrome.js';
 import { api } from '../core/cloud/api.ts';
+import { prefs, projectTarget } from '../core/prefs.ts';
+
+/** « Vous utilisez Cutova pour » : familles d'outils dans l'ordre utile. Sans réponse, l'ordre ne change pas. */
+const ORDER={study:[2,3,1,0,4],work:[1,2,3,0,4],business:[0,3,2,1,4],charity:[3,2,1,0,4],personal:[0,4,3,1,2]};
 
 export function initHome(chrome) {
 const $=i=>document.getElementById(i);
+/* ---------- ordre choisi ---------- */
+let order='';
+const arrange=()=>{const u=prefs().usage;if(u===order)return;order=u;const o=ORDER[u]??[0,1,2,3,4],box=$('outils'),end=box.querySelector('.cat.all'),r=$('rail'),n=S.length,l=[...r.children],fam=i=>o.indexOf(C.findIndex(c=>c.g.some(g=>g.slice(1).some(t=>t[3]===S[i%n][0]))));
+ o.forEach((k,p)=>{const f=$('f'+k);f.dataset.p=p;end.before(box.querySelector(`.cat[data-k="${k}"]`),f)});
+ const at=l.map((a,i)=>[a,+(a.dataset.i??=i)]).sort((x,y)=>Math.floor(x[1]/n)-Math.floor(y[1]/n)||(u?fam(x[1])-fam(y[1]):0)||x[1]-y[1]);r.append(...at.map(x=>x[0]))};
+arrange();addEventListener('cutova-mode',arrange);
+/* La politique du site interdit l'envoi direct d'un formulaire : la demande passe dans l'adresse. */
+$('demander')?.addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,v=f.demande.value.trim();location.assign(f.dataset.vers+(v?'?demande='+encodeURIComponent(v):''))});
 /* ---------- carrousel ---------- */
 const rail=$('rail');let pos=0,hold=false,until=0;
 const half=()=>rail.children[S.length].offsetLeft-rail.children[0].offsetLeft||1e9;
@@ -36,7 +48,7 @@ const when=n=>{const lg=L?'en':'fr';if(n<2){const w=new Intl.RelativeTimeFormat(
 const shown=()=>docs.filter(d=>fam<0||famOf(d)===fam);
 const pic=d=>d.th?`<img src="${d.th}" width="546" height="360" alt="">`:img(d.k,L,0), H=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const drawView=()=>{const d=docs.find(d=>d.id===sel),t=d&&tool(d.k);
- $('view').innerHTML=d?`<div class="lens">${pic(d)}<span class="scan"></span></div><h3 aria-level="2">${H(d.n[L])}</h3><p>${nm(t,L)}, ${when(d.ago).toLowerCase()}${d.far?L?', saved online':', enregistré en ligne':''}${d.by?L?`, shared by ${H(d.by)}`:`, partagé par ${H(d.by)}`:''}</p><div class="act"><a class="pill" href="${url(t,L)}${d.far?`?online=${encodeURIComponent(d.far)}`:real?`?open=${encodeURIComponent(d.id)}`:''}" id="redo">${L?'Pick up again':'Reprendre'}</a>${d.far?`<a class="pill alt" href="${L?'/account':'/fr/compte'}/">${L?'Manage':'Gérer'}</a>`:`${real?`<button class="pill alt" id="get">${L?'Download':'Télécharger'}</button>`:''}<button class="pill alt" id="del">${L?'Delete':'Supprimer'}</button>`}</div>`:`<h3 aria-level="2">${L?'Nothing here yet.':'Rien ici pour l’instant.'}</h3><p>${L?'Your next creations will show up here.':'Vos prochaines créations apparaîtront ici.'}</p>`};
+ $('view').innerHTML=d?`<div class="lens">${pic(d)}<span class="scan"></span></div><h3 aria-level="2">${H(d.n[L])}</h3><p>${nm(t,L)}, ${when(d.ago).toLowerCase()}${d.far?L?', saved online':', enregistré en ligne':''}${d.by?L?`, shared by ${H(d.by)}`:`, partagé par ${H(d.by)}`:''}</p><div class="act"><a class="pill" href="${url(t,L)}${d.far?`?online=${encodeURIComponent(d.far)}`:real?`?open=${encodeURIComponent(d.id)}`:''}" id="redo" target="${real?projectTarget():''}">${L?'Pick up again':'Reprendre'}</a>${d.far?`<a class="pill alt" href="${L?'/account':'/fr/compte'}/">${L?'Manage':'Gérer'}</a>`:`${real?`<button class="pill alt" id="get">${L?'Download':'Télécharger'}</button>`:''}<button class="pill alt" id="del">${L?'Delete':'Supprimer'}</button>`}</div>`:`<h3 aria-level="2">${L?'Nothing here yet.':'Rien ici pour l’instant.'}</h3><p>${L?'Your next creations will show up here.':'Vos prochaines créations apparaîtront ici.'}</p>`};
 const drawRack=()=>$('rack').innerHTML=[-1,0,1,2,3,4].map(i=>`<button data-f="${i}" aria-pressed="${fam===i}">${i<0?(L?'All':'Tout'):i===2?'Docs':C[i].n[L]}</button>`).join('');
 const drawSlides=()=>$('slides').innerHTML=shown().map(d=>`<button data-d="${d.id}" aria-pressed="${d.id===sel}" title="${H(d.n[L])}">${pic(d)}<span>${H(d.n[L])}</span></button>`).join('');
 const drawNote=()=>$('note').innerHTML=gone?`${L?'Deleted.':'Supprimé.'}<button id="undo">${L?'Undo':'Annuler'}</button>`:real?(docs.some(d=>d.far)?L?'On this device and in your account':'Sur cet appareil et dans votre compte':L?'Saved on this device':'Enregistrés sur cet appareil'):on?'':L?'Sample documents':'Documents d’exemple';

@@ -1,7 +1,7 @@
 {
   "id": "privacy",
   "type": "legal",
-  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-27.",
+  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-29.",
   "locales": {
     "en": {
       "path": "/privacy/",
@@ -15,17 +15,17 @@
         {
           "h2": "Your files",
           "paragraphs": [
-            "Background removal, photo editing, PDFs and video editing happen in your browser. These files are not sent to our servers and we cannot see them. The AI models for photo editing are downloaded to your device and work there."
+            "Background removal, photo editing, PDFs and video editing happen in your browser. These files are not sent to our servers and we cannot see them. One exception, only when you click: the item photo sent to the AI to write a listing, described below. The AI models for photo editing are downloaded to your device and work there."
           ]
         },
         {
           "h2": "Account (optional)",
           "paragraphs": [
             "You can use Cutova without an account. If you choose to create one, you provide an email address and a password, or you can sign in with your Google account when that option is shown.",
-            "Account data stored: email address, display name (optional), date of account creation. Your password never leaves your browser: we store only a protected fingerprint, from which it cannot be read, and the fingerprint of your recovery code. Failed sign-in attempts (email address, time and a fingerprint of the network address) are used for 15 minutes to block password guessing, then removed at the next sign-in attempt.",
+            "Account data stored: email address, display name and profile photo (both optional), your settings, date of account creation. If you ask to change your email address, the new one is kept for up to 24 hours while it waits to be confirmed. Your password never leaves your browser: we store only a protected fingerprint, from which it cannot be read, and the fingerprint of your recovery code. Failed sign-in attempts (email address, time and a fingerprint of the network address) are used for 15 minutes to block password guessing, then removed at the next sign-in attempt.",
             "If sign-in links by email are enabled, sending is handled by Resend (resend.com), a transactional email provider. Only the recipient address and the login link are transmitted; no images or other personal data are involved.",
-            "If you sign in with Google, we receive your email address and name from Google's OAuth service. We only use the email to identify your account; no Google profile picture is stored or displayed.",
-            "To delete your account, go to My account → Delete my account. All account data is permanently removed within 30 days. You can download your data at any time from the same page."
+            "If you sign in with Google, we receive your email address and name from Google's OAuth service. We keep that address and the identifier Google gives us, only to recognise your account; you can unlink Google in My profile. No Google profile picture is stored or displayed.",
+            "To delete your account, go to My account → Sign-in and security → Delete my account. All account data is erased right away. You can download your data at any time from the same page."
           ]
         },
         {
@@ -36,15 +36,15 @@
           ]
         },
         {
-          "h2": "Paying for Cutova Plus",
+          "h2": "Paying for the Cutova Pass",
           "paragraphs": [
-            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe customer ID, the subscription status and its end date."
+            "Payment is handled by Stripe (stripe.com). Your card number never goes through Cutova. We only keep the Stripe payment and customer IDs, the length of your Pass and its end date, and which Pass feature you tried for free."
           ]
         },
         {
-          "h2": "Tailoring a resume with AI",
+          "h2": "Texts written with AI",
           "paragraphs": [
-            "This only runs when you click it. The text of the job ad and the content of your resume are then sent to our AI provider, Anthropic. Your name, contact details and photo are not sent. We do not keep these texts on our servers, only the number of uses this month."
+            "These features only run when you click them. Our AI provider, Anthropic, then receives only what is needed: for a resume, the text of the job ad and the content of your resume, without your name, contact details or photo; for an item listing, a reduced copy of the photo of the item; for a letter, the problem you describe, with the email addresses and phone numbers we detect removed; for the assistant, your request, with the same details removed. A photo added to the assistant stays on your device. Do not write names or sensitive details in it. We do not keep these texts or photos on our servers, only the number of uses this month."
           ]
         },
         {
@@ -65,7 +65,7 @@
         {
           "h2": "Anonymous usage statistics",
           "paragraphs": [
-            "To know whether Cutova works well and which features are useful, the page sends a few anonymous events to our own server (same website, no third party): a page view, the time spent on a page, a finished or failed cutout, a switch to the slower engine, a download, a tool used, a ZIP export.",
+            "To know whether Cutova works well and which features are useful, the page sends a few anonymous events to our own server (same website, no third party): a page view, the time spent on a page, a finished or failed cutout, a switch to the slower engine, a download, a tool used, a ZIP export, a Pass offer seen or clicked, a payment page opened. Our server also counts Passes paid and refunded.",
             "Each event contains only: the event type, the page path, the page of our site you came from, the number of seconds spent on the page, the interface language, the engine and AI model used, the tool, the export format, the kind of site or app you came from (for example \"Google\" or \"TikTok\"), a time range (for example \"2–5 s\") and an image size range (for example \"1–4 megapixels\"). Never the image, its name, an identifier, your IP address, your full browser details or the address of another site you came from.",
             "Events are added to daily totals in a database (Cloudflare D1): we only store numbers such as \"120 PNG downloads on 1 November\", never one line per visitor. While a request is handled, your IP address and network and your browser type are used in memory only, to block abuse and leave out robots; they are never saved with these statistics.",
             "If your browser sends \"Do Not Track\" or \"Global Privacy Control\", nothing is sent at all."
@@ -94,7 +94,7 @@
         {
           "h2": "Changes",
           "paragraphs": [
-            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-28."
+            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-29."
           ]
         }
       ]
@@ -111,17 +111,17 @@
         {
           "h2": "Vos fichiers",
           "paragraphs": [
-            "Le détourage, la retouche, les PDF et le montage vidéo se font dans votre navigateur. Ces fichiers ne sont pas envoyés à nos serveurs et nous ne pouvons pas les voir. Les modèles d'IA de retouche sont téléchargés sur votre appareil et travaillent chez vous."
+            "Le détourage, la retouche, les PDF et le montage vidéo se font dans votre navigateur. Ces fichiers ne sont pas envoyés à nos serveurs et nous ne pouvons pas les voir. Une seule exception, et seulement si vous cliquez : la photo d'objet envoyée à l'IA pour écrire une annonce, décrite plus bas. Les modèles d'IA de retouche sont téléchargés sur votre appareil et travaillent chez vous."
           ]
         },
         {
           "h2": "Compte (optionnel)",
           "paragraphs": [
             "Vous pouvez utiliser Cutova sans compte. Si vous choisissez d'en créer un, vous donnez une adresse e-mail et un mot de passe, ou vous vous connectez avec votre compte Google quand ce choix est affiché.",
-            "Données du compte stockées : adresse e-mail, nom d'affichage (optionnel), date de création du compte. Votre mot de passe ne quitte jamais votre navigateur : nous gardons seulement une empreinte protégée, qui ne permet pas de le lire, et l'empreinte de votre code de secours. Les essais de connexion ratés (adresse e-mail, heure et empreinte de l'adresse réseau) servent pendant 15 minutes à bloquer les tentatives de deviner un mot de passe, puis sont effacés à la tentative de connexion suivante.",
+            "Données du compte stockées : adresse e-mail, nom d'affichage et photo de profil (facultatifs), vos réglages, date de création du compte. Si vous demandez à changer d'adresse e-mail, la nouvelle est gardée 24 heures au plus, en attendant d'être confirmée. Votre mot de passe ne quitte jamais votre navigateur : nous gardons seulement une empreinte protégée, qui ne permet pas de le lire, et l'empreinte de votre code de secours. Les essais de connexion ratés (adresse e-mail, heure et empreinte de l'adresse réseau) servent pendant 15 minutes à bloquer les tentatives de deviner un mot de passe, puis sont effacés à la tentative de connexion suivante.",
             "Si les liens de connexion par e-mail sont activés, l'envoi est assuré par Resend (resend.com), un prestataire d'e-mails transactionnels. Seuls l'adresse du destinataire et le lien de connexion lui sont transmis ; aucune image ni autre donnée personnelle n'est concernée.",
-            "Si vous vous connectez avec Google, nous recevons votre adresse e-mail et votre nom via le service OAuth de Google. Nous utilisons uniquement l'e-mail pour identifier votre compte ; aucune photo de profil Google n'est stockée ni affichée.",
-            "Pour supprimer votre compte, rendez-vous dans Mon compte → Supprimer mon compte. Toutes les données du compte sont définitivement supprimées sous 30 jours. Vous pouvez télécharger vos données à tout moment depuis la même page."
+            "Si vous vous connectez avec Google, nous recevons votre adresse e-mail et votre nom via le service OAuth de Google. Nous gardons cette adresse et l'identifiant donné par Google, uniquement pour reconnaître votre compte ; vous pouvez dissocier Google dans Mon profil. Aucune photo de profil Google n'est stockée ni affichée.",
+            "Pour supprimer votre compte, rendez-vous dans Mon compte → Connexion et sécurité → Supprimer mon compte. Toutes les données du compte sont effacées tout de suite. Vous pouvez télécharger vos données à tout moment depuis la même page."
           ]
         },
         {
@@ -132,15 +132,15 @@
           ]
         },
         {
-          "h2": "Paiement de Cutova Plus",
+          "h2": "Paiement du Pass Cutova",
           "paragraphs": [
-            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement l'identifiant client Stripe, l'état de l'abonnement et sa date de fin."
+            "Le paiement est géré par Stripe (stripe.com). Votre numéro de carte ne passe jamais par Cutova. Nous gardons seulement les identifiants du paiement et du client Stripe, la durée de votre Pass et sa date de fin, et la fonction du Pass que vous avez essayée gratuitement."
           ]
         },
         {
-          "h2": "Adapter un CV avec l'IA",
+          "h2": "Textes écrits avec l'IA",
           "paragraphs": [
-            "Cette fonction ne se lance que si vous cliquez dessus. Le texte de l'annonce et le contenu de votre CV sont alors envoyés à notre prestataire d'IA, Anthropic. Votre nom, vos coordonnées et votre photo ne sont pas envoyés. Nous ne gardons pas ces textes sur nos serveurs, seulement le nombre d'utilisations du mois."
+            "Ces fonctions ne se lancent que si vous cliquez dessus. Notre prestataire d'IA, Anthropic, reçoit alors seulement ce qu'il faut : pour un CV, le texte de l'offre et le contenu de votre CV, sans votre nom, vos coordonnées ni votre photo ; pour une annonce, une copie réduite de la photo de l'objet ; pour un courrier, le problème que vous racontez, sans les adresses e-mail et les numéros de téléphone que nous repérons ; pour l'assistant, votre demande, sans ces mêmes coordonnées. Une photo ajoutée à l'assistant reste sur votre appareil. N'y écrivez pas de nom ni d'information sensible. Nous ne gardons ni ces textes ni ces photos sur nos serveurs, seulement le nombre d'utilisations du mois."
           ]
         },
         {
@@ -161,7 +161,7 @@
         {
           "h2": "Statistiques d'utilisation anonymes",
           "paragraphs": [
-            "Pour savoir si Cutova fonctionne bien et quelles fonctions sont utiles, la page envoie quelques événements anonymes à notre propre serveur (même site, aucun tiers) : une page vue, le temps passé sur une page, un détourage réussi ou échoué, un passage au moteur plus lent, un téléchargement, un outil utilisé, un export ZIP.",
+            "Pour savoir si Cutova fonctionne bien et quelles fonctions sont utiles, la page envoie quelques événements anonymes à notre propre serveur (même site, aucun tiers) : une page vue, le temps passé sur une page, un détourage réussi ou échoué, un passage au moteur plus lent, un téléchargement, un outil utilisé, un export ZIP, une offre du Pass vue ou cliquée, une page de paiement ouverte. Notre serveur compte aussi les Pass payés et remboursés.",
             "Chaque événement ne contient que : le type d'événement, le chemin de la page, la page de notre site d'où vous venez, le nombre de secondes passées sur la page, la langue de l'interface, le moteur et le modèle d'IA utilisés, l'outil, le format d'export, le type de site ou d'application d'où vous venez (par exemple « Google » ou « TikTok »), une tranche de temps (par exemple « 2–5 s ») et une tranche de taille d'image (par exemple « 1–4 mégapixels »). Jamais l'image, son nom, un identifiant, votre adresse IP, le détail de votre navigateur ni l'adresse d'un autre site d'où vous venez.",
             "Les événements sont additionnés en totaux par jour dans une base de données (Cloudflare D1) : nous ne gardons que des nombres comme « 120 téléchargements PNG le 1er novembre », jamais une ligne par visiteur. Pendant le traitement d'une requête, votre adresse IP, votre réseau et le type de votre navigateur servent en mémoire seulement, à bloquer les abus et à écarter les robots ; ils ne sont jamais enregistrés avec ces statistiques.",
             "Si votre navigateur envoie « Do Not Track » ou « Global Privacy Control », rien n'est envoyé du tout."
@@ -190,7 +190,7 @@
         {
           "h2": "Modifications",
           "paragraphs": [
-            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-28."
+            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-29."
           ]
         }
       ]

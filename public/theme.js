@@ -1,16 +1,22 @@
-/* Mode clair ou sombre, posé avant l'affichage. Toujours clair à l'arrivée, sans regarder les réglages du navigateur ; seul le choix fait dans « Mon compte », Réglages, le change. */
+/* Apparence posée avant l'affichage : clair ou sombre, contraste, animations. Toujours clair à l'arrivée ; seul le choix de la personne (menu du compte ou « Accessibilité ») le change. */
 (() => {
   const root = document.documentElement;
-  const saved = () => { try { return localStorage.getItem("cutova-mode"); } catch { return null; } };
+  const night = matchMedia("(prefers-color-scheme: dark)"), still = matchMedia("(prefers-reduced-motion: reduce)");
   const apply = () => {
-    const dark = saved() === "dark";
+    let mode = null, more = {};
+    try { mode = localStorage.getItem("cutova-mode"); more = JSON.parse(localStorage.getItem("cutova-reglages")) || {}; } catch { /* navigation privée */ }
+    const dark = mode === "dark" || (mode === "auto" && night.matches);
     root.dataset.theme = dark ? "dark" : "light";
+    root.dataset.contrast = more.contrast === true ? "more" : "normal";
+    root.dataset.motion = more.motion === "reduce" || (more.motion !== "full" && still.matches) ? "reduce" : "full";
+    // Volet du menu gardé ouvert (src/front/chrome.js) : la page laisse sa place dès l'affichage.
+    try { const v = localStorage.getItem("cutova-volet"); if (/^[0-4]$/.test(v ?? "") && !root.dataset.volet) root.dataset.volet = v; } catch { /* navigation privée */ }
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#131113" : "#fefefb");
   };
   apply();
   addEventListener("DOMContentLoaded", apply);
-  addEventListener("storage", apply);
-  addEventListener("cutova-mode", apply);
+  for (const name of ["storage", "cutova-mode"]) addEventListener(name, apply);
+  for (const query of [night, still]) query.addEventListener?.("change", apply);
 })();
 /* Langue : cutova.app s'ouvre en français pour tout le monde, sans regarder la langue du navigateur. Seul l'anglais choisi dans « Mon compte », Réglages, laisse l'accueil anglais. */
 (() => {

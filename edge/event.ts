@@ -44,7 +44,8 @@ export async function handleEvent(request: Request, env: EdgeEnv, now = Date.now
     return error instanceof HttpError ? reply(error.status) : reply(400, "invalid json");
   }
   const event = validateEvent(body);
-  if (!event) return reply(400, "rejected");
+  // Un paiement ou un remboursement ne se déclare pas depuis un navigateur : seul edge/billing.ts les compte.
+  if (!event || event.type.startsWith("pass_")) return reply(400, "rejected");
   if (!rate.allow(clientKey(request), now)) return reply(429);
   if (!env.DB) return reply(503, "storage not configured");
   // Même réponse que pour une vraie visite, mais rien n'est compté.

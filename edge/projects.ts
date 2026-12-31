@@ -1,4 +1,5 @@
 /** Projets en ligne : enregistrer, ouvrir, partager, commenter. Chaque accès repasse par `access()`. */
+import { isPlus } from "./billing.ts";
 import { generateToken, hashToken } from "./auth.ts";
 import { all, content, currentUser, files, first, HttpError, json, readBody, readJson, run, signedIn, text, type Ctx, type UserCtx } from "./http.ts";
 import { clientKey, RateLimiter } from "./ratelimit.ts";
@@ -17,7 +18,7 @@ const EDITING = 20_000;
 
 interface Project { id: string; owner_id: string; kind: string; title: string; version: number; blob: string; size: number; created_at: number; updated_at: number; updated_by: string; editor_id: string | null; editor_until: number }
 type Role = "owner" | "edit" | "view";
-interface Access { project: Project; role: Role; /** Le lien permet de modifier, mais la formule gratuite ne le permet pas. */ upgrade: boolean }
+interface Access { project: Project; role: Role; /** Le lien permet de modifier, mais la personne n'est pas connectée. */ upgrade: boolean }
 
 /**
  * Seule porte d'entrée vers un projet. Un projet interdit et un projet absent donnent la même réponse : on ne révèle pas
@@ -29,7 +30,7 @@ export async function access(ctx: UserCtx, id: string): Promise<Access> {
   const roles = project ? await all<{ role: string }>(ctx.db, "SELECT s.role FROM project_members m JOIN shares s ON s.id = m.share_id WHERE m.project_id = ? AND m.user_id = ? AND (s.expires_at IS NULL OR s.expires_at > ?)", id, ctx.user.id, ctx.now) : [];
   if (!project || !roles.length) throw new HttpError(404, "not_found");
   const may = roles.some((r) => r.role === "edit");
-  return { project, role: may && ctx.plus ? "edit" : "view", upgrade: may && !ctx.plus };
+  return { project, role: may ? "edit" : "view", upgrade: false };
 }
 const owned = async (ctx: UserCtx, id: string): Promise<Project> => {
   const { project, role } = await access(ctx, id);
@@ -81,14 +82,14 @@ async function create(ctx: UserCtx): Promise<Response> {
 }
 
 async function save(ctx: UserCtx, id: string): Promise<Response> {
-  const { project, role, upgrade } = await access(ctx, id);
-  if (role === "view") throw new HttpError(upgrade ? 402 : 403, upgrade ? "plan_required" : "read_only");
+  const { project, role } = await access(ctx, id);
+  if (role === "view") throw new HttpError(403, "read_only");
   const known = Number(ctx.url.searchParams.get("version"));
   const others = project.editor_id && project.editor_id !== ctx.user.id && project.editor_until > ctx.now;
   if (others) throw new HttpError(423, "someone_is_editing");
   if (known !== project.version) throw new HttpError(409, "newer_version", { version: project.version });
   // La place compte pour la personne propriétaire, quel que soit l'auteur de la modification.
-  const ownerPlus = role === "owner" ? ctx.plus : !!(await first(ctx.db, "SELECT 1 AS x FROM subscriptions WHERE user_id = ? AND status IN ('active', 'trialing') AND period_end > ?", project.owner_id, ctx.now));
+  const ownerPlus = role === "owner" ? ctx.plus : await isPlus(ctx.db, project.owner_id, ctx.now);
   const last = await first<{ version: number; blob: string; size: number; user_id: string; created_at: number }>(ctx.db, "SELECT * FROM project_versions WHERE project_id = ? ORDER BY version DESC LIMIT 1", id);
   const before = await first<{ created_at: number }>(ctx.db, "SELECT created_at FROM project_versions WHERE project_id = ? ORDER BY version DESC LIMIT 1 OFFSET 1", id);
   const replace = !!last && last.user_id === ctx.user.id && last.version > 1 && ctx.now - (before?.created_at ?? 0) < VERSION_EVERY;

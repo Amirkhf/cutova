@@ -35,9 +35,6 @@ export interface EdgeEnv {
   /** Stripe : clé secrète, secret du webhook et tarif de l'abonnement. Secrets CF Pages. */
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
-  STRIPE_PRICE_ID?: string;
-  /** Prix affiché, par exemple « 4,99 € par mois ». Doit correspondre au tarif Stripe. */
-  PLUS_PRICE_LABEL?: string;
   /** Réécriture de CV par IA : clé Anthropic et modèle. */
   AI_API_KEY?: string;
   AI_MODEL?: string;
@@ -58,6 +55,8 @@ export interface EdgeEnv {
   GOOGLE_CLIENT_ID?: string;
   /** Google OAuth 2.0 client secret. Secret CF Pages : GOOGLE_CLIENT_SECRET. */
   GOOGLE_CLIENT_SECRET?: string;
+  /** Adresse d'essai seulement (jamais dans [vars] de production) : "1" ouvre le Pass sans paiement, dans le seul navigateur qui le demande. */
+  ESSAI?: string;
   /** URL canonique du site (ex. "https://cutova.app"). Déjà dans [vars] wrangler.toml. */
   SITE_URL?: string;
 }

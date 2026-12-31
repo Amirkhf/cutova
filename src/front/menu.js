@@ -1,5 +1,6 @@
 /** Contenu du menu de l'en-tête : une carte par famille d'outils, avec un nom court, une vignette et une phrase d'aperçu. */
-import { C, imgSrc, INDEX, nm, svg, tool, url } from './views.js';
+import { euros, PLANS } from '../core/cloud/prix.ts';
+import { ACCOUNT, C, imgSrc, INDEX, nm, PRICING, PASS, svg, tool, url } from './views.js';
 
 // slug anglais : [nom court fr, phrase fr, nom court en, phrase en]
 export const INFO = {
@@ -10,6 +11,8 @@ export const INFO = {
   'compress-image': ['Compresser', 'Choisissez un poids en Ko, la photo passe juste en dessous.', 'Compress', 'Pick a size in KB, the photo lands just under it.'],
   'convert-image': ['Convertir', 'JPG, PNG ou WebP, plusieurs images à la fois.', 'Convert', 'JPG, PNG or WebP, several images at once.'],
   'add-text-to-photo': ['Texte et prix', 'Un prix, une taille ou un badge sur votre produit.', 'Text and price', 'A price, a size or a badge on your product.'],
+  'photo-measurements': ['Photo avec mesures', 'La longueur et la hauteur, écrites sur la photo.', 'Measurements', 'Length and height, written on the photo.'],
+  'coloring-page': ['Photo à colorier', 'Votre photo devient un dessin à imprimer.', 'Coloring page', 'Your photo becomes a drawing to print.'],
   'transparent-logo': ['Logo transparent', 'Retirez le fond d’un logo, recadré au plus près.', 'Transparent logo', 'Remove a logo’s background, tightly cropped.'],
   'merge-pdf': ['Fusionner', 'Plusieurs PDF et images dans un seul fichier.', 'Merge', 'Several PDFs and images in a single file.'],
   'split-pdf': ['Diviser', 'Gardez les pages utiles ou séparez-les toutes.', 'Split', 'Keep the pages you need or separate them all.'],
@@ -48,6 +51,8 @@ export const INFO = {
   'linkedin-banner-maker': ['Bannière LinkedIn', 'L’image de fond de votre profil.', 'LinkedIn banner', 'The background image of your profile.'],
   'video-editor': ['Montage', 'Vidéos, photos, titres, musique et voix.', 'Editor', 'Videos, photos, titles, music and voice.'],
   'trim-video': ['Couper', 'Gardez ou enlevez un passage, changez la vitesse.', 'Trim', 'Keep or remove a part, change the speed.'],
+  'job-tracker': ['Mes candidatures', 'Ce qui est envoyé, et qui relancer.', 'Job tracker', 'What you sent, and who to follow up with.'],
+  'remove-silences': ['Couper les silences', 'Les blancs sont trouvés et coupés tout seuls.', 'Remove silences', 'Silences are found and cut for you.'],
   'vertical-video': ['Vidéo verticale', 'Le bon cadre pour TikTok, Reels et Shorts.', 'Vertical video', 'The right frame for TikTok, Reels and Shorts.'],
   'add-subtitles': ['Sous-titres', 'Écrits au bon moment, incrustés dans la vidéo.', 'Subtitles', 'Timed right, burned into the video.'],
   'compress-video': ['Compresser', 'Assez légère pour un message ou un mail.', 'Compress', 'Light enough for a message or an email.'],
@@ -59,12 +64,20 @@ const best = c => c.g[c.best[0]][1 + c.best[1]][3];
 const thumb = (s, L) => `<img class="m-ic" src="${imgSrc(s, L)}" width="54" height="38" alt="" decoding="async">`;
 const groups = (c, L) => c.g.map(([h, ...t]) => `<div class="g"><p>${h[L]}</p>${t.map(x => `<a href="${url(x, L)}" data-s="${x[3]}">${thumb(x[3], L)}<span>${INFO[x[3]][L * 2]}</span></a>`).join('')}</div>`).join('');
 
-/** Aperçu de l'outil survolé. */
-export const preview = (s, L) => `<img src="${imgSrc(s, L)}" width="546" height="360" alt=""><b>${nm(tool(s), L)}</b><span>${INFO[s][L * 2 + 1]}</span>`;
-/** Grand écran : la carte d'une famille. */
-export const card = (k, L) => {
-  const c = C[k], n = c.g.reduce((a, g) => a + g.length - 1, 0), name = k === 1 ? 'PDF' : k === 2 && L ? 'document' : c.n[L].toLowerCase(), s = best(c);
-  return `<div class="w"><div class="m-card"><div class="menu">${groups(c, L).replace(`data-s="${s}"`, `data-s="${s}" class="cur"`)}<div class="m-pre" aria-hidden="true">${preview(s, L)}</div></div><a class="m-all" href="${INDEX[L]}#${IDS[k]}">${L ? `See all ${n} ${name} tools` : `Voir les ${n} outils ${name}`}${svg('<path d="M4 12h15M13 6l6 6-6 6"/>')}</a></div></div>`;
+/** Aperçu de l'outil survolé, en bas du volet. */
+export const preview = (s, L) => `<img src="${imgSrc(s, L)}" width="546" height="330" alt=""><span>${INFO[s][L * 2 + 1]}</span>`;
+/** Familles où l'on arrive avec un fichier : [types, « Déposez… » fr, en]. */
+export const DEPOT = { 0: ['image/*', 'Déposez une photo', 'Drop a photo'], 1: ['application/pdf,image/*', 'Déposez un PDF', 'Drop a PDF'], 4: ['video/*', 'Déposez une vidéo', 'Drop a video'] };
+const PIN = svg('<path d="M9 4h6l-1 6 3 3H7l3-3-1-6ZM12 13v7"/>');
+/** Grand écran : le volet d'une famille. `pin` : reste ouvert, ou null quand la page ne laisse pas la place. */
+export const card = (k, L, pin) => {
+  const c = C[k], n = c.g.reduce((a, g) => a + g.length - 1, 0), d = DEPOT[k];
+  return `<div class="vo"><div class="vo-t"><h2>${c.n[L]}</h2>${pin === null ? '' : `<button type="button" id="pin" aria-pressed="${pin}" title="${L ? 'Keep open' : 'Garder ouvert'}" aria-label="${L ? 'Keep open' : 'Garder ouvert'}">${PIN}</button>`}</div>`
+    + (d ? `<div class="vo-d"><b>${d[1 + L]}</b><button type="button">${L ? 'Choose' : 'Choisir'}</button></div>` : '')
+    + `<div class="vo-l">${c.g.map(([h, ...t]) => `<p>${h[L]}</p>${t.map(x => `<a href="${url(x, L)}" data-s="${x[3]}">${INFO[x[3]][L * 2]}</a>`).join('')}`).join('')}</div>`
+    + `<a class="vo-a" href="${INDEX[L]}#${IDS[k]}">${L ? `See all ${n} tools` : `Voir les ${n} outils`}</a><div class="vo-p" aria-hidden="true">${preview(best(c), L)}</div></div>`;
 };
+/** Un fichier est là : les outils qui le prennent. */
+export const avec = (k, L, nom, slugs) => `<div class="vo"><div class="vo-t"><h2>${L ? 'What next?' : 'Que voulez-vous faire ?'}</h2></div><p class="vo-f"></p><div class="vo-l">${slugs.map(s => `<button type="button" data-s="${s}">${INFO[s][L * 2]}</button>`).join('')}</div><button type="button" class="vo-a" data-non>${L ? 'Use another file' : 'Prendre un autre fichier'}</button><div class="vo-p" aria-hidden="true">${preview(slugs[0], L)}</div></div>`;
 /** Téléphone : toutes les familles, à déplier. */
-export const list = L => `<div class="w">${C.map(c => `<details name="m"><summary>${thumb(best(c), L)}${c.n[L]}${svg('<path d="m9 5 7 7-7 7"/>')}</summary>${groups(c, L)}</details>`).join('')}</div>`;
+export const list = L => `<div class="w">${C.map(c => `<details name="m"><summary>${thumb(best(c), L)}${c.n[L]}${svg('<path d="m9 5 7 7-7 7"/>')}</summary>${groups(c, L)}</details>`).join('')}<a class="m-prix" href="${ACCOUNT[L]}"><em>${L ? 'My projects' : 'Mes projets'}</em></a><a class="m-prix" href="${PRICING[L]}"><em>${PASS}${L ? 'Cutova Pass' : 'Pass Cutova'}</em><span>${euros(PLANS['30'].cents, !!L)} ${L ? 'once' : 'une fois'}</span></a></div>`;

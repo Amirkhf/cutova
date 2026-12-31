@@ -1,3 +1,5 @@
+import type { Prefs } from "../prefs.ts";
+
 /** Appels au serveur de Cutova (comptes, projets, partage). Rien ne part sans une action de la personne connectée ou en train de se connecter. */
 export class ApiError extends Error {
   readonly status: number;
@@ -22,7 +24,7 @@ export async function api<T>(path: string, { method = "GET", body, raw }: { meth
   return data as T;
 }
 
-export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; price: string; ai: boolean; reserve: boolean; verified: boolean; password: boolean; mail: boolean; session: string }
+export interface Account { id: string; email: string; name: string; plan: "free" | "plus"; used: number; quota: number; canPay: boolean; /** Fin du Pass (Unix ms), 0 sans Pass. */ until: number; /** Un Pass payé depuis moins de 14 jours : la personne peut y renoncer en ligne. */ refundable: boolean; /** Un ancien abonnement existe : ses factures sont chez Stripe. */ portal: boolean; gift: { pack: string; until: number } | null; /** Centimes. */ prices: Record<"30" | "365", number>; ai: boolean; reserve: boolean; verified: boolean; password: boolean; mail: boolean; session: string; prefs: Partial<Prefs>; /** Version de la photo, vide sans photo. */ photo: string; /** Adresse du compte Google relié. */ google: string; googleOpen: boolean; /** Adresse d'essai : le Pass s'ouvre sans payer. */ essai?: boolean }
 
 let account: Promise<Account | null> | null = null;
 /** Compte connecté, ou null. Une seule demande par page. */
