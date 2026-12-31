@@ -1,6 +1,7 @@
 /** Demandes à l'IA faites par les packs. Chaque tâche décrit sa demande, contrôle la réponse et dit ce qui se voit avant de payer. */
 import { first, HttpError, json, readJson, run, signedIn, type Ctx } from "../http.ts";
 import { canOpen, type Pack } from "../packs.ts";
+import { demander } from "./api.ts";
 import { task as assistant } from "./assistant.ts";
 import { task as courrier } from "./courrier.ts";
 import { task as cv } from "./cv.ts";
@@ -20,8 +21,8 @@ export interface Task {
   compteur?: string;
   /** Limite par mois avec le Pass, comptée à part. Sinon, la limite commune. */
   mois?: number;
-  /** Modèle plus fort, pour cette demande seulement. Il ne permet pas d'imposer un outil : la réponse suit alors `output_config`. */
-  model?: string;
+  /** Modèle plus fort, pour cette demande seulement (`api.ts`). */
+  fort?: boolean;
   /** Prépare la demande. Lève HttpError(400) si elle est inutilisable. `input` vient du navigateur : tout y est à contrôler. */
   ask(input: Record<string, unknown>, lang: "fr" | "en"): { system: string; content: Block[]; schema: Record<string, unknown>; tokens: number };
   /** Contrôle et borne la réponse du modèle. */
@@ -30,7 +31,7 @@ export interface Task {
   teaser(result: Record<string, unknown>): Record<string, unknown>;
 }
 const TASKS: Record<string, Task | null> = { assistant, photo, courrier, cv, video, pdf, "cv-lecture": lecture, "cv-precisions": precisions, "cv-redaction": redaction };
-const MODEL = "claude-haiku-5-5", PER_MONTH = 200, TRIES = 3;
+const PER_MONTH = 200, TRIES = 3;
 
 /** POST /api/ai/{tâche} : corps { lang, input }. Réponse { full, result }. */
 export async function aiTask(base: Ctx): Promise<Response> {
@@ -55,21 +56,7 @@ export async function aiTask(base: Ctx): Promise<Response> {
 
   let answered = false;
   try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": env.AI_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: task.model || env.AI_MODEL || MODEL, max_tokens: tokens, system, messages: [{ role: "user", content }],
-        ...(task.model ? { output_config: { effort: "medium", format: { type: "json_schema", schema } } } : { tools: [{ name: "rendre", description: "Rend le résultat.", input_schema: schema }], tool_choice: { type: "tool", name: "rendre" } }),
-      }),
-      signal: AbortSignal.timeout(task.model ? 120_000 : 60_000),
-    });
-    if (!res.ok) throw new Error(`ai ${res.status}`);
-    answered = true;
-    const answer = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string; input?: Record<string, unknown> }[] };
-    if (task.model && answer.stop_reason !== "end_turn") throw new Error(`ai stop ${answer.stop_reason}`);
-    const out = task.model ? (JSON.parse(answer.content?.filter((c) => c.type === "text").map((c) => c.text).join("") || "null") as Record<string, unknown> | null) : answer.content?.find((c) => c.type === "tool_use")?.input;
-    if (!out) throw new Error("ai empty");
+    const out = await demander(env, { system, content, schema, tokens, fort: task.fort }, () => { answered = true; });
     const result = task.clean(out, input);
     return json({ full, result: full ? result : task.teaser(result) });
   } catch (error) {

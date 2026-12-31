@@ -1,7 +1,7 @@
 {
   "id": "privacy",
   "type": "legal",
-  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-29.",
+  "$comment": "Politique de confidentialité — Phase 1 : compte optionnel (mot de passe, magic link Resend, Google OAuth), cookie de session, droits RGPD. Toutes les 5 locales à jour. Mise à jour 2026-12-31.",
   "locales": {
     "en": {
       "path": "/privacy/",
@@ -44,7 +44,7 @@
         {
           "h2": "Texts written with AI",
           "paragraphs": [
-            "These features only run when you click them. Our AI provider, Anthropic, then receives only what is needed: for a resume, the text of the job ad and the content of your resume, without your name, contact details or photo; for an item listing, a reduced copy of the photo of the item; for a letter, the problem you describe, with the email addresses and phone numbers we detect removed; for the assistant, your request, with the same details removed. A photo added to the assistant stays on your device. Do not write names or sensitive details in it. We do not keep these texts or photos on our servers, only the number of uses this month."
+            "These features only run when you click them. Our AI provider, DeepSeek (Hangzhou DeepSeek Artificial Intelligence, in China), then receives only what is needed: for a resume, the text of the job ad and the content of your resume, without your name, contact details or photo; for an item listing, a reduced copy of the photo of the item; for a letter, the problem you describe, with the email addresses and phone numbers we detect removed; for the assistant, your request, with the same details removed. A photo added to the assistant stays on your device. Do not write names or sensitive details in it. These texts and photos are processed and stored in China, where the law does not protect data as it does in Europe, and DeepSeek states that it may use them to improve its models. If you do not want this, do not use these features: the rest of the site works without them. We do not keep these texts or photos on our servers, only the number of uses this month."
           ]
         },
         {
@@ -94,7 +94,7 @@
         {
           "h2": "Changes",
           "paragraphs": [
-            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-29."
+            "If this policy changes, this page will be updated with a new date. Last update: 2026-12-31."
           ]
         }
       ]
@@ -140,7 +140,7 @@
         {
           "h2": "Textes écrits avec l'IA",
           "paragraphs": [
-            "Ces fonctions ne se lancent que si vous cliquez dessus. Notre prestataire d'IA, Anthropic, reçoit alors seulement ce qu'il faut : pour un CV, le texte de l'offre et le contenu de votre CV, sans votre nom, vos coordonnées ni votre photo ; pour une annonce, une copie réduite de la photo de l'objet ; pour un courrier, le problème que vous racontez, sans les adresses e-mail et les numéros de téléphone que nous repérons ; pour l'assistant, votre demande, sans ces mêmes coordonnées. Une photo ajoutée à l'assistant reste sur votre appareil. N'y écrivez pas de nom ni d'information sensible. Nous ne gardons ni ces textes ni ces photos sur nos serveurs, seulement le nombre d'utilisations du mois."
+            "Ces fonctions ne se lancent que si vous cliquez dessus. Notre prestataire d'IA, DeepSeek (Hangzhou DeepSeek Artificial Intelligence, en Chine), reçoit alors seulement ce qu'il faut : pour un CV, le texte de l'offre et le contenu de votre CV, sans votre nom, vos coordonnées ni votre photo ; pour une annonce, une copie réduite de la photo de l'objet ; pour un courrier, le problème que vous racontez, sans les adresses e-mail et les numéros de téléphone que nous repérons ; pour l'assistant, votre demande, sans ces mêmes coordonnées. Une photo ajoutée à l'assistant reste sur votre appareil. N'y écrivez pas de nom ni d'information sensible. Ces textes et ces photos sont traités et conservés en Chine, un pays dont la loi ne protège pas les données comme en Europe, et DeepSeek indique qu'il peut s'en servir pour améliorer ses modèles. Si vous ne le voulez pas, n'utilisez pas ces fonctions : le reste du site marche sans elles. Nous ne gardons ni ces textes ni ces photos sur nos serveurs, seulement le nombre d'utilisations du mois."
           ]
         },
         {
@@ -190,7 +190,7 @@
         {
           "h2": "Modifications",
           "paragraphs": [
-            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-29."
+            "Si cette politique change, cette page sera mise à jour avec une nouvelle date. Dernière mise à jour : 2026-12-31."
           ]
         }
       ]

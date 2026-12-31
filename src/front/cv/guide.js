@@ -76,7 +76,7 @@ export default function guide(E) {
   function accueil() {
     const repris = R.prenom || R.pas > 0;
     page({ q: t('Avez-vous déjà un CV ?', 'Do you already have a resume?'), aide: t('Même ancien ou mal présenté. L’IA le lit et remplit les réponses à votre place, vous n’aurez qu’à vérifier.', 'Even if it is old or badly laid out. The AI reads it and fills in the answers for you, you only have to check.'), n: .02,
-      corps: [h('button.drop', { type: 'button', onclick: () => televerser().catch(e => dire(e.message)) }, icone('cloud-upload'), h('b', t('Téléverser mon CV', 'Upload my resume')), h('span', t('PDF ou Word', 'PDF or Word'))), h('p.note', t('Votre nom, vos coordonnées et votre photo sont retirés avant l’envoi à l’IA.', 'Your name, contact details and photo are removed before anything is sent to the AI.'))],
+      corps: [h('button.drop', { type: 'button', onclick: () => televerser().catch(e => dire(e.message)) }, icone('cloud-upload'), h('b', t('Téléverser mon CV', 'Upload my resume')), h('span', t('PDF ou Word', 'PDF or Word'))), h('p.note', t('Le texte est envoyé à l’IA de DeepSeek, en Chine, sans votre nom, vos coordonnées ni votre photo.', 'The text is sent to DeepSeek’s AI, in China, without your name, contact details or photo.'))],
       bas: [h('button.cta', { type: 'button', onclick: () => { if (!repris) R.pas = 0; ecran() } }, repris ? t('Reprendre où j’en étais', 'Pick up where I left off') : t('Je n’en ai pas, commencer', 'I have none, start')), repris ? h('button.lien', { type: 'button', onclick: () => { R = { ...neuf(), ad: R.ad, fait: R.fait }; garder(); ecran() } }, t('Tout recommencer', 'Start over')) : null].filter(Boolean) })
   }
 
@@ -111,7 +111,7 @@ export default function guide(E) {
   /* ---- écriture ---- */
   async function fin() {
     const s = await access('cv').catch(() => 'pay'); if (!pret() || PAS[R.pas]) return; const l = [[t('Métier', 'Job'), R.metier, 'metier'], [t('Offre d’emploi', 'Job ad'), R.ad ? t('Ajoutée', 'Added') : t('Aucune', 'None'), 'ad'], [t('Expériences', 'Experience'), String(R.exp.length), 'exp'], [t('Formations', 'Education'), String(R.edu.length), 'edu'], [t('Compétences', 'Skills'), String(R.skills.length), 'skills']];
-    page({ q: t(`Merci ${R.prenom}, tout est là`, `Thank you ${R.prenom}, that is everything`), aide: t('Vérifiez, puis l’IA écrit votre CV. Elle n’invente rien : elle part de vos réponses.', 'Have a look, then the AI writes your resume. It invents nothing: it starts from your answers.'), n: 1, retour: () => suite(-1),
+    page({ q: t(`Merci ${R.prenom}, tout est là`, `Thank you ${R.prenom}, that is everything`), aide: t('Vérifiez, puis l’IA écrit votre CV. Elle n’invente rien : elle part de vos réponses. Elles sont envoyées à DeepSeek, en Chine, sans votre nom ni vos coordonnées.', 'Have a look, then the AI writes your resume. It invents nothing: it starts from your answers. They are sent to DeepSeek, in China, without your name or contact details.'), n: 1, retour: () => suite(-1),
       corps: [h('dl.gd-r', ...l.map(([a, b, id]) => h('div', h('dt', a), h('dd', b), h('button', { type: 'button', onclick: () => { R.pas = PAS.findIndex(p => p.id === id); garder(); ecran() } }, t('Modifier', 'Edit'))))), s === 'open' ? null : h('p.note', t('Le CV écrit par l’IA et la lettre de motivation sont compris dans le Pass Cutova. ', 'The AI-written resume and the cover letter are part of the Cutova Pass. ') + cout(s))],
       bas: [bouton('cta', avecPrix(t('Écrire mon CV', 'Write my resume'), s), ecrire, 'wand-sparkles')] })
   }

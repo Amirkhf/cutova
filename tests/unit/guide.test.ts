@@ -10,10 +10,10 @@ const CV = { titre: "Conseillère de vente", profil: "On me confie les clients m
 const ECRIT = { titre: "Conseillère de vente", profil: "Trois ans en boutique, avec les clients difficiles.", skills: ["Vente", "Caisse", "Salesforce"], exp: [{ i: 0, taches: ["Conseil à 40 clients par jour", "Hausse des ventes de 25 %"] }, { i: 7, taches: ["Inventé"] }], pourquoi: "Votre contact avec les clients passe en premier." };
 const ANCIEN = "Lina BENALI\nVendeuse\nlina.benali@exemple.fr\n06 12 34 56 78\n12 rue des Lilas, 69003 Lyon\nNée le 3 mai 1998\nExpériences\nVendeuse, Maison Alba, 2021 à 2023\nConseil à 40 clients par jour\nFormation\nBTS NDRC, Lycée Lamartine, 2021";
 
-async function kit(out: object, stop = "end_turn") {
-  const k = testEnv({ AI_API_KEY: "k" }), { user, cookie } = await k.login("a@exemple.fr"), sent: any[] = [];
-  vi.stubGlobal("fetch", async (_: string, o: RequestInit) => { const b = JSON.parse(String(o.body)); sent.push(b); return Response.json({ stop_reason: b.output_config ? stop : "tool_use", content: b.output_config ? [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(out) }] : [{ type: "tool_use", input: out }] }); });
-  return { ...k, sent, ask: (task: string, input: object) => k.call(ai, "POST", `/api/ai/pack/${task}`, { cookie, body: { lang: "fr", input } }), open: () => k.sql.prepare("INSERT INTO gifts (user_id, pack, until) VALUES (?, 'cv', ?)").run(user.id, Date.now() + 864e5), used: () => k.sql.prepare("SELECT month, count FROM ai_usage").all() as { month: string; count: number }[] };
+async function kit(out: object, stop = "end_turn", key = "sk-1") {
+  const urls: string[] = [], k = testEnv({ AI_API_KEY: key }), { user, cookie } = await k.login("a@exemple.fr"), sent: any[] = [];
+  vi.stubGlobal("fetch", async (u: string, o: RequestInit) => { urls.push(u); const b = JSON.parse(String(o.body)); sent.push(b); return Response.json({ stop_reason: b.output_config || stop !== "end_turn" ? stop : "tool_use", content: b.output_config ? [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(out) }] : [{ type: "tool_use", input: out }] }); });
+  return { ...k, sent, urls, ask: (task: string, input: object) => k.call(ai, "POST", `/api/ai/pack/${task}`, { cookie, body: { lang: "fr", input } }), open: () => k.sql.prepare("INSERT INTO gifts (user_id, pack, until) VALUES (?, 'cv', ?)").run(user.id, Date.now() + 864e5), used: () => k.sql.prepare("SELECT month, count FROM ai_usage").all() as { month: string; count: number }[] };
 }
 
 describe("demandes à l'IA", () => {
@@ -27,8 +27,10 @@ describe("demandes à l'IA", () => {
     expect(data.result.skills).toEqual(["Vente", "Caisse"]);
     expect(data.result.exp).toEqual([{ i: 0, d: "Conseil à 40 clients par jour\nHausse des ventes de 25 %" }]);
     expect(data.result.unsure).toEqual(expect.arrayContaining(["25", "Salesforce"]));
-    expect(k.sent[0].model).toBe("claude-sonnet-5-6");
-    expect(k.sent[0].tool_choice).toBeUndefined();
+    expect(k.sent[0].model).toBe("deepseek-v4-pro");
+    expect(k.sent[0].thinking).toEqual({ type: "disabled" });
+    expect(k.sent[0].tool_choice).toEqual({ type: "tool", name: "rendre" });
+    expect(k.urls).toEqual(["https://api.deepseek.com/anthropic/v1/messages"]);
   });
   it("avec le Pass : 30 CV par mois, sans toucher aux autres demandes", async () => {
     const k = await kit(ECRIT); k.open();
@@ -41,6 +43,13 @@ describe("demandes à l'IA", () => {
   it("une réponse coupée ou refusée ne rend rien", async () => {
     const k = await kit(ECRIT, "max_tokens"); k.open();
     expect((await k.ask("cv-redaction", { cv: CV })).status).toBe(502);
+  });
+  it("une clé Anthropic part chez Anthropic, avec ses modèles", async () => {
+    const k = await kit(ECRIT, "end_turn", "sk-ant-1"); k.open();
+    expect((await k.ask("cv-redaction", { cv: CV })).status).toBe(200);
+    expect(k.urls).toEqual(["https://api.anthropic.com/v1/messages"]);
+    expect(k.sent[0]).toMatchObject({ model: "claude-sonnet-5-6", output_config: { effort: "medium" } });
+    expect(k.sent[0].thinking ?? k.sent[0].tool_choice).toBeUndefined();
   });
   it("la lecture d'un CV est ouverte à tous, comptée à part, sans coordonnées, et sans ligne inventée", async () => {
     const k = await kit({ metier: "Vendeuse", profil: "", experiences: [{ poste: "Vendeuse", entreprise: "Maison Alba", dates: "2021 à 2023", missions: ["Conseil à 40 clients par jour", "Gestion comptable internationale"] }, { poste: "Astronaute", entreprise: "", dates: "", missions: [] }], formations: [{ diplome: "BTS NDRC", ecole: "Lycée Lamartine", dates: "2021" }], competences: ["Vente"], langues: [], certifications: [], loisirs: [] });

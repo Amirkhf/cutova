@@ -35,7 +35,7 @@ export interface EdgeEnv {
   /** Stripe : clé secrète, secret du webhook et tarif de l'abonnement. Secrets CF Pages. */
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
-  /** Réécriture de CV par IA : clé Anthropic et modèle. */
+  /** Textes écrits par l'IA : clé DeepSeek (ou Anthropic, « sk-ant- ») et modèle des demandes simples. Voir ai/api.ts. */
   AI_API_KEY?: string;
   AI_MODEL?: string;
   /** Recherche de photos libres (Openverse) : identifiants facultatifs, pour plus de demandes par jour. */
