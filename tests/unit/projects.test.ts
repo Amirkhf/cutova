@@ -76,7 +76,7 @@ describe("partage", () => {
   it("un lien « lecture » permet de voir, sans compte, et rien de plus", async () => {
     const k = await setup();
     const { token } = await k.share({ role: "view" });
-    expect((await k.open(token)).data).toMatchObject({ role: "view", title: "Rapport de stage é", owner: "lea", signedIn: false });
+    expect((await k.open(token)).data).toMatchObject({ role: "view", title: "Rapport de stage é", owner: "le…", signedIn: false });
     expect((await k.call(shared, "POST", "/api/shared/content", { body: { token } })).data).toEqual({ texte: "v1" });
     k.plus(k.paul.user.id);
     expect((await k.open(token, k.paul.cookie)).data.role).toBe("view");
@@ -91,7 +91,7 @@ describe("partage", () => {
     expect((await k.save(k.paul.cookie, 1, '{"texte":"corrigé par Paul"}')).data).toEqual({ version: 2 });
     // La propriétaire voit la modification et son auteur.
     expect((await k.read(k.lea.cookie)).data.texte).toBe("corrigé par Paul");
-    expect((await k.call(projects, "GET", `/api/projects/${k.id}`, { cookie: k.lea.cookie })).data).toMatchObject({ version: 2, by: "paul", editor: "paul", role: "owner" });
+    expect((await k.call(projects, "GET", `/api/projects/${k.id}`, { cookie: k.lea.cookie })).data).toMatchObject({ version: 2, by: "pa…", editor: "pa…", role: "owner" });
   });
   it("une personne en lecture ne voit pas les anciennes versions", async () => {
     const k = await setup();
@@ -219,7 +219,7 @@ describe("commentaires", () => {
     await k.call(projects, "POST", url, { cookie: k.lea.cookie, body: { body: "Qu'en pensez-vous ?" } });
     await k.call(projects, "POST", url, { cookie: k.paul.cookie, body: { body: "<img src=x onerror=alert(1)>" } });
     const { comments } = (await k.call(projects, "GET", url, { cookie: k.paul.cookie })).data;
-    expect(comments).toMatchObject([{ by: "lea", mine: false }, { by: "paul", mine: true, body: "<img src=x onerror=alert(1)>" }]);
+    expect(comments).toMatchObject([{ by: "le…", mine: false }, { by: "pa…", mine: true, body: "<img src=x onerror=alert(1)>" }]);
     await k.call(projects, "DELETE", `${url}/${comments[0].id}`, { cookie: k.paul.cookie });
     expect((await k.call(projects, "GET", url, { cookie: k.lea.cookie })).data.comments).toHaveLength(2);
   });
